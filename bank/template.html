@@ -260,6 +260,7 @@
     <div class="stat"><b id="stTotal">—</b><span>收录题目</span></div>
     <div class="stat"><b id="stOri">—</b><span>原创题（含标程）</span></div>
     <div class="stat"><b id="stLg">—</b><span>洛谷题</span></div>
+    <div class="stat"><b id="stEd">—</b><span>原创题解</span></div>
     <div class="stat"><b id="stAc">—</b><span id="stAcLabel">我标记做过</span></div>
   </section>
 
@@ -479,6 +480,7 @@ window.BANK_DATA = __BANK_DATA__;
   function renderStats() {
     var list = allProblems();
     $("stTotal").textContent = list.length;
+    $("stEd").textContent = Object.keys(EDITORIALS).length;
     $("stOri").textContent = list.filter(function (p) { return p.source === "original"; }).length;
     $("stLg").textContent = list.filter(function (p) { return p.source === "luogu"; }).length;
     if (LGU) {
