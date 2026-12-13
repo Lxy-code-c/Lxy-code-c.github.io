@@ -1,0 +1,43 @@
+name: Sync Luogu AC
+
+on:
+  schedule:
+    - cron: '15 */6 * * *'
+  workflow_dispatch:
+    inputs:
+      uid:
+        description: '洛谷 UID（留空则使用仓库变量 LUOGU_UID）'
+        required: false
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: luogu-sync
+  cancel-in-progress: true
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Fetch public AC records
+        working-directory: csp-j
+        env:
+          LUOGU_UID: ${{ inputs.uid || vars.LUOGU_UID }}
+        run: node scripts/luogu-sync.mjs
+      - name: Commit changes
+        run: |
+          if git diff --quiet -- csp-j/data/luogu.json; then
+            echo 'no change'
+            exit 0
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add csp-j/data/luogu.json
+          git commit -m 'chore: sync luogu AC records'
+          git push
