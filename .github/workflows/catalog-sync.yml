@@ -1,0 +1,44 @@
+name: Sync Luogu catalog
+
+on:
+  schedule:
+    - cron: '7 * * * *'
+  workflow_dispatch:
+    inputs:
+      pages:
+        description: '本次抓多少页（每页 50 道，默认 2 页 = 100 道）'
+        required: false
+        default: '2'
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: catalog-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - name: Fetch 100 problems
+        env:
+          PAGES: ${{ inputs.pages || '2' }}
+          LUOGU_OUT: bank/data/catalog.json
+        run: node bank/sync-catalog.mjs
+      - name: Commit changes
+        run: |
+          if git diff --quiet -- bank/data/catalog.json; then
+            echo 'no change'
+            exit 0
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add bank/data/catalog.json
+          git commit -m 'chore: import luogu catalog batch'
+          git push
