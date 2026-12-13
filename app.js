@@ -78,7 +78,7 @@ function render() {
   $('#stats').innerHTML = `<div><b>${state.data.projects.length}</b><span>项目</span></div>
     <div><b>${totalAssets}</b><span>可下载文件</span></div>
     <div><b>${fmtDate(latest)}</b><span>最近更新</span></div>`;
-  $('#stamp').textContent = `数据生成于 ${new Date(state.data.generatedAt).toLocaleString('zh-CN')} · owner ${state.data.owner}`;
+  $('#stamp').textContent = `数据生成于 ${new Date(state.data.generatedAt).toLocaleString('zh-CN')} · 账号 ${state.data.owner}（显示名 Lyn）`;
 }
 
 async function boot() {
