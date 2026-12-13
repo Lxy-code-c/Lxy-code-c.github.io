@@ -705,6 +705,18 @@ window.BANK_DATA = __BANK_DATA__;
       toast("已绑定 " + LGU.name);
     }
 
+    // 优先用仓库里预抓好的快照（同源、秒开），没有再走公共只读通道
+    fetchTimeout("data/users/" + uid + ".json", 8000).then(function (r) {
+      if (!r.ok) throw new Error("no snapshot");
+      return r.json();
+    }).then(function (j) {
+      if (!j || !j.passed || !j.passed.length) throw new Error("empty snapshot");
+      LGU = { uid: Number(j.uid || uid), name: j.name || ("UID " + uid), passed: j.passed.map(function (x) { return x.pid; }).filter(Boolean), syncedAt: j.syncedAt || new Date().toISOString() };
+      saveLgu(); renderBind(); refreshAll();
+      say("读取成功：" + LGU.name + "，AC " + LGU.passed.length + " 题（快照 " + new Date(LGU.syncedAt).toLocaleString("zh-CN") + "）。");
+      toast("已绑定 " + LGU.name);
+    }).catch(function () { go(); });
+
     function go() {
       attempt++;
       say(attempt === 1 ? "正在读取洛谷公开记录…" : "第 " + attempt + " 次重试…");
