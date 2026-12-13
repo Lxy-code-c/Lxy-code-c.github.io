@@ -1,0 +1,43 @@
+name: Sync bank AC
+
+on:
+  schedule:
+    - cron: '45 */6 * * *'
+  workflow_dispatch:
+    inputs:
+      uid:
+        description: '洛谷 UID（留空则用仓库变量 LUOGU_UID）'
+        required: false
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: bank-sync
+  cancel-in-progress: true
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - name: Sync Luogu AC into bank
+        env:
+          LUOGU_UID: ${{ inputs.uid || vars.LUOGU_UID }}
+          LUOGU_OUT: bank/data/ac.json
+        run: node bank/sync-ac.mjs
+      - name: Commit changes
+        run: |
+          if git diff --quiet -- bank/data/ac.json; then
+            echo 'no change'
+            exit 0
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add bank/data/ac.json
+          git commit -m 'chore: sync bank AC records'
+          git push
