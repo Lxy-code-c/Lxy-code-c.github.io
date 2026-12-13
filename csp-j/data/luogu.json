@@ -1,7 +1,10 @@
 {
-  "uid": null,
-  "name": "",
+  "uid": "1778645",
+  "name": "Lxy006",
   "syncedAt": null,
   "total": 0,
-  "problems": []
+  "problems": [],
+  "error": "LUOGU_PRIVATE",
+  "errorMessage": "这个账号把做题记录设成了私密。请在洛谷「设置 → 隐私」里公开做题记录后再同步。",
+  "checkedAt": "2026-12-13T07:07:48.411Z"
 }

@@ -2876,9 +2876,11 @@ tbody tr:hover {
     }).join('');
     const stageOptions = DATA.stages.map((s) => `<option value="${esc(s.code)}" ${state.stage === s.code ? 'selected' : ''}>${esc(s.code)} · ${esc(s.title)}</option>`).join('');
     const matchedCount = (LUOGU.problems || []).filter((code) => DATA.problems.some((item) => item.code === code)).length;
-    const luoguLine = LUOGU.uid
-      ? `洛谷已连接：<strong>${esc(LUOGU.name || 'UID ' + LUOGU.uid)}</strong>（UID ${esc(LUOGU.uid)}）· AC ${LUOGU.total || (LUOGU.problems || []).length} 题，题库匹配 ${matchedCount} 题`
-      : '还没连接洛谷：可手动导入做题记录，或在仓库的 csp-j/data/luogu.json 里填 UID 自动同步。';
+    const luoguLine = LUOGU.error === 'LUOGU_PRIVATE'
+      ? `洛谷已绑定 <strong>${esc(LUOGU.name || 'UID ' + LUOGU.uid)}</strong>（UID ${esc(LUOGU.uid)}），但做题记录还是私密状态，读不到 AC。去 <a href="https://www.luogu.com.cn/setting" target="_blank" rel="noopener">洛谷设置</a> 里打开「公开我的做题记录」，下次同步就会自动点亮。`
+      : LUOGU.uid
+        ? `洛谷已连接：<strong>${esc(LUOGU.name || 'UID ' + LUOGU.uid)}</strong>（UID ${esc(LUOGU.uid)}）· AC ${LUOGU.total || (LUOGU.problems || []).length} 题，题库匹配 ${matchedCount} 题`
+        : '还没连接洛谷：可手动导入做题记录，或在仓库的 csp-j/data/luogu.json 里填 UID 自动同步。';
     const luoguTime = LUOGU.syncedAt
       ? `<span class="luogu-time">同步于 ${esc(new Date(LUOGU.syncedAt).toLocaleString('zh-CN', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }))}</span>`
       : '';

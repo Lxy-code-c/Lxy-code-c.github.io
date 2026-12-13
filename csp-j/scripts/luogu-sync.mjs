@@ -6,7 +6,7 @@
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { fetchLuoguPractice } from '../src/luogu.js';
+import { fetchLuoguPractice, LuoguError } from '../src/luogu.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, '..');
@@ -27,7 +27,24 @@ if (!/^\d{1,10}$/.test(uid)) {
   process.exit(0);
 }
 
-const result = await fetchLuoguPractice(uid);
+let result;
+try {
+  result = await fetchLuoguPractice(uid);
+} catch (error) {
+  if (!(error instanceof LuoguError)) throw error;
+  // 记录私密时不要把上一次的 AC 清空，只标记状态，避免页面误显示“0 题”
+  const payload = {
+    ...current,
+    uid,
+    error: error.code,
+    errorMessage: error.message,
+    checkedAt: new Date().toISOString(),
+  };
+  mkdirSync(dirname(target), { recursive: true });
+  writeFileSync(target, `${JSON.stringify(payload, null, 2)}\n`, 'utf8');
+  console.log(`洛谷同步未完成：${error.message}`);
+  process.exit(0);
+}
 const payload = {
   uid: result.uid,
   name: result.name,
