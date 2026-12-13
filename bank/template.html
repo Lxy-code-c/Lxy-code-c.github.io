@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>CSP-J 题库 · 洛谷同步 + 原创题</title>
-<meta name="description" content="CSP-J 题库：90 道洛谷配套题自动同步 AC 状态，27 道原创题含完整题解与标程。" />
+<meta name="description" content="CSP-J 题库：90 道洛谷配套题、27 道原创题，含一题多解原创题解；做题进度由你自己在浏览器里标记，不读取任何人的洛谷账号。" />
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%237c7cf0'/%3E%3Ctext x='32' y='44' font-size='30' text-anchor='middle' fill='white' font-family='monospace'%3EQ%3C/text%3E%3C/svg%3E" />
 <style>
   :root {
@@ -245,7 +245,7 @@
     <div><b>CSP-J 题库</b><span>洛谷同步 · 原创题 · 题解</span></div>
   </div>
   <div class="head-spacer"></div>
-  <div class="sync-chip" id="syncChip"><i class="dot"></i><span id="syncText">正在读取洛谷状态…</span></div>
+  <a class="sync-chip" id="syncChip" href="https://www.luogu.com.cn/auth/login" target="_blank" rel="noopener" style="text-decoration:none"><i class="dot"></i><span id="syncText">登录洛谷做题</span></a>
   <button class="icon-btn" id="themeBtn" type="button" title="切换主题">◐</button>
   <a class="icon-btn" href="../csp-j/" title="回到学习站" style="display:grid;place-items:center">↩</a>
 </header>
@@ -253,14 +253,14 @@
 <main>
   <section class="hero">
     <h1>把题目练成手感</h1>
-    <p>90 道洛谷配套题按学习路线归档，AC 状态由洛谷公开记录自动同步；27 道原创题带完整题面、样例、题解和标程。</p>
+    <p>90 道洛谷配套题按学习路线归档，27 道原创题带完整题面、样例、题解和标程。<b>做题进度只记在你自己这台设备上</b>：点「去洛谷」用你的账号登录提交，回来点一下「标记做过」即可，本站不读取任何人的洛谷账号。</p>
   </section>
 
   <section class="stats">
     <div class="stat"><b id="stTotal">—</b><span>收录题目</span></div>
     <div class="stat"><b id="stOri">—</b><span>原创题（含标程）</span></div>
     <div class="stat"><b id="stLg">—</b><span>洛谷题</span></div>
-    <div class="stat"><b id="stAc">—</b><span>已 AC</span></div>
+    <div class="stat"><b id="stAc">—</b><span>我标记做过</span></div>
   </section>
 
   <div class="views">
@@ -283,7 +283,7 @@
       <option value="2">普及- ★★</option>
       <option value="3">普及/提高- ★★★</option>
     </select>
-    <label class="chk"><input type="checkbox" id="acOnly" /> 只看已 AC</label>
+    <label class="chk"><input type="checkbox" id="acOnly" /> 只看我标记的</label>
     <button class="btn" id="randomBtn" type="button">随机一题</button>
     <button class="btn primary" id="dailyBtn" type="button">每日一题</button>
   </div>
@@ -324,7 +324,7 @@
 </main>
 
 <footer class="site">
-  数据来源：洛谷公开做题记录（仅同步题号、标题与难度，题面请点进洛谷查看）· 原创题由本项目编写 ·
+  题号与公开统计来自洛谷（题面请点进洛谷查看，进度由你本机标记）· 题解与原创题由本项目编写 ·
   <a href="https://github.com/Lxy-code-c/Lxy-code-c.github.io" target="_blank" rel="noopener">GitHub</a>
 </footer>
 
@@ -351,7 +351,14 @@ window.BANK_DATA = __BANK_DATA__;
   "use strict";
   var ALL = window.BANK_DATA.problems || [];
   var STAGES = window.BANK_DATA.stages || [];
-  var AC = { uid: null, name: "", syncedAt: null, problems: [], items: [] };
+  var DONE = {};
+  try { DONE = JSON.parse(localStorage.getItem("cspj-bank-done") || "{}") || {}; } catch (e) { DONE = {}; }
+  function isDone(id) { return !!DONE[id]; }
+  function saveDone() { try { localStorage.setItem("cspj-bank-done", JSON.stringify(DONE)); } catch (e) {} }
+  function toggleDone(id) {
+    if (DONE[id]) delete DONE[id]; else DONE[id] = Date.now();
+    saveDone();
+  }
   var EDITORIALS = (window.BANK_DATA && window.BANK_DATA.editorials) || {};
   var CATALOG = { problems: [], count: 0, total: 0, updatedAt: null };
   var catState = { q: "", diff: 0, edOnly: false, page: 1, size: 50 };
@@ -409,29 +416,12 @@ window.BANK_DATA = __BANK_DATA__;
     $("themeBtn").textContent = document.documentElement.getAttribute("data-theme") === "light" ? "☀" : "◐";
   }
 
-  function acSet() {
-    var s = {};
-    (AC.problems || []).forEach(function (p) { s[p] = true; });
-    (AC.items || []).forEach(function (p) { if (p && p.pid) s[p.pid] = true; });
-    return s;
-  }
-
   function allProblems() {
-    var set = acSet();
-    var base = ALL.map(function (p) {
+    return ALL.map(function (p) {
       var copy = Object.assign({}, p);
-      copy.ac = !!set[copy.id];
+      copy.done = isDone(copy.id);
       return copy;
     });
-    var known = {};
-    ALL.forEach(function (p) { known[p.id] = true; });
-    var extra = (AC.items || []).filter(function (p) { return p && p.pid && !known[p.pid]; }).map(function (p) {
-      return {
-        id: p.pid, source: "luogu", title: p.name || p.pid, stage: "EXT",
-        difficulty: Number(p.difficulty) || 1, goal: "洛谷上另外做过的题", tags: ["洛谷", "额外 AC"], ac: true
-      };
-    });
-    return base.concat(extra);
   }
 
   function stageRank(code) {
@@ -446,7 +436,7 @@ window.BANK_DATA = __BANK_DATA__;
       if (state.src !== "all" && p.source !== state.src) return false;
       if (state.stage !== "all" && p.stage !== state.stage) return false;
       if (state.diff && Number(p.difficulty) !== Number(state.diff)) return false;
-      if (state.acOnly && !p.ac) return false;
+      if (state.acOnly && !p.done) return false;
       if (!q) return true;
       var hay = [p.id, p.title, p.goal, (p.tags || []).join(" "), p.summary || ""].join(" ").toLowerCase();
       return hay.indexOf(q) >= 0;
@@ -462,7 +452,7 @@ window.BANK_DATA = __BANK_DATA__;
     $("stTotal").textContent = list.length;
     $("stOri").textContent = list.filter(function (p) { return p.source === "original"; }).length;
     $("stLg").textContent = list.filter(function (p) { return p.source === "luogu"; }).length;
-    $("stAc").textContent = list.filter(function (p) { return p.ac; }).length;
+    $("stAc").textContent = list.filter(function (p) { return p.done; }).length;
   }
 
   function renderStageOptions() {
@@ -471,7 +461,7 @@ window.BANK_DATA = __BANK_DATA__;
     STAGES.forEach(function (s) {
       html += '<option value="' + esc(s.code) + '">' + esc(s.code) + ' · ' + esc(s.title) + "</option>";
     });
-    html += '<option value="EXT">EXT · 洛谷额外 AC</option>';
+    
     sel.innerHTML = html;
   }
 
@@ -479,7 +469,7 @@ window.BANK_DATA = __BANK_DATA__;
     var badges = p.source === "original"
       ? '<span class="badge ori">原创</span>'
       : '<span class="badge lg">洛谷</span>';
-    badges += p.ac ? '<span class="badge ac">已 AC</span>' : "";
+    badges += p.done ? '<span class="badge ac">我做过</span>' : "";
     badges += '<span class="badge">' + esc(p.stage) + "</span>";
     var desc = p.summary || p.goal || "";
     var tags = (p.tags || []).slice(0, 3).map(function (t) { return '#' + esc(t); }).join("  ");
@@ -489,16 +479,17 @@ window.BANK_DATA = __BANK_DATA__;
       '<p class="desc">' + esc(desc) + "</p>" +
       '<div class="foot"><span class="stars">' + stars(p.difficulty) + "</span>" +
       '<span style="font-size:12px;color:var(--muted)">' + esc(DIFF_NAME[p.difficulty] || "入门") + "</span>" +
-      '<span style="flex:1"></span><span style="font-size:12px;color:var(--muted)">' + tags + "</span></div>" +
-      "</article>";
+      '<span style="flex:1"></span><span style="font-size:12px;color:var(--muted)">' + tags + "</span>" +
+      (p.source === "original" ? "" : '<a class="badge lg" style="margin-left:8px;text-decoration:none" href="https://www.luogu.com.cn/problem/' + esc(p.id) + '" target="_blank" rel="noopener">洛谷 ↗</a>') +
+      "</div></article>";
   }
 
   function render() {
     var list = filtered();
     $("grid").innerHTML = list.map(card).join("");
     $("empty").hidden = list.length > 0;
-    $("countText").textContent = "共 " + list.length + " 题" + (state.acOnly ? "（只看已 AC）" : "");
-    $("hintText").textContent = AC.uid ? ("洛谷 " + (AC.name || "UID " + AC.uid) + " · 同步于 " + (AC.syncedAt ? new Date(AC.syncedAt).toLocaleString("zh-CN") : "—")) : "";
+    $("countText").textContent = "共 " + list.length + " 题" + (state.acOnly ? "（只看我标记的）" : "");
+    $("hintText").textContent = "进度存在本机浏览器里 · 不读取洛谷账号";
   }
 
 
@@ -522,7 +513,9 @@ window.BANK_DATA = __BANK_DATA__;
     var html = '<div class="cat-row head"><span>题号</span><span>标题</span><span>难度</span><span>通过率</span><span>题解</span></div>';
     html += rows.map(function (p) {
       var rate = p.sub ? (p.ac * 100 / p.sub).toFixed(1) + "%" : "—";
-      var ed = EDITORIALS[p.pid] ? '<span class="badge ori">有题解</span>' : '<span style="color:var(--muted);font-size:12px">—</span>';
+      var ed = (EDITORIALS[p.pid] ? '<span class="badge ori">有题解</span>' : '<span style="color:var(--muted);font-size:12px">—</span>');
+      ed += isDone(p.pid) ? ' <span class="badge ac">我做过</span>' : "";
+      ed += ' <a class="badge lg" style="text-decoration:none" href="https://www.luogu.com.cn/problem/' + esc(p.pid) + '" target="_blank" rel="noopener">洛谷 ↗</a>';
       return '<div class="cat-row" data-pid="' + esc(p.pid) + '">' +
         '<span class="pid">' + esc(p.pid) + "</span>" +
         '<span class="title">' + esc(p.name) + "</span>" +
@@ -562,12 +555,26 @@ window.BANK_DATA = __BANK_DATA__;
     } else {
       body += section("题解状态", '<div class="prose"><p>这道题已进入题解队列，还没轮到。本站题解需要逐题手写多种解法，按难度和你的学习进度排队产出。</p></div>');
     }
-    body += section("题目与提交", '<div class="link-row"><a class="btn primary" href="https://www.luogu.com.cn/problem/' + esc(pid) + '" target="_blank" rel="noopener">去洛谷看题面 →</a>' +
-      '<a class="btn" href="https://www.luogu.com.cn/problem/solution/' + esc(pid) + '" target="_blank" rel="noopener">洛谷社区题解</a></div>' +
-      '<p style="font-size:12px;color:var(--muted);margin-top:8px">题面版权归出题人与洛谷，本站不复制题面，只提供原创题解。</p>');
+    body += section("题目与提交", '<div class="link-row"><a class="btn primary" href="https://www.luogu.com.cn/problem/' + esc(pid) + '" target="_blank" rel="noopener">去洛谷看题 / 提交 →</a>' +
+      '<a class="btn" href="https://www.luogu.com.cn/problem/solution/' + esc(pid) + '" target="_blank" rel="noopener">洛谷社区题解</a>' +
+      '<button class="btn" id="markBtn" type="button">' + (isDone(pid) ? "取消「做过」标记" : "标记为做过") + "</button></div>" +
+      '<p style="font-size:12px;color:var(--muted);margin-top:8px">题面版权归出题人与洛谷，本站不复制题面，只提供原创题解；做题进度由你自己在本机标记，不读取洛谷账号。</p>');
     $("mBody").innerHTML = body;
+    bindMark(pid, function () { openCatalog(pid); renderCatalog(); });
     $("overlay").classList.add("show");
     document.body.style.overflow = "hidden";
+  }
+
+  function bindMark(pid, refresh) {
+    var btn = $("markBtn");
+    if (!btn) return;
+    btn.addEventListener("click", function () {
+      toggleDone(pid);
+      renderStats();
+      render();
+      toast(isDone(pid) ? "已标记为做过" : "已取消标记");
+      refresh();
+    });
   }
 
   function loadCatalog() {
@@ -601,7 +608,7 @@ window.BANK_DATA = __BANK_DATA__;
       '<span class="badge ' + (p.source === "original" ? "ori" : "lg") + '">' + (p.source === "original" ? "原创" : "洛谷 " + esc(p.id)) + "</span>" +
       '<span class="stars">' + stars(p.difficulty) + "</span>" +
       "<span>" + esc(DIFF_NAME[p.difficulty] || "") + "</span>" +
-      (p.ac ? '<span class="badge ac">已 AC</span>' : "");
+      (p.done ? '<span class="badge ac">我标记做过</span>' : "");
     $("mMeta").innerHTML = meta;
 
     var body = "";
@@ -623,12 +630,16 @@ window.BANK_DATA = __BANK_DATA__;
         '<div class="code-wrap"><div class="bar"><span>main.cpp</span><button class="btn" type="button" id="copyCode" style="height:26px;padding:0 10px">复制</button></div><pre id="codeBlock">' + esc(p.code) + "</pre></div>");
     } else {
       body += section("题目概览",
-        '<div class="prose"><p>' + esc(p.goal || "") + "</p><p>完整题面、数据范围和提交入口在洛谷，这里只同步题号和 AC 状态，避免搬运他人题面。</p></div>");
-      body += section("直达", '<div class="link-row"><a class="btn primary" href="https://www.luogu.com.cn/problem/' + esc(p.id) + '" target="_blank" rel="noopener">去洛谷做题 →</a>' +
-        '<a class="btn" href="https://www.luogu.com.cn/problem/solution/' + esc(p.id) + '" target="_blank" rel="noopener">看洛谷题解</a></div>');
-      if (p.ac) body += section("状态", '<div class="prose"><p>这道题你的洛谷账号已经 AC，可以在学习站里标记「待二刷」复盘。</p></div>');
+        '<div class="prose"><p>' + esc(p.goal || "") + "</p><p>完整题面、数据范围和提交入口在洛谷。本站不搬运题面，也不读取任何人的账号。</p></div>");
+      body += section("去洛谷做题", '<div class="link-row"><a class="btn primary" href="https://www.luogu.com.cn/problem/' + esc(p.id) + '" target="_blank" rel="noopener">去洛谷看题 / 提交 →</a>' +
+        '<a class="btn" href="https://www.luogu.com.cn/problem/solution/' + esc(p.id) + '" target="_blank" rel="noopener">看洛谷题解</a></div>' +
+        '<div class="prose" style="margin-top:8px"><p>在洛谷用<b>你自己的账号</b>登录提交（没登录会跳到洛谷登录页）。AC 之后回到这里点一下下面的按钮，进度只存在你这台设备的浏览器里。</p></div>');
+      body += section("我的进度", '<div class="link-row"><button class="btn" id="markBtn" type="button">' +
+        (p.done ? "取消「做过」标记" : "标记为做过") + '</button><span style="font-size:12.5px;color:var(--muted);align-self:center">' +
+        (p.done ? "已标记，本机保存" : "还没标记") + "</span></div>");
     }
     $("mBody").innerHTML = body;
+    bindMark(p.id, function () { openDetail(p.id); });
     var copy = $("copyCode");
     if (copy) {
       copy.addEventListener("click", function () {
@@ -665,6 +676,7 @@ window.BANK_DATA = __BANK_DATA__;
     $("diffSel").addEventListener("change", function (e) { state.diff = Number(e.target.value); render(); });
     $("acOnly").addEventListener("change", function (e) { state.acOnly = e.target.checked; render(); });
     $("grid").addEventListener("click", function (e) {
+      if (e.target.closest("a")) return;
       var c = e.target.closest(".card");
       if (c) openDetail(c.getAttribute("data-id"));
     });
@@ -705,18 +717,6 @@ window.BANK_DATA = __BANK_DATA__;
     });
   }
 
-  function loadAc() {
-    return fetch("data/ac.json", { cache: "no-store" }).then(function (r) {
-      if (!r.ok) throw new Error("http " + r.status);
-      return r.json();
-    }).then(function (data) {
-      if (data && typeof data === "object") {
-        AC = Object.assign(AC, data);
-        if (!AC.problems && AC.items) AC.problems = AC.items.map(function (p) { return p.pid; });
-      }
-    }).catch(function () { /* 本地双击打开时没有同源数据，忽略 */ });
-  }
-
   function boot() {
     initTheme();
     renderStageOptions();
@@ -725,17 +725,7 @@ window.BANK_DATA = __BANK_DATA__;
       $("catProgress").textContent = CATALOG.count ? "（" + CATALOG.count + (CATALOG.total ? " / " + CATALOG.total : "") + " 道）" : "";
       renderCatalog();
     });
-    loadAc().then(function () {
-      var chip = $("syncChip");
-      if (AC.uid) {
-        chip.classList.add("on");
-        $("syncText").textContent = "洛谷 " + (AC.name || "UID " + AC.uid) + " · AC " + (AC.problems || []).length + " 题";
-      } else {
-        $("syncText").textContent = "未连接洛谷";
-      }
-      renderStats();
-      render();
-    });
+    $("syncText").textContent = "登录洛谷做题";
     renderStats();
     render();
   }
