@@ -1,0 +1,747 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>CSP-J 题库 · 洛谷同步 + 原创题</title>
+<meta name="description" content="CSP-J 题库：90 道洛谷配套题自动同步 AC 状态，27 道原创题含完整题解与标程。" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%237c7cf0'/%3E%3Ctext x='32' y='44' font-size='30' text-anchor='middle' fill='white' font-family='monospace'%3EQ%3C/text%3E%3C/svg%3E" />
+<style>
+  :root {
+    --bg: #0a0c11;
+    --bg-soft: #0f131b;
+    --panel: #121722;
+    --panel-2: #171d2a;
+    --border: #232b3b;
+    --text: #e8ecf6;
+    --muted: #8d96ab;
+    --accent: #7c7cf0;
+    --accent-soft: rgba(124, 124, 240, .14);
+    --green: #35c48a;
+    --green-soft: rgba(53, 196, 138, .13);
+    --amber: #e0a34a;
+    --radius: 14px;
+    --shadow: 0 18px 40px rgba(0, 0, 0, .32);
+  }
+  html[data-theme="light"] {
+    --bg: #f5f6fa;
+    --bg-soft: #eef0f6;
+    --panel: #ffffff;
+    --panel-2: #f7f8fc;
+    --border: #e2e5ee;
+    --text: #1b2030;
+    --muted: #667089;
+    --accent: #5b5bd6;
+    --accent-soft: rgba(91, 91, 214, .1);
+    --green: #1a9c6b;
+    --green-soft: rgba(26, 156, 107, .1);
+    --shadow: 0 18px 40px rgba(24, 32, 54, .1);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: radial-gradient(1200px 600px at 80% -10%, rgba(124,124,240,.16), transparent 60%), var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    line-height: 1.65;
+    min-height: 100vh;
+  }
+  a { color: var(--accent); text-decoration: none; }
+  button { font-family: inherit; }
+
+  header.site {
+    position: sticky; top: 0; z-index: 30;
+    display: flex; align-items: center; gap: 18px;
+    padding: 12px 28px;
+    background: color-mix(in srgb, var(--bg) 86%, transparent);
+    backdrop-filter: blur(14px);
+    border-bottom: 1px solid var(--border);
+  }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .brand .mark {
+    width: 34px; height: 34px; border-radius: 10px;
+    background: linear-gradient(140deg, var(--accent), #b18cf0);
+    display: grid; place-items: center; font-weight: 700; color: #fff; font-size: 15px;
+    font-family: ui-monospace, monospace;
+  }
+  .brand b { font-size: 16px; letter-spacing: .2px; }
+  .brand span { display: block; font-size: 11.5px; color: var(--muted); margin-top: 1px; }
+  .head-spacer { flex: 1; }
+  .sync-chip {
+    display: inline-flex; align-items: center; gap: 8px;
+    border: 1px solid var(--border); background: var(--panel);
+    padding: 6px 12px; border-radius: 999px; font-size: 12.5px; color: var(--muted);
+  }
+  .sync-chip .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); }
+  .sync-chip.on .dot { background: var(--green); box-shadow: 0 0 0 3px var(--green-soft); }
+  .sync-chip.on { color: var(--text); }
+  .icon-btn {
+    width: 36px; height: 36px; border-radius: 10px;
+    border: 1px solid var(--border); background: var(--panel); color: var(--text);
+    cursor: pointer; font-size: 15px;
+  }
+  .icon-btn:hover { border-color: var(--accent); }
+
+  main { max-width: 1180px; margin: 0 auto; padding: 30px 24px 80px; }
+
+  .hero h1 { font-size: 30px; margin: 0 0 6px; letter-spacing: -.4px; }
+  .hero p { margin: 0; color: var(--muted); font-size: 14px; }
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin: 20px 0 24px; }
+  .stat {
+    background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 14px 16px;
+  }
+  .stat b { display: block; font-size: 24px; letter-spacing: -.5px; }
+  .stat span { font-size: 12.5px; color: var(--muted); }
+
+  .toolbar {
+    position: sticky; top: 60px; z-index: 20;
+    display: flex; flex-wrap: wrap; gap: 10px; align-items: center;
+    background: color-mix(in srgb, var(--bg-soft) 92%, transparent);
+    border: 1px solid var(--border); border-radius: 16px;
+    padding: 12px; margin-bottom: 18px;
+    backdrop-filter: blur(10px);
+  }
+  .input, .select {
+    height: 38px; border-radius: 10px; border: 1px solid var(--border);
+    background: var(--panel); color: var(--text); padding: 0 12px; font-size: 13.5px; outline: none;
+  }
+  .input:focus, .select:focus { border-color: var(--accent); }
+  .input.search { flex: 1 1 220px; min-width: 200px; }
+  .seg { display: inline-flex; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+  .seg button {
+    border: 0; background: var(--panel); color: var(--muted); padding: 0 13px; height: 38px;
+    font-size: 13px; cursor: pointer;
+  }
+  .seg button + button { border-left: 1px solid var(--border); }
+  .seg button.on { background: var(--accent-soft); color: var(--text); }
+  .btn {
+    height: 38px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--border);
+    background: var(--panel); color: var(--text); cursor: pointer; font-size: 13.5px;
+  }
+  .btn:hover { border-color: var(--accent); }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .btn.primary:hover { filter: brightness(1.08); }
+  .chk { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; color: var(--muted); cursor: pointer; user-select: none; }
+  .chk input { accent-color: var(--accent); }
+
+  .list-head {
+    display: flex; align-items: center; justify-content: space-between;
+    margin: 4px 2px 12px; color: var(--muted); font-size: 13px;
+  }
+  .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+  .card {
+    background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 16px 18px; cursor: pointer; transition: border-color .15s, transform .15s;
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  .card:hover { border-color: var(--accent); transform: translateY(-2px); }
+  .card .top { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); }
+  .badge {
+    display: inline-flex; align-items: center; height: 20px; padding: 0 8px;
+    border-radius: 6px; font-size: 11.5px; border: 1px solid var(--border); background: var(--panel-2);
+  }
+  .badge.ori { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 40%, var(--border)); background: var(--accent-soft); }
+  .badge.lg { color: var(--amber); border-color: color-mix(in srgb, var(--amber) 40%, var(--border)); }
+  .badge.ac { color: var(--green); border-color: color-mix(in srgb, var(--green) 40%, var(--border)); background: var(--green-soft); }
+  .card h3 { margin: 0; font-size: 16.5px; letter-spacing: -.2px; }
+  .card .desc { font-size: 13px; color: var(--muted); margin: 0; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .card .foot { display: flex; align-items: center; gap: 8px; margin-top: 2px; flex-wrap: wrap; }
+  .stars { color: var(--accent); font-size: 11px; letter-spacing: 1px; }
+  .empty { padding: 60px 20px; text-align: center; color: var(--muted); }
+
+  footer.site { border-top: 1px solid var(--border); padding: 22px; text-align: center; color: var(--muted); font-size: 12.5px; }
+
+  /* modal */
+  .overlay {
+    position: fixed; inset: 0; background: rgba(3, 5, 10, .66); backdrop-filter: blur(3px);
+    display: none; align-items: flex-start; justify-content: center; padding: 40px 18px; z-index: 50; overflow: auto;
+  }
+  .overlay.show { display: flex; }
+  .modal {
+    width: min(860px, 100%); background: var(--panel); border: 1px solid var(--border);
+    border-radius: 18px; box-shadow: var(--shadow); overflow: hidden;
+  }
+  .modal-head {
+    padding: 18px 22px; border-bottom: 1px solid var(--border);
+    display: flex; gap: 14px; align-items: flex-start;
+  }
+  .modal-head h2 { margin: 0 0 6px; font-size: 20px; letter-spacing: -.3px; }
+  .modal-head .meta { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; font-size: 12px; color: var(--muted); }
+  .modal-head .close { margin-left: auto; }
+  .modal-body { padding: 8px 22px 26px; }
+  .sec { margin-top: 18px; }
+  .sec h4 { margin: 0 0 8px; font-size: 13px; color: var(--muted); font-weight: 600; letter-spacing: .4px; text-transform: uppercase; }
+  .prose { font-size: 14px; }
+  .prose p { margin: 0 0 10px; }
+  .prose pre.block { margin: 10px 0; padding: 12px; background: var(--bg-soft); border: 1px solid var(--border); border-radius: 10px; overflow: auto; font-size: 12.5px; line-height: 1.55; }
+  .prose pre.block code { background: none; border: 0; padding: 0; font-size: inherit; }
+  .prose code, .hint code { background: var(--panel-2); border: 1px solid var(--border); padding: 1px 5px; border-radius: 5px; font-size: 12.5px; }
+  .samples { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .sample-box { border: 1px solid var(--border); border-radius: 10px; overflow: hidden; background: var(--bg-soft); }
+  .sample-box .cap { font-size: 11.5px; color: var(--muted); padding: 5px 10px; border-bottom: 1px solid var(--border); }
+  .sample-box pre { margin: 0; padding: 10px; font-size: 12.5px; white-space: pre-wrap; word-break: break-all; font-family: ui-monospace, monospace; }
+  details.box {
+    border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; background: var(--bg-soft);
+  }
+  details.box summary { cursor: pointer; font-size: 13.5px; color: var(--text); font-weight: 600; }
+  details.box[open] summary { margin-bottom: 8px; }
+  details.box .prose { margin-top: 4px; }
+  .code-wrap { border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+  .code-wrap .bar { display: flex; align-items: center; justify-content: space-between; padding: 6px 10px; background: var(--panel-2); border-bottom: 1px solid var(--border); font-size: 12px; color: var(--muted); }
+  .code-wrap pre { margin: 0; padding: 12px; overflow: auto; font-size: 12.5px; line-height: 1.55; font-family: ui-monospace, monospace; }
+  .link-row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 6px; }
+  .toast {
+    position: fixed; left: 50%; bottom: 30px; transform: translateX(-50%) translateY(12px);
+    background: var(--panel); border: 1px solid var(--accent); color: var(--text);
+    padding: 9px 16px; border-radius: 10px; font-size: 13px; opacity: 0; pointer-events: none;
+    transition: .2s; z-index: 60; box-shadow: var(--shadow);
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+
+  .views { display: flex; gap: 8px; margin: 4px 0 16px; }
+  .views button {
+    border: 1px solid var(--border); background: var(--panel); color: var(--muted);
+    height: 36px; padding: 0 16px; border-radius: 10px; cursor: pointer; font-size: 13.5px;
+  }
+  .views button.on { background: var(--accent-soft); color: var(--text); border-color: color-mix(in srgb, var(--accent) 45%, var(--border)); }
+  .cat-table { border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
+  .cat-row {
+    display: grid; grid-template-columns: 92px 1fr 130px 120px 82px;
+    gap: 10px; align-items: center; padding: 10px 14px; border-bottom: 1px solid var(--border);
+    font-size: 13px; cursor: pointer;
+  }
+  .cat-row:last-child { border-bottom: 0; }
+  .cat-row:hover { background: var(--panel-2); }
+  .cat-row.head { background: var(--panel-2); color: var(--muted); font-size: 12px; cursor: default; }
+  .cat-row .pid { font-family: ui-monospace, monospace; color: var(--muted); }
+  .cat-row .title { color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .cat-row .rate { color: var(--muted); font-size: 12px; }
+  .pager { display: flex; align-items: center; gap: 10px; justify-content: flex-end; margin-top: 12px; font-size: 13px; color: var(--muted); }
+  .pager button { height: 32px; padding: 0 12px; }
+  .pager button:disabled { opacity: .45; cursor: not-allowed; }
+  .ed-block { border: 1px solid var(--border); border-radius: 12px; padding: 14px; margin-top: 12px; background: var(--bg-soft); }
+  .ed-block h3 { margin: 0 0 6px; font-size: 14.5px; }
+  .ed-block .cx { font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+  .ed-block .note { font-size: 12.5px; color: var(--muted); margin-top: 8px; border-left: 2px solid var(--accent); padding-left: 8px; }
+  ul.pit { margin: 6px 0 0; padding-left: 20px; font-size: 13.5px; }
+  ul.pit li { margin: 4px 0; }
+
+  @media (max-width: 900px) {
+    .stats { grid-template-columns: repeat(2, 1fr); }
+    .grid { grid-template-columns: 1fr; }
+    header.site { padding: 10px 16px; flex-wrap: wrap; }
+    main { padding: 22px 16px 60px; }
+    .toolbar { top: 54px; }
+    .sync-chip { order: 3; }
+  }
+</style>
+</head>
+<body>
+<header class="site">
+  <div class="brand">
+    <div class="mark">Q</div>
+    <div><b>CSP-J 题库</b><span>洛谷同步 · 原创题 · 题解</span></div>
+  </div>
+  <div class="head-spacer"></div>
+  <div class="sync-chip" id="syncChip"><i class="dot"></i><span id="syncText">正在读取洛谷状态…</span></div>
+  <button class="icon-btn" id="themeBtn" type="button" title="切换主题">◐</button>
+  <a class="icon-btn" href="../csp-j/" title="回到学习站" style="display:grid;place-items:center">↩</a>
+</header>
+
+<main>
+  <section class="hero">
+    <h1>把题目练成手感</h1>
+    <p>90 道洛谷配套题按学习路线归档，AC 状态由洛谷公开记录自动同步；27 道原创题带完整题面、样例、题解和标程。</p>
+  </section>
+
+  <section class="stats">
+    <div class="stat"><b id="stTotal">—</b><span>收录题目</span></div>
+    <div class="stat"><b id="stOri">—</b><span>原创题（含标程）</span></div>
+    <div class="stat"><b id="stLg">—</b><span>洛谷题</span></div>
+    <div class="stat"><b id="stAc">—</b><span>已 AC</span></div>
+  </section>
+
+  <div class="views">
+    <button type="button" data-view="curated" class="on">精选题库</button>
+    <button type="button" data-view="catalog">洛谷全量目录 <span id="catProgress" style="color:var(--muted)"></span></button>
+  </div>
+
+  <section id="viewCurated">
+  <div class="toolbar">
+    <input class="input search" id="q" placeholder="搜索题号、标题、标签，如 P1001 / 二分 / 背包" />
+    <div class="seg" id="sourceSeg">
+      <button type="button" data-src="all" class="on">全部</button>
+      <button type="button" data-src="original">原创</button>
+      <button type="button" data-src="luogu">洛谷</button>
+    </div>
+    <select class="select" id="stageSel"></select>
+    <select class="select" id="diffSel">
+      <option value="0">全部难度</option>
+      <option value="1">入门 ★</option>
+      <option value="2">普及- ★★</option>
+      <option value="3">普及/提高- ★★★</option>
+    </select>
+    <label class="chk"><input type="checkbox" id="acOnly" /> 只看已 AC</label>
+    <button class="btn" id="randomBtn" type="button">随机一题</button>
+    <button class="btn primary" id="dailyBtn" type="button">每日一题</button>
+  </div>
+
+  <div class="list-head"><span id="countText">—</span><span id="hintText"></span></div>
+  <div class="grid" id="grid"></div>
+  <div class="empty" id="empty" hidden>没有符合条件的题目，换个关键词或清空筛选。</div>
+  </section>
+
+  <section id="viewCatalog" hidden>
+    <div class="toolbar">
+      <input class="input search" id="catQ" placeholder="搜索题号或标题，如 P1047 / 校门" />
+      <select class="select" id="catDiff">
+        <option value="0">全部难度</option>
+        <option value="1">入门 ★</option>
+        <option value="2">普及- ★★</option>
+        <option value="3">普及/提高- ★★★</option>
+        <option value="4">普及+/提高 ★★★★</option>
+        <option value="5">提高+/省选- ★★★★★</option>
+        <option value="6">省选/NOI- ★★★★★★</option>
+        <option value="7">NOI/NOI+ ★★★★★★★</option>
+      </select>
+      <label class="chk"><input type="checkbox" id="catEdOnly" /> 只看有题解</label>
+      <span style="flex:1"></span>
+      <span id="catCountText" style="font-size:12.5px;color:var(--muted)"></span>
+    </div>
+    <div class="cat-table" id="catTable"></div>
+    <div class="pager">
+      <button class="btn" id="catPrev" type="button">上一页</button>
+      <span id="catPageText"></span>
+      <button class="btn" id="catNext" type="button">下一页</button>
+    </div>
+    <p style="font-size:12.5px;color:var(--muted);margin-top:14px">
+      目录由 GitHub Actions 每小时自动抓取 100 道洛谷题（题号、标题、难度、通过率），逐步累积到全量；
+      题面请点进洛谷查看，本站题解为原创，不复制他人题面。
+    </p>
+  </section>
+</main>
+
+<footer class="site">
+  数据来源：洛谷公开做题记录（仅同步题号、标题与难度，题面请点进洛谷查看）· 原创题由本项目编写 ·
+  <a href="https://github.com/Lxy-code-c/Lxy-code-c.github.io" target="_blank" rel="noopener">GitHub</a>
+</footer>
+
+<div class="overlay" id="overlay">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="mTitle">
+    <div class="modal-head">
+      <div>
+        <h2 id="mTitle">题目</h2>
+        <div class="meta" id="mMeta"></div>
+      </div>
+      <button class="icon-btn close" id="closeBtn" type="button" aria-label="关闭">✕</button>
+    </div>
+    <div class="modal-body" id="mBody"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+window.BANK_DATA = __BANK_DATA__;
+</script>
+<script>
+(function () {
+  "use strict";
+  var ALL = window.BANK_DATA.problems || [];
+  var STAGES = window.BANK_DATA.stages || [];
+  var AC = { uid: null, name: "", syncedAt: null, problems: [], items: [] };
+  var EDITORIALS = (window.BANK_DATA && window.BANK_DATA.editorials) || {};
+  var CATALOG = { problems: [], count: 0, total: 0, updatedAt: null };
+  var catState = { q: "", diff: 0, edOnly: false, page: 1, size: 50 };
+  var state = { q: "", src: "all", stage: "all", diff: 0, acOnly: false };
+  var DIFF_NAME = { 1: "入门", 2: "普及-", 3: "普及/提高-", 4: "普及+/提高", 5: "提高+/省选-", 6: "省选/NOI-", 7: "NOI/NOI+" };
+
+  function $(id) { return document.getElementById(id); }
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+  function inline(s) {
+    return esc(s).replace(/`([^`]+)`/g, "<code>$1</code>").replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+  }
+  function prose(text) {
+    if (!text) return "";
+    var src = String(text);
+    var out = "";
+    var re = /```(\w*)\n([\s\S]*?)```/g;
+    var last = 0, m;
+    while ((m = re.exec(src))) {
+      out += para(src.slice(last, m.index));
+      out += '<pre class="block"><code>' + esc(m[2].replace(/\n$/, "")) + "</code></pre>";
+      last = m.index + m[0].length;
+    }
+    out += para(src.slice(last));
+    return out;
+  }
+
+  function para(text) {
+    if (!text.trim()) return "";
+    return text.trim().split(/\n{2,}/).map(function (p) {
+      return "<p>" + inline(p).replace(/\n/g, "<br>") + "</p>";
+    }).join("");
+  }
+  function stars(n) {
+    n = Number(n) || 1;
+    return "★★★★★★★".slice(0, Math.max(1, Math.min(7, n)));
+  }
+  function toast(msg) {
+    var t = $("toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    clearTimeout(t._timer);
+    t._timer = setTimeout(function () { t.classList.remove("show"); }, 1800);
+  }
+  function saveTheme(theme) {
+    try { localStorage.setItem("cspj-bank-theme", theme); } catch (e) {}
+  }
+  function initTheme() {
+    var saved = null;
+    try { saved = localStorage.getItem("cspj-bank-theme"); } catch (e) {}
+    if (saved) document.documentElement.setAttribute("data-theme", saved);
+    $("themeBtn").textContent = document.documentElement.getAttribute("data-theme") === "light" ? "☀" : "◐";
+  }
+
+  function acSet() {
+    var s = {};
+    (AC.problems || []).forEach(function (p) { s[p] = true; });
+    (AC.items || []).forEach(function (p) { if (p && p.pid) s[p.pid] = true; });
+    return s;
+  }
+
+  function allProblems() {
+    var set = acSet();
+    var base = ALL.map(function (p) {
+      var copy = Object.assign({}, p);
+      copy.ac = !!set[copy.id];
+      return copy;
+    });
+    var known = {};
+    ALL.forEach(function (p) { known[p.id] = true; });
+    var extra = (AC.items || []).filter(function (p) { return p && p.pid && !known[p.pid]; }).map(function (p) {
+      return {
+        id: p.pid, source: "luogu", title: p.name || p.pid, stage: "EXT",
+        difficulty: Number(p.difficulty) || 1, goal: "洛谷上另外做过的题", tags: ["洛谷", "额外 AC"], ac: true
+      };
+    });
+    return base.concat(extra);
+  }
+
+  function stageRank(code) {
+    if (code === "EXT") return 99;
+    for (var i = 0; i < STAGES.length; i++) if (STAGES[i].code === code) return i;
+    return 98;
+  }
+
+  function filtered() {
+    var q = state.q.trim().toLowerCase();
+    return allProblems().filter(function (p) {
+      if (state.src !== "all" && p.source !== state.src) return false;
+      if (state.stage !== "all" && p.stage !== state.stage) return false;
+      if (state.diff && Number(p.difficulty) !== Number(state.diff)) return false;
+      if (state.acOnly && !p.ac) return false;
+      if (!q) return true;
+      var hay = [p.id, p.title, p.goal, (p.tags || []).join(" "), p.summary || ""].join(" ").toLowerCase();
+      return hay.indexOf(q) >= 0;
+    }).sort(function (a, b) {
+      var ra = stageRank(a.stage), rb = stageRank(b.stage);
+      if (ra !== rb) return ra - rb;
+      return a.id < b.id ? -1 : 1;
+    });
+  }
+
+  function renderStats() {
+    var list = allProblems();
+    $("stTotal").textContent = list.length;
+    $("stOri").textContent = list.filter(function (p) { return p.source === "original"; }).length;
+    $("stLg").textContent = list.filter(function (p) { return p.source === "luogu"; }).length;
+    $("stAc").textContent = list.filter(function (p) { return p.ac; }).length;
+  }
+
+  function renderStageOptions() {
+    var sel = $("stageSel");
+    var html = '<option value="all">全部阶段</option>';
+    STAGES.forEach(function (s) {
+      html += '<option value="' + esc(s.code) + '">' + esc(s.code) + ' · ' + esc(s.title) + "</option>";
+    });
+    html += '<option value="EXT">EXT · 洛谷额外 AC</option>';
+    sel.innerHTML = html;
+  }
+
+  function card(p) {
+    var badges = p.source === "original"
+      ? '<span class="badge ori">原创</span>'
+      : '<span class="badge lg">洛谷</span>';
+    badges += p.ac ? '<span class="badge ac">已 AC</span>' : "";
+    badges += '<span class="badge">' + esc(p.stage) + "</span>";
+    var desc = p.summary || p.goal || "";
+    var tags = (p.tags || []).slice(0, 3).map(function (t) { return '#' + esc(t); }).join("  ");
+    return '<article class="card" data-id="' + esc(p.id) + '">' +
+      '<div class="top"><span>' + esc(p.id) + "</span>" + badges + "</div>" +
+      "<h3>" + esc(p.title) + "</h3>" +
+      '<p class="desc">' + esc(desc) + "</p>" +
+      '<div class="foot"><span class="stars">' + stars(p.difficulty) + "</span>" +
+      '<span style="font-size:12px;color:var(--muted)">' + esc(DIFF_NAME[p.difficulty] || "入门") + "</span>" +
+      '<span style="flex:1"></span><span style="font-size:12px;color:var(--muted)">' + tags + "</span></div>" +
+      "</article>";
+  }
+
+  function render() {
+    var list = filtered();
+    $("grid").innerHTML = list.map(card).join("");
+    $("empty").hidden = list.length > 0;
+    $("countText").textContent = "共 " + list.length + " 题" + (state.acOnly ? "（只看已 AC）" : "");
+    $("hintText").textContent = AC.uid ? ("洛谷 " + (AC.name || "UID " + AC.uid) + " · 同步于 " + (AC.syncedAt ? new Date(AC.syncedAt).toLocaleString("zh-CN") : "—")) : "";
+  }
+
+
+  function catFiltered() {
+    var q = catState.q.trim().toLowerCase();
+    return CATALOG.problems.filter(function (p) {
+      if (catState.diff && Number(p.difficulty) !== Number(catState.diff)) return false;
+      if (catState.edOnly && !EDITORIALS[p.pid]) return false;
+      if (!q) return true;
+      return (p.pid + " " + p.name).toLowerCase().indexOf(q) >= 0;
+    });
+  }
+
+  function renderCatalog() {
+    var list = catFiltered();
+    var size = catState.size;
+    var pages = Math.max(1, Math.ceil(list.length / size));
+    if (catState.page > pages) catState.page = pages;
+    var start = (catState.page - 1) * size;
+    var rows = list.slice(start, start + size);
+    var html = '<div class="cat-row head"><span>题号</span><span>标题</span><span>难度</span><span>通过率</span><span>题解</span></div>';
+    html += rows.map(function (p) {
+      var rate = p.sub ? (p.ac * 100 / p.sub).toFixed(1) + "%" : "—";
+      var ed = EDITORIALS[p.pid] ? '<span class="badge ori">有题解</span>' : '<span style="color:var(--muted);font-size:12px">—</span>';
+      return '<div class="cat-row" data-pid="' + esc(p.pid) + '">' +
+        '<span class="pid">' + esc(p.pid) + "</span>" +
+        '<span class="title">' + esc(p.name) + "</span>" +
+        '<span class="rate"><span class="stars">' + stars(p.difficulty) + "</span> " + esc(DIFF_NAME[p.difficulty] || "") + "</span>" +
+        '<span class="rate">' + rate + ' · ' + p.ac + "</span>" +
+        "<span>" + ed + "</span></div>";
+    }).join("");
+    if (!rows.length) html += '<div class="empty" style="padding:36px">没有符合条件的题目</div>';
+    $("catTable").innerHTML = html;
+    $("catPageText").textContent = "第 " + catState.page + " / " + pages + " 页 · 共 " + list.length + " 条";
+    $("catPrev").disabled = catState.page <= 1;
+    $("catNext").disabled = catState.page >= pages;
+    $("catCountText").textContent = CATALOG.count ? ("已导入 " + CATALOG.count + " / " + (CATALOG.total || "?") + " 道") : "尚未导入目录";
+  }
+
+  function openCatalog(pid) {
+    var p = CATALOG.problems.filter(function (x) { return x.pid === pid; })[0];
+    if (!p) return;
+    var ed = EDITORIALS[pid];
+    $("mTitle").textContent = p.name || pid;
+    $("mMeta").innerHTML = '<span class="badge lg">洛谷 ' + esc(pid) + "</span>" +
+      '<span class="stars">' + stars(p.difficulty) + "</span><span>" + esc(DIFF_NAME[p.difficulty] || "") + "</span>" +
+      '<span>通过 ' + p.ac + " / 提交 " + p.sub + "</span>" +
+      (ed ? '<span class="badge ori">本站题解</span>' : "");
+
+    var body = "";
+    if (ed) {
+      body += section("题解导语", '<div class="prose">' + prose(ed.intro) + "</div>");
+      ed.approaches.forEach(function (a, i) {
+        body += '<div class="ed-block"><h3>' + esc(a.name) + '</h3><div class="cx">' + esc(a.complexity) + "</div>" +
+          '<div class="prose">' + prose(a.idea) + "</div>" +
+          '<div class="code-wrap" style="margin-top:10px"><div class="bar"><span>代码 ' + (i + 1) + "</span></div><pre>" + esc(a.code) + "</pre></div>" +
+          (a.note ? '<div class="note">' + esc(a.note) + "</div>" : "") + "</div>";
+      });
+      body += section("易错点", '<ul class="pit">' + (ed.pitfalls || []).map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul>");
+      if (ed.variants) body += section("变式练习", '<div class="prose">' + prose(ed.variants) + "</div>");
+    } else {
+      body += section("题解状态", '<div class="prose"><p>这道题已进入题解队列，还没轮到。本站题解需要逐题手写多种解法，按难度和你的学习进度排队产出。</p></div>');
+    }
+    body += section("题目与提交", '<div class="link-row"><a class="btn primary" href="https://www.luogu.com.cn/problem/' + esc(pid) + '" target="_blank" rel="noopener">去洛谷看题面 →</a>' +
+      '<a class="btn" href="https://www.luogu.com.cn/problem/solution/' + esc(pid) + '" target="_blank" rel="noopener">洛谷社区题解</a></div>' +
+      '<p style="font-size:12px;color:var(--muted);margin-top:8px">题面版权归出题人与洛谷，本站不复制题面，只提供原创题解。</p>');
+    $("mBody").innerHTML = body;
+    $("overlay").classList.add("show");
+    document.body.style.overflow = "hidden";
+  }
+
+  function loadCatalog() {
+    return fetch("data/catalog.json", { cache: "no-store" }).then(function (r) {
+      if (!r.ok) throw new Error("http " + r.status);
+      return r.json();
+    }).then(function (data) {
+      if (data && Array.isArray(data.problems)) CATALOG = data;
+    }).catch(function () {});
+  }
+
+  function setView(view) {
+    var curated = view === "curated";
+    $("viewCurated").hidden = !curated;
+    $("viewCatalog").hidden = curated;
+    [].forEach.call(document.querySelectorAll(".views button"), function (b) {
+      b.classList.toggle("on", b.getAttribute("data-view") === view);
+    });
+    if (!curated) renderCatalog();
+  }
+
+  function section(title, html) {
+    return '<section class="sec"><h4>' + title + "</h4>" + html + "</section>";
+  }
+
+  function openDetail(id) {
+    var p = allProblems().filter(function (x) { return x.id === id; })[0];
+    if (!p) return;
+    $("mTitle").textContent = p.title;
+    var meta = '<span class="badge">' + esc(p.stage) + "</span>" +
+      '<span class="badge ' + (p.source === "original" ? "ori" : "lg") + '">' + (p.source === "original" ? "原创" : "洛谷 " + esc(p.id)) + "</span>" +
+      '<span class="stars">' + stars(p.difficulty) + "</span>" +
+      "<span>" + esc(DIFF_NAME[p.difficulty] || "") + "</span>" +
+      (p.ac ? '<span class="badge ac">已 AC</span>' : "");
+    $("mMeta").innerHTML = meta;
+
+    var body = "";
+    if (p.source === "original") {
+      body += section("题目描述", '<div class="prose">' + prose(p.statement) + "</div>");
+      body += section("输入格式", '<div class="prose">' + prose(p.input) + "</div>");
+      body += section("输出格式", '<div class="prose">' + prose(p.output) + "</div>");
+      if (p.samples && p.samples.length) {
+        var boxes = p.samples.map(function (s) {
+          return '<div class="sample-box"><div class="cap">样例输入</div><pre>' + esc(s.in) + '</pre></div>' +
+            '<div class="sample-box"><div class="cap">样例输出</div><pre>' + esc(s.out) + "</pre></div>";
+        }).join("");
+        body += section("样例", '<div class="samples">' + boxes + "</div>");
+      }
+      body += section("数据范围", '<div class="prose">' + prose(p.limits) + "</div>");
+      body += section("提示", '<div class="prose hint">' + prose(p.hint) + "</div>");
+      body += section("题解", '<details class="box" open><summary>展开思路</summary><div class="prose">' + prose(p.solution) + "</div></details>");
+      body += section("参考代码（C++）",
+        '<div class="code-wrap"><div class="bar"><span>main.cpp</span><button class="btn" type="button" id="copyCode" style="height:26px;padding:0 10px">复制</button></div><pre id="codeBlock">' + esc(p.code) + "</pre></div>");
+    } else {
+      body += section("题目概览",
+        '<div class="prose"><p>' + esc(p.goal || "") + "</p><p>完整题面、数据范围和提交入口在洛谷，这里只同步题号和 AC 状态，避免搬运他人题面。</p></div>");
+      body += section("直达", '<div class="link-row"><a class="btn primary" href="https://www.luogu.com.cn/problem/' + esc(p.id) + '" target="_blank" rel="noopener">去洛谷做题 →</a>' +
+        '<a class="btn" href="https://www.luogu.com.cn/problem/solution/' + esc(p.id) + '" target="_blank" rel="noopener">看洛谷题解</a></div>');
+      if (p.ac) body += section("状态", '<div class="prose"><p>这道题你的洛谷账号已经 AC，可以在学习站里标记「待二刷」复盘。</p></div>');
+    }
+    $("mBody").innerHTML = body;
+    var copy = $("copyCode");
+    if (copy) {
+      copy.addEventListener("click", function () {
+        var text = p.code;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(function () { toast("代码已复制"); });
+        } else {
+          var ta = document.createElement("textarea");
+          ta.value = text; document.body.appendChild(ta); ta.select();
+          try { document.execCommand("copy"); toast("代码已复制"); } catch (e) { toast("复制失败，请手动选择"); }
+          ta.remove();
+        }
+      });
+    }
+    $("overlay").classList.add("show");
+    document.body.style.overflow = "hidden";
+  }
+
+  function closeDetail() {
+    $("overlay").classList.remove("show");
+    document.body.style.overflow = "";
+  }
+
+  function bind() {
+    $("q").addEventListener("input", function (e) { state.q = e.target.value; render(); });
+    $("sourceSeg").addEventListener("click", function (e) {
+      var b = e.target.closest("button[data-src]");
+      if (!b) return;
+      state.src = b.getAttribute("data-src");
+      [].forEach.call(this.querySelectorAll("button"), function (x) { x.classList.toggle("on", x === b); });
+      render();
+    });
+    $("stageSel").addEventListener("change", function (e) { state.stage = e.target.value; render(); });
+    $("diffSel").addEventListener("change", function (e) { state.diff = Number(e.target.value); render(); });
+    $("acOnly").addEventListener("change", function (e) { state.acOnly = e.target.checked; render(); });
+    $("grid").addEventListener("click", function (e) {
+      var c = e.target.closest(".card");
+      if (c) openDetail(c.getAttribute("data-id"));
+    });
+    $("randomBtn").addEventListener("click", function () {
+      var list = filtered();
+      if (!list.length) { toast("当前筛选下没有题目"); return; }
+      openDetail(list[Math.floor(Math.random() * list.length)].id);
+    });
+    $("dailyBtn").addEventListener("click", function () {
+      var list = filtered().filter(function (p) { return p.source === "original"; });
+      if (!list.length) list = filtered();
+      if (!list.length) { toast("当前筛选下没有题目"); return; }
+      var d = new Date();
+      var seed = d.getFullYear() * 372 + (d.getMonth() + 1) * 31 + d.getDate();
+      openDetail(list[seed % list.length].id);
+    });
+    $("catQ").addEventListener("input", function (e) { catState.q = e.target.value; catState.page = 1; renderCatalog(); });
+    $("catDiff").addEventListener("change", function (e) { catState.diff = Number(e.target.value); catState.page = 1; renderCatalog(); });
+    $("catEdOnly").addEventListener("change", function (e) { catState.edOnly = e.target.checked; catState.page = 1; renderCatalog(); });
+    $("catPrev").addEventListener("click", function () { if (catState.page > 1) { catState.page--; renderCatalog(); } });
+    $("catNext").addEventListener("click", function () { catState.page++; renderCatalog(); });
+    $("catTable").addEventListener("click", function (e) {
+      var row = e.target.closest(".cat-row[data-pid]");
+      if (row) openCatalog(row.getAttribute("data-pid"));
+    });
+    [].forEach.call(document.querySelectorAll(".views button"), function (b) {
+      b.addEventListener("click", function () { setView(b.getAttribute("data-view")); });
+    });
+    $("closeBtn").addEventListener("click", closeDetail);
+    $("overlay").addEventListener("click", function (e) { if (e.target === this) closeDetail(); });
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeDetail(); });
+    $("themeBtn").addEventListener("click", function () {
+      var cur = document.documentElement.getAttribute("data-theme");
+      var next = cur === "light" ? "dark" : "light";
+      document.documentElement.setAttribute("data-theme", next);
+      saveTheme(next);
+      this.textContent = next === "light" ? "☀" : "◐";
+    });
+  }
+
+  function loadAc() {
+    return fetch("data/ac.json", { cache: "no-store" }).then(function (r) {
+      if (!r.ok) throw new Error("http " + r.status);
+      return r.json();
+    }).then(function (data) {
+      if (data && typeof data === "object") {
+        AC = Object.assign(AC, data);
+        if (!AC.problems && AC.items) AC.problems = AC.items.map(function (p) { return p.pid; });
+      }
+    }).catch(function () { /* 本地双击打开时没有同源数据，忽略 */ });
+  }
+
+  function boot() {
+    initTheme();
+    renderStageOptions();
+    bind();
+    loadCatalog().then(function () {
+      $("catProgress").textContent = CATALOG.count ? "（" + CATALOG.count + (CATALOG.total ? " / " + CATALOG.total : "") + " 道）" : "";
+      renderCatalog();
+    });
+    loadAc().then(function () {
+      var chip = $("syncChip");
+      if (AC.uid) {
+        chip.classList.add("on");
+        $("syncText").textContent = "洛谷 " + (AC.name || "UID " + AC.uid) + " · AC " + (AC.problems || []).length + " 题";
+      } else {
+        $("syncText").textContent = "未连接洛谷";
+      }
+      renderStats();
+      render();
+    });
+    renderStats();
+    render();
+  }
+
+  boot();
+})();
+</script>
+</body>
+</html>
