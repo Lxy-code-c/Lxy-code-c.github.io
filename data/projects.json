@@ -1,6 +1,6 @@
 {
   "owner": "Lxy-code-c",
-  "generatedAt": "2026-12-13T04:56:58.685Z",
+  "generatedAt": "2026-12-13T06:14:21.380Z",
   "projects": [
     {
       "repo": "apfslens",
@@ -28,7 +28,7 @@
           "platform": "windows",
           "label": "Windows · 压缩包",
           "url": "https://github.com/Lxy-code-c/apfslens/releases/download/v1.0.19/ApfsLens-1.0.19-windows.zip",
-          "downloads": 1
+          "downloads": 2
         },
         {
           "name": "apfslens-1.0.19-src.zip",
@@ -36,7 +36,7 @@
           "platform": "source",
           "label": "源代码 ZIP",
           "url": "https://github.com/Lxy-code-c/apfslens/releases/download/v1.0.19/apfslens-1.0.19-src.zip",
-          "downloads": 1
+          "downloads": 2
         },
         {
           "name": "ApfsLens-1.0.19-macos-arm64.zip",
@@ -44,7 +44,7 @@
           "platform": "macos",
           "label": "macOS · ARM64",
           "url": "https://github.com/Lxy-code-c/apfslens/releases/download/v1.0.19/ApfsLens-1.0.19-macos-arm64.zip",
-          "downloads": 1
+          "downloads": 2
         },
         {
           "name": "ApfsLens-1.0.19-macos-x64.zip",
@@ -52,7 +52,7 @@
           "platform": "macos",
           "label": "macOS · 压缩包",
           "url": "https://github.com/Lxy-code-c/apfslens/releases/download/v1.0.19/ApfsLens-1.0.19-macos-x64.zip",
-          "downloads": 1
+          "downloads": 2
         },
         {
           "name": "apfslens-1.0.19-linux-amd64.tar.gz",
@@ -60,7 +60,7 @@
           "platform": "linux",
           "label": "Linux · tar.gz",
           "url": "https://github.com/Lxy-code-c/apfslens/releases/download/v1.0.19/apfslens-1.0.19-linux-amd64.tar.gz",
-          "downloads": 1
+          "downloads": 2
         },
         {
           "name": "apfslens-1.0.19-linux-arm64.tar.gz",
@@ -68,7 +68,7 @@
           "platform": "linux",
           "label": "Linux · ARM64",
           "url": "https://github.com/Lxy-code-c/apfslens/releases/download/v1.0.19/apfslens-1.0.19-linux-arm64.tar.gz",
-          "downloads": 1
+          "downloads": 2
         }
       ]
     },
@@ -98,7 +98,7 @@
           "platform": "windows",
           "label": "Windows · 压缩包",
           "url": "https://github.com/Lxy-code-c/wipekit/releases/download/v1.0.5/WipeKit-1.0.5-windows.zip",
-          "downloads": 1
+          "downloads": 2
         },
         {
           "name": "wipekit-1.0.5-src.zip",
@@ -106,7 +106,7 @@
           "platform": "source",
           "label": "源代码 ZIP",
           "url": "https://github.com/Lxy-code-c/wipekit/releases/download/v1.0.5/wipekit-1.0.5-src.zip",
-          "downloads": 1
+          "downloads": 2
         },
         {
           "name": "wipekit-macos-arm64",
@@ -114,7 +114,7 @@
           "platform": "macos",
           "label": "macOS · ARM64",
           "url": "https://github.com/Lxy-code-c/wipekit/releases/download/v1.0.5/wipekit-macos-arm64",
-          "downloads": 1
+          "downloads": 2
         },
         {
           "name": "wipekit-macos-x64",
@@ -122,7 +122,7 @@
           "platform": "macos",
           "label": "macOS",
           "url": "https://github.com/Lxy-code-c/wipekit/releases/download/v1.0.5/wipekit-macos-x64",
-          "downloads": 1
+          "downloads": 2
         },
         {
           "name": "wipekit-linux-amd64",
@@ -130,7 +130,7 @@
           "platform": "linux",
           "label": "Linux",
           "url": "https://github.com/Lxy-code-c/wipekit/releases/download/v1.0.5/wipekit-linux-amd64",
-          "downloads": 1
+          "downloads": 3
         },
         {
           "name": "wipekit-linux-arm64",
@@ -138,7 +138,7 @@
           "platform": "linux",
           "label": "Linux · ARM64",
           "url": "https://github.com/Lxy-code-c/wipekit/releases/download/v1.0.5/wipekit-linux-arm64",
-          "downloads": 1
+          "downloads": 2
         }
       ]
     },
@@ -168,7 +168,7 @@
           "platform": "source",
           "label": "源代码 ZIP",
           "url": "https://github.com/Lxy-code-c/entroscope/releases/download/v1.0.1/entroscope-1.0.1-src.zip",
-          "downloads": 1
+          "downloads": 2
         }
       ]
     },
@@ -198,7 +198,7 @@
           "platform": "windows",
           "label": "Windows · 单文件 exe",
           "url": "https://github.com/Lxy-code-c/AntiSleep/releases/download/v1.2.7/AntiSleep.exe",
-          "downloads": 2
+          "downloads": 3
         },
         {
           "name": "AntiSleep-macOS.zip",
@@ -206,7 +206,7 @@
           "platform": "macos",
           "label": "macOS · 压缩包",
           "url": "https://github.com/Lxy-code-c/AntiSleep/releases/download/v1.2.7/AntiSleep-macOS.zip",
-          "downloads": 1
+          "downloads": 2
         }
       ]
     },
@@ -236,7 +236,7 @@
           "platform": "windows",
           "label": "Windows · 压缩包",
           "url": "https://github.com/Lxy-code-c/seat-draw-ball/releases/download/v3.5.0/SeatDraw-3.5.0-legacy-win7-x64.zip",
-          "downloads": 1
+          "downloads": 2
         },
         {
           "name": "seat-3.5.0-src.zip",
@@ -244,7 +244,7 @@
           "platform": "source",
           "label": "源代码 ZIP",
           "url": "https://github.com/Lxy-code-c/seat-draw-ball/releases/download/v3.5.0/seat-3.5.0-src.zip",
-          "downloads": 1
+          "downloads": 2
         },
         {
           "name": "SeatDraw-3.5.0-win-arm64.zip",
@@ -252,7 +252,7 @@
           "platform": "linux",
           "label": "Linux · ARM64",
           "url": "https://github.com/Lxy-code-c/seat-draw-ball/releases/download/v3.5.0/SeatDraw-3.5.0-win-arm64.zip",
-          "downloads": 1
+          "downloads": 2
         },
         {
           "name": "SeatDraw-3.5.0-win-x64.zip",
@@ -260,7 +260,7 @@
           "platform": "other",
           "label": "其他 · 压缩包",
           "url": "https://github.com/Lxy-code-c/seat-draw-ball/releases/download/v3.5.0/SeatDraw-3.5.0-win-x64.zip",
-          "downloads": 1
+          "downloads": 2
         }
       ]
     },
@@ -290,7 +290,7 @@
           "platform": "other",
           "label": "其他 · 压缩包",
           "url": "https://github.com/Lxy-code-c/AxcyOS/releases/download/v1.2.5/AxcyOS-1.2.5.zip",
-          "downloads": 1
+          "downloads": 2
         }
       ]
     },
@@ -320,7 +320,7 @@
           "platform": "other",
           "label": "其他 · 压缩包",
           "url": "https://github.com/Lxy-code-c/win10-ltsc-slim-kit/releases/download/v1.0.3/slim-1.0.3.zip",
-          "downloads": 1
+          "downloads": 2
         }
       ]
     },
@@ -350,7 +350,7 @@
           "platform": "other",
           "label": "其他 · 压缩包",
           "url": "https://github.com/Lxy-code-c/winiso/releases/download/v1.4/winiso-github.zip",
-          "downloads": 1
+          "downloads": 2
         },
         {
           "name": "winiso-gui-exe.zip",
@@ -358,7 +358,7 @@
           "platform": "other",
           "label": "其他 · 压缩包",
           "url": "https://github.com/Lxy-code-c/winiso/releases/download/v1.4/winiso-gui-exe.zip",
-          "downloads": 0
+          "downloads": 1
         }
       ]
     }
