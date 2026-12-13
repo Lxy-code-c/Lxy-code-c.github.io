@@ -1,6 +1,6 @@
 {
   "owner": "Lxy-code-c",
-  "generatedAt": "2026-12-13T06:16:07.443Z",
+  "generatedAt": "2026-12-13T15:38:18.799Z",
   "projects": [
     {
       "repo": "apfslens",
@@ -87,58 +87,58 @@
       "description": "WipeKit · 数据擦除系统：单文件跨平台安全擦除（DoD 5220.22-M / Gutmann / 随机），逐趟回读校验 + 可复核擦除证书",
       "language": "Go",
       "stars": 0,
-      "updatedAt": "2026-12-12T15:31:51Z",
-      "releaseTag": "v1.0.5",
-      "releaseUrl": "https://github.com/Lxy-code-c/wipekit/releases/tag/v1.0.5",
+      "updatedAt": "2026-12-13T15:35:53Z",
+      "releaseTag": "v1.0.6",
+      "releaseUrl": "https://github.com/Lxy-code-c/wipekit/releases/tag/v1.0.6",
       "repoUrl": "https://github.com/Lxy-code-c/wipekit",
       "assets": [
         {
-          "name": "WipeKit-1.0.5-windows.zip",
-          "size": 11342770,
+          "name": "WipeKit-1.0.6-windows.zip",
+          "size": 3944131,
           "platform": "windows",
           "label": "Windows · 压缩包",
-          "url": "https://github.com/Lxy-code-c/wipekit/releases/download/v1.0.5/WipeKit-1.0.5-windows.zip",
-          "downloads": 2
+          "url": "https://github.com/Lxy-code-c/wipekit/releases/download/v1.0.6/WipeKit-1.0.6-windows.zip",
+          "downloads": 0
         },
         {
-          "name": "wipekit-1.0.5-src.zip",
-          "size": 59597,
+          "name": "wipekit-1.0.6-src.zip",
+          "size": 18819906,
           "platform": "source",
           "label": "源代码 ZIP",
-          "url": "https://github.com/Lxy-code-c/wipekit/releases/download/v1.0.5/wipekit-1.0.5-src.zip",
-          "downloads": 2
+          "url": "https://github.com/Lxy-code-c/wipekit/releases/download/v1.0.6/wipekit-1.0.6-src.zip",
+          "downloads": 0
         },
         {
           "name": "wipekit-macos-arm64",
           "size": 9008322,
           "platform": "macos",
           "label": "macOS · ARM64",
-          "url": "https://github.com/Lxy-code-c/wipekit/releases/download/v1.0.5/wipekit-macos-arm64",
-          "downloads": 2
+          "url": "https://github.com/Lxy-code-c/wipekit/releases/download/v1.0.6/wipekit-macos-arm64",
+          "downloads": 0
         },
         {
           "name": "wipekit-macos-x64",
           "size": 9667920,
           "platform": "macos",
           "label": "macOS",
-          "url": "https://github.com/Lxy-code-c/wipekit/releases/download/v1.0.5/wipekit-macos-x64",
-          "downloads": 2
+          "url": "https://github.com/Lxy-code-c/wipekit/releases/download/v1.0.6/wipekit-macos-x64",
+          "downloads": 0
         },
         {
           "name": "wipekit-linux-amd64",
           "size": 9425056,
           "platform": "linux",
           "label": "Linux",
-          "url": "https://github.com/Lxy-code-c/wipekit/releases/download/v1.0.5/wipekit-linux-amd64",
-          "downloads": 3
+          "url": "https://github.com/Lxy-code-c/wipekit/releases/download/v1.0.6/wipekit-linux-amd64",
+          "downloads": 0
         },
         {
           "name": "wipekit-linux-arm64",
           "size": 8781984,
           "platform": "linux",
           "label": "Linux · ARM64",
-          "url": "https://github.com/Lxy-code-c/wipekit/releases/download/v1.0.5/wipekit-linux-arm64",
-          "downloads": 2
+          "url": "https://github.com/Lxy-code-c/wipekit/releases/download/v1.0.6/wipekit-linux-arm64",
+          "downloads": 0
         }
       ]
     },
@@ -321,6 +321,112 @@
           "label": "其他 · 压缩包",
           "url": "https://github.com/Lxy-code-c/win10-ltsc-slim-kit/releases/download/v1.0.3/slim-1.0.3.zip",
           "downloads": 2
+        }
+      ]
+    },
+    {
+      "repo": "photo-tidy",
+      "name": "PhotoTidy",
+      "tagline": "照片按拍摄日期归档、清重复后缀、HEIC 转 JPG 再打包",
+      "category": "桌面工具",
+      "accent": "#f472b6",
+      "highlights": [
+        "按 YYYYMMDD 归档并统一命名",
+        "同名文件自动加后缀，绝不覆盖",
+        "HEIC→JPG、MOV→MP4",
+        "桌面 GUI + 浏览器本地版"
+      ],
+      "description": "照片整理助手：按日期归档重命名、去重复后缀、HEIC→JPG、MOV→MP4、打包 ZIP；Python + CustomTkinter GUI / CLI",
+      "language": "Python",
+      "stars": 0,
+      "updatedAt": "2026-12-13T15:31:54Z",
+      "releaseTag": "v1.1.1",
+      "releaseUrl": "https://github.com/Lxy-code-c/photo-tidy/releases/tag/v1.1.1",
+      "repoUrl": "https://github.com/Lxy-code-c/photo-tidy",
+      "assets": [
+        {
+          "name": "photo-tidy-1.1.1-src.zip",
+          "size": 87888,
+          "platform": "source",
+          "label": "源代码 ZIP",
+          "url": "https://github.com/Lxy-code-c/photo-tidy/releases/download/v1.1.1/photo-tidy-1.1.1-src.zip",
+          "downloads": 0
+        }
+      ]
+    },
+    {
+      "repo": "shouxie-kai",
+      "name": "手写楷",
+      "tagline": "可商用的手写楷字体，附网页试写与样张",
+      "category": "字体资源",
+      "accent": "#a78bfa",
+      "highlights": [
+        "基于开源字体改造，保留授权",
+        "修正 vmtx/lsb 度量",
+        "网页直接试写",
+        "字体包 + 源码"
+      ],
+      "description": "手写楷 · Shouxie Kai：43509 字符中文手写楷，圆润笔触、楷体标点、符号齐全（SIL OFL 1.1）",
+      "language": "Python",
+      "stars": 0,
+      "updatedAt": "2026-12-13T04:12:26Z",
+      "releaseTag": "v3.3",
+      "releaseUrl": "https://github.com/Lxy-code-c/shouxie-kai/releases/tag/v3.3",
+      "repoUrl": "https://github.com/Lxy-code-c/shouxie-kai",
+      "assets": [
+        {
+          "name": "shouxie-kai-3.300-src.zip",
+          "size": 47275613,
+          "platform": "source",
+          "label": "源代码 ZIP",
+          "url": "https://github.com/Lxy-code-c/shouxie-kai/releases/download/v3.3/shouxie-kai-3.300-src.zip",
+          "downloads": 0
+        },
+        {
+          "name": "_.zip",
+          "size": 27004481,
+          "platform": "other",
+          "label": "其他 · 压缩包",
+          "url": "https://github.com/Lxy-code-c/shouxie-kai/releases/download/v3.3/_.zip",
+          "downloads": 2
+        }
+      ]
+    },
+    {
+      "repo": "task-timer",
+      "name": "TaskTimer",
+      "tagline": "离线任务计时器，计划与实际用时一眼对照",
+      "category": "效率工具",
+      "accent": "#22d3ee",
+      "highlights": [
+        "任务队列 + 专注/休息计时",
+        "学生模式与隐私选项",
+        "单文件网页，离线可用",
+        "Android APK + 源码"
+      ],
+      "description": "任务计时器：单文件 HTML 任务计时器，含学生模式/简洁模式、计划与实际时间对照、隐私选项，附 Android APK",
+      "language": "HTML",
+      "stars": 0,
+      "updatedAt": "2026-12-12T01:55:21Z",
+      "releaseTag": "v1.4",
+      "releaseUrl": "https://github.com/Lxy-code-c/task-timer/releases/tag/v1.4",
+      "repoUrl": "https://github.com/Lxy-code-c/task-timer",
+      "assets": [
+        {
+          "name": "task-timer-1.4-src.zip",
+          "size": 891417,
+          "platform": "source",
+          "label": "源代码 ZIP",
+          "url": "https://github.com/Lxy-code-c/task-timer/releases/download/v1.4/task-timer-1.4-src.zip",
+          "downloads": 0
+        },
+        {
+          "name": "task-timer-1.4.apk",
+          "size": 37750,
+          "platform": "other",
+          "label": "其他",
+          "url": "https://github.com/Lxy-code-c/task-timer/releases/download/v1.4/task-timer-1.4.apk",
+          "downloads": 5
         }
       ]
     },
