@@ -10,7 +10,7 @@ import { fetchLuoguPractice, LuoguError } from '../src/luogu.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, '..');
-const target = process.env.LUOGU_OUT || join(root, 'public/data/luogu.json');
+const target = process.env.LUOGU_OUT || join(root, 'data/luogu.json');
 
 let current = { uid: null, problems: [] };
 if (existsSync(target)) {
