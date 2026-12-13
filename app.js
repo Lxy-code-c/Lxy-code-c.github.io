@@ -40,7 +40,10 @@ function assetRow(a) {
 
 function card(p) {
   const src = p.assets.find((a) => a.platform === 'source');
-  const primary = p.assets.find((a) => a.platform === 'windows') || p.assets[0];
+  // 没附源码资产的项目，直接给 GitHub 的 tag 源码包，保证每个项目都能下源码
+  const srcUrl = src?.url || (p.releaseTag
+    ? `${p.repoUrl}/archive/refs/tags/${encodeURIComponent(p.releaseTag)}.zip`
+    : `${p.repoUrl}/archive/refs/heads/main.zip`);
   return `
   <article class="card" style="--accent:${esc(p.accent)};--accent-soft:${esc(p.accent)}22">
     <div class="card-head">
@@ -61,8 +64,7 @@ function card(p) {
         <summary>下载 <span class="count">${p.assets.length} 个文件</span></summary>
         <div class="dl-list">${p.assets.map(assetRow).join('')}</div>
       </details>` : `<a class="src-link" href="${esc(p.releaseUrl)}" target="_blank" rel="noopener">查看 Release</a>`}
-      ${src ? `<a class="src-link" href="${esc(src.url)}">源代码</a>` : ''}
-      ${primary && !src ? `<a class="src-link" href="${esc(primary.url)}">直接下载</a>` : ''}
+      <a class="src-link" href="${esc(srcUrl)}">源代码</a>
     </div>
   </article>`;
 }
