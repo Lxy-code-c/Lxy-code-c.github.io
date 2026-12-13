@@ -2,7 +2,8 @@ name: Sync Luogu catalog
 
 on:
   schedule:
-    - cron: '7 * * * *'
+    # 每小时整点（UTC 整点 = 北京时间整点），每次 100 道
+    - cron: '0 * * * *'
   workflow_dispatch:
     inputs:
       pages:
