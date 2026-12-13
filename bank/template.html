@@ -253,7 +253,7 @@
 <main>
   <section class="hero">
     <h1>把题目练成手感</h1>
-    <p>90 道洛谷配套题按学习路线归档，27 道原创题带完整题面、样例、题解和标程。点右上角<b>「绑定洛谷账号」</b>填入你的 UID，本站就能只读你<b>公开的做题记录</b>，自动标出哪些题已经 AC；不想绑定也可以直接点「洛谷 ↗」去做题，回来手动标记。</p>
+    <p>90 道洛谷配套题按学习路线归档，27 道原创题带完整题面与标程。<b>所有解析都是本站原创</b>：一题多解、写清推导和易错点，不搬运社区题解。右上角可绑定洛谷 UID，只读你公开的做题记录并标出已 AC。</p>
   </section>
 
   <section class="stats">
@@ -325,7 +325,7 @@
 </main>
 
 <footer class="site">
-  题号与公开统计来自洛谷（题面请点进洛谷查看，进度由你本机标记）· 题解与原创题由本项目编写 ·
+  题号与公开统计来自洛谷 · 全部解析与原创题由本项目独立撰写，不引用社区题解 ·
   <a href="https://github.com/Lxy-code-c/Lxy-code-c.github.io" target="_blank" rel="noopener">GitHub</a>
 </footer>
 
@@ -555,7 +555,7 @@ window.BANK_DATA = __BANK_DATA__;
     var html = '<div class="cat-row head"><span>题号</span><span>标题</span><span>难度</span><span>通过率</span><span>题解</span></div>';
     html += rows.map(function (p) {
       var rate = p.sub ? (p.ac * 100 / p.sub).toFixed(1) + "%" : "—";
-      var ed = (EDITORIALS[p.pid] ? '<span class="badge ori">有题解</span>' : '<span style="color:var(--muted);font-size:12px">—</span>');
+      var ed = (EDITORIALS[p.pid] ? '<span class="badge ori">原创题解</span>' : '<span style="color:var(--muted);font-size:12px">排队中</span>');
       ed += lguSet()[p.pid] ? ' <span class="badge ac">已 AC</span>' : "";
       ed += isDone(p.pid) ? ' <span class="badge">我做过</span>' : "";
       ed += ' <a class="badge lg" style="text-decoration:none" href="https://www.luogu.com.cn/problem/' + esc(p.pid) + '" target="_blank" rel="noopener">洛谷 ↗</a>';
@@ -574,6 +574,19 @@ window.BANK_DATA = __BANK_DATA__;
     $("catCountText").textContent = CATALOG.count ? ("已导入 " + CATALOG.count + " / " + (CATALOG.total || "?") + " 道") : "尚未导入目录";
   }
 
+  function editorialHTML(ed) {
+    var h = section("题解导语", '<div class="prose">' + prose(ed.intro) + "</div>");
+    ed.approaches.forEach(function (a, i) {
+      h += '<div class="ed-block"><h3>' + esc(a.name) + '</h3><div class="cx">' + esc(a.complexity) + "</div>" +
+        '<div class="prose">' + prose(a.idea) + "</div>" +
+        '<div class="code-wrap" style="margin-top:10px"><div class="bar"><span>代码 ' + (i + 1) + "</span></div><pre>" + esc(a.code) + "</pre></div>" +
+        (a.note ? '<div class="note">' + esc(a.note) + "</div>" : "") + "</div>";
+    });
+    h += section("易错点", '<ul class="pit">' + (ed.pitfalls || []).map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul>");
+    if (ed.variants) h += section("变式练习", '<div class="prose">' + prose(ed.variants) + "</div>");
+    return h;
+  }
+
   function openCatalog(pid) {
     var p = CATALOG.problems.filter(function (x) { return x.pid === pid; })[0];
     if (!p) return;
@@ -586,22 +599,13 @@ window.BANK_DATA = __BANK_DATA__;
 
     var body = "";
     if (ed) {
-      body += section("题解导语", '<div class="prose">' + prose(ed.intro) + "</div>");
-      ed.approaches.forEach(function (a, i) {
-        body += '<div class="ed-block"><h3>' + esc(a.name) + '</h3><div class="cx">' + esc(a.complexity) + "</div>" +
-          '<div class="prose">' + prose(a.idea) + "</div>" +
-          '<div class="code-wrap" style="margin-top:10px"><div class="bar"><span>代码 ' + (i + 1) + "</span></div><pre>" + esc(a.code) + "</pre></div>" +
-          (a.note ? '<div class="note">' + esc(a.note) + "</div>" : "") + "</div>";
-      });
-      body += section("易错点", '<ul class="pit">' + (ed.pitfalls || []).map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul>");
-      if (ed.variants) body += section("变式练习", '<div class="prose">' + prose(ed.variants) + "</div>");
+      body += editorialHTML(ed);
     } else {
-      body += section("题解状态", '<div class="prose"><p>这道题已进入题解队列，还没轮到。本站题解需要逐题手写多种解法，按难度和你的学习进度排队产出。</p></div>');
+      body += section("题解状态", '<div class="prose"><p>这道题的<b>原创解析</b>还在排队。本站解析都是逐题手写的多解法，不复制、不引用社区题解，所以按批次产出。</p></div>');
     }
     body += section("题目与提交", '<div class="link-row"><a class="btn primary" href="https://www.luogu.com.cn/problem/' + esc(pid) + '" target="_blank" rel="noopener">去洛谷看题 / 提交 →</a>' +
-      '<a class="btn" href="https://www.luogu.com.cn/problem/solution/' + esc(pid) + '" target="_blank" rel="noopener">洛谷社区题解</a>' +
       '<button class="btn" id="markBtn" type="button">' + (isDone(pid) ? "取消「做过」标记" : "标记为做过") + "</button></div>" +
-      '<p style="font-size:12px;color:var(--muted);margin-top:8px">题面版权归出题人与洛谷，本站不复制题面，只提供原创题解。看题无需登录；提交时才需在洛谷站内登录授权，本站不获取你的洛谷账号，进度由你自己在本机标记。</p>');
+      '<p style="font-size:12px;color:var(--muted);margin-top:8px">题面版权归出题人与洛谷，本站不复制题面；<b>解析全部由本项目原创撰写</b>，不搬运也不引用社区题解。进度由你自己在本机标记。</p>');
     $("mBody").innerHTML = body;
     bindMark(pid, function () { openCatalog(pid); renderCatalog(); });
     $("overlay").classList.add("show");
@@ -785,9 +789,9 @@ window.BANK_DATA = __BANK_DATA__;
         '<div class="code-wrap"><div class="bar"><span>main.cpp</span><button class="btn" type="button" id="copyCode" style="height:26px;padding:0 10px">复制</button></div><pre id="codeBlock">' + esc(p.code) + "</pre></div>");
     } else {
       body += section("题目概览",
-        '<div class="prose"><p>' + esc(p.goal || "") + "</p><p>完整题面、数据范围和提交入口在洛谷。本站不搬运题面，也不读取任何人的账号。</p></div>");
+        '<div class="prose"><p>' + esc(p.goal || "") + "</p><p>完整题面、数据范围和提交入口在洛谷。本站不搬运题面。</p></div>");
+      if (EDITORIALS[p.id]) body += editorialHTML(EDITORIALS[p.id]);
       body += section("去洛谷做题", '<div class="link-row"><a class="btn primary" href="https://www.luogu.com.cn/problem/' + esc(p.id) + '" target="_blank" rel="noopener">去洛谷看题 / 提交 →</a>' +
-        '<a class="btn" href="https://www.luogu.com.cn/problem/solution/' + esc(p.id) + '" target="_blank" rel="noopener">看洛谷题解</a></div>' +
         '<div class="prose" style="margin-top:8px"><p><b>看题不用登录</b>，点上面的按钮直接到这道题的题面；只有提交代码时才需要在洛谷登录——那是洛谷站内的授权，本站不参与、也拿不到你的账号。AC 之后回到这里点一下下面的按钮，进度只存在你这台设备的浏览器里。</p></div>');
       body += section("我的进度", '<div class="link-row"><button class="btn" id="markBtn" type="button">' +
         (p.done ? "取消「做过」标记" : "标记为做过") + '</button><span style="font-size:12.5px;color:var(--muted);align-self:center">' +
