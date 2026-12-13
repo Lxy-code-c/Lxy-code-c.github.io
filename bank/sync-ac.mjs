@@ -125,8 +125,17 @@ try {
   };
   mkdirSync(dirname(target), { recursive: true });
   writeFileSync(target, `${JSON.stringify(payload, null, 2)}\n`, 'utf8');
+  // 同步给页面「绑定我的洛谷账号」用的同源快照（读者打开网页即可秒读，不必走公共代理）
+  const snapshotPath = join(root, `bank/data/users/${uid}.json`);
+  mkdirSync(dirname(snapshotPath), { recursive: true });
+  writeFileSync(
+    snapshotPath,
+    `${JSON.stringify({ uid: Number(uid), name: payload.name, syncedAt: payload.syncedAt, passed: items }, null, 0)}\n`,
+    'utf8'
+  );
   console.log(`题库同步完成：${payload.name}（UID ${uid}）AC ${items.length} 题`);
   console.log(target);
+  console.log(snapshotPath);
 } catch (error) {
   if (!(error instanceof SyncError)) throw error;
   // 私密/网络失败时保留上一次的数据，只记录检查时间，避免把题库清空
