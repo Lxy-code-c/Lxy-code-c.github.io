@@ -1,0 +1,652 @@
+{
+  "uid": "1778645",
+  "name": "Lxy006",
+  "syncedAt": "2026-12-13T09:37:38.043Z",
+  "total": 107,
+  "problems": [
+    "P1001",
+    "P1008",
+    "P1031",
+    "P1085",
+    "P1150",
+    "P1208",
+    "P1223",
+    "P1421",
+    "P1425",
+    "P1601",
+    "P1909",
+    "P2433",
+    "P3954",
+    "P1000",
+    "P4414",
+    "P5660",
+    "P5703",
+    "P5704",
+    "P5705",
+    "P5706",
+    "P5708",
+    "P5709",
+    "P5710",
+    "P5711",
+    "P5712",
+    "P5713",
+    "P5714",
+    "P5715",
+    "P5716",
+    "P5727",
+    "P5739",
+    "P5743",
+    "P5707",
+    "P7071",
+    "B2001",
+    "B2002",
+    "B2003",
+    "B2004",
+    "B2005",
+    "B2006",
+    "B2007",
+    "B2008",
+    "B2009",
+    "B2010",
+    "B2017",
+    "B2021",
+    "B2022",
+    "B2025",
+    "B2029",
+    "B2033",
+    "B2035",
+    "B2036",
+    "B2037",
+    "B2038",
+    "B2039",
+    "B2040",
+    "B2041",
+    "B2052",
+    "B2054",
+    "B2055",
+    "B2056",
+    "B2057",
+    "B2058",
+    "B2059",
+    "B2060",
+    "B2061",
+    "B2062",
+    "B2064",
+    "B2072",
+    "B2074",
+    "B2083",
+    "B2084",
+    "B2089",
+    "B2091",
+    "B2094",
+    "B2096",
+    "B2097",
+    "B2105",
+    "B2106",
+    "B2125",
+    "B2128",
+    "B2130",
+    "B2134",
+    "P7909",
+    "P8813",
+    "B3743",
+    "B3804",
+    "B4123",
+    "B2149",
+    "B2150",
+    "B2151",
+    "B2152",
+    "B2153",
+    "B2154",
+    "B2155",
+    "B2156",
+    "B2157",
+    "B2158",
+    "B2160",
+    "B4315",
+    "B4503",
+    "B4536",
+    "B4535",
+    "B4537",
+    "B4538",
+    "B4539",
+    "P17103"
+  ],
+  "items": [
+    {
+      "pid": "P1001",
+      "name": "A+B Problem",
+      "difficulty": 1
+    },
+    {
+      "pid": "P1008",
+      "name": "[NOIP 1998 普及组] 三连击",
+      "difficulty": 2
+    },
+    {
+      "pid": "P1031",
+      "name": "[NOIP 2002 提高组] 均分纸牌",
+      "difficulty": 2
+    },
+    {
+      "pid": "P1085",
+      "name": "[NOIP 2004 普及组] 不高兴的津津",
+      "difficulty": 1
+    },
+    {
+      "pid": "P1150",
+      "name": "Peter 的烟",
+      "difficulty": 1
+    },
+    {
+      "pid": "P1208",
+      "name": "[USACO1.3] Mixing Milk",
+      "difficulty": 2
+    },
+    {
+      "pid": "P1223",
+      "name": "排队接水",
+      "difficulty": 2
+    },
+    {
+      "pid": "P1421",
+      "name": "小玉买文具",
+      "difficulty": 1
+    },
+    {
+      "pid": "P1425",
+      "name": "小鱼的游泳时间",
+      "difficulty": 1
+    },
+    {
+      "pid": "P1601",
+      "name": "高精度加法",
+      "difficulty": 2
+    },
+    {
+      "pid": "P1909",
+      "name": "[NOIP 2016 普及组] 买铅笔",
+      "difficulty": 1
+    },
+    {
+      "pid": "P2433",
+      "name": "【深基1-2】小学数学 N 合一",
+      "difficulty": 2
+    },
+    {
+      "pid": "P3954",
+      "name": "[NOIP 2017 普及组] 成绩",
+      "difficulty": 1
+    },
+    {
+      "pid": "P1000",
+      "name": "超级玛丽游戏",
+      "difficulty": 1
+    },
+    {
+      "pid": "P4414",
+      "name": "[COCI 2006/2007 #2] ABC",
+      "difficulty": 1
+    },
+    {
+      "pid": "P5660",
+      "name": "[CSP-J 2019] 数字游戏",
+      "difficulty": 1
+    },
+    {
+      "pid": "P5703",
+      "name": "【深基2.例5】苹果采购",
+      "difficulty": 1
+    },
+    {
+      "pid": "P5704",
+      "name": "【深基2.例6】字母转换",
+      "difficulty": 1
+    },
+    {
+      "pid": "P5705",
+      "name": "【深基2.例7】数字反转",
+      "difficulty": 1
+    },
+    {
+      "pid": "P5706",
+      "name": "【深基2.例8】再分肥宅水",
+      "difficulty": 1
+    },
+    {
+      "pid": "P5708",
+      "name": "【深基2.习2】三角形面积",
+      "difficulty": 1
+    },
+    {
+      "pid": "P5709",
+      "name": "【深基2.习6】Apples Prologue / 苹果和虫子",
+      "difficulty": 1
+    },
+    {
+      "pid": "P5710",
+      "name": "【深基3.例2】数的性质",
+      "difficulty": 1
+    },
+    {
+      "pid": "P5711",
+      "name": "【深基3.例3】闰年判断",
+      "difficulty": 1
+    },
+    {
+      "pid": "P5712",
+      "name": "【深基3.例4】Apples",
+      "difficulty": 1
+    },
+    {
+      "pid": "P5713",
+      "name": "【深基3.例5】洛谷团队系统",
+      "difficulty": 1
+    },
+    {
+      "pid": "P5714",
+      "name": "【深基3.例7】肥胖问题",
+      "difficulty": 1
+    },
+    {
+      "pid": "P5715",
+      "name": "【深基3.例8】三位数排序",
+      "difficulty": 1
+    },
+    {
+      "pid": "P5716",
+      "name": "【深基3.例9】月份天数",
+      "difficulty": 1
+    },
+    {
+      "pid": "P5727",
+      "name": "【深基5.例3】冰雹猜想",
+      "difficulty": 1
+    },
+    {
+      "pid": "P5739",
+      "name": "【深基7.例7】计算阶乘",
+      "difficulty": 1
+    },
+    {
+      "pid": "P5743",
+      "name": "【深基7.习8】猴子吃桃",
+      "difficulty": 1
+    },
+    {
+      "pid": "P5707",
+      "name": "【深基2.例12】上学迟到",
+      "difficulty": 1
+    },
+    {
+      "pid": "P7071",
+      "name": "[CSP-J 2020] 优秀的拆分",
+      "difficulty": 2
+    },
+    {
+      "pid": "B2001",
+      "name": "入门测试题目",
+      "difficulty": 1
+    },
+    {
+      "pid": "B2002",
+      "name": "Hello,World!",
+      "difficulty": 1
+    },
+    {
+      "pid": "B2003",
+      "name": "输出第二个整数",
+      "difficulty": 1
+    },
+    {
+      "pid": "B2004",
+      "name": "对齐输出",
+      "difficulty": 1
+    },
+    {
+      "pid": "B2005",
+      "name": "字符三角形",
+      "difficulty": 1
+    },
+    {
+      "pid": "B2006",
+      "name": "地球人口承载力估计",
+      "difficulty": 1
+    },
+    {
+      "pid": "B2007",
+      "name": "A + B 问题",
+      "difficulty": 1
+    },
+    {
+      "pid": "B2008",
+      "name": "计算 (a+b)×c 的值",
+      "difficulty": 1
+    },
+    {
+      "pid": "B2009",
+      "name": "计算 (a+b)/c 的值",
+      "difficulty": 1
+    },
+    {
+      "pid": "B2010",
+      "name": "带余除法",
+      "difficulty": 1
+    },
+    {
+      "pid": "B2017",
+      "name": "打印 ASCII 码",
+      "difficulty": 1
+    },
+    {
+      "pid": "B2021",
+      "name": "输出保留 3 位小数的浮点数",
+      "difficulty": 1
+    },
+    {
+      "pid": "B2022",
+      "name": "输出保留 12 位小数的浮点数",
+      "difficulty": 1
+    },
+    {
+      "pid": "B2025",
+      "name": "输出字符菱形",
+      "difficulty": 1
+    },
+    {
+      "pid": "B2029",
+      "name": "大象喝水",
+      "difficulty": 1
+    },
+    {
+      "pid": "B2033",
+      "name": "A*B 问题",
+      "difficulty": 1
+    },
+    {
+      "pid": "B2035",
+      "name": "判断数正负",
+      "difficulty": 1
+    },
+    {
+      "pid": "B2036",
+      "name": "输出绝对值",
+      "difficulty": 1
+    },
+    {
+      "pid": "B2037",
+      "name": "奇偶数判断",
+      "difficulty": 1
+    },
+    {
+      "pid": "B2038",
+      "name": "奇偶 ASCII 值判断",
+      "difficulty": 1
+    },
+    {
+      "pid": "B2039",
+      "name": "整数大小比较",
+      "difficulty": 1
+    },
+    {
+      "pid": "B2040",
+      "name": "判断是否为两位数",
+      "difficulty": 1
+    },
+    {
+      "pid": "B2041",
+      "name": "收集瓶盖赢大奖",
+      "difficulty": 1
+    },
+    {
+      "pid": "B2052",
+      "name": "简单计算器",
+      "difficulty": 1
+    },
+    {
+      "pid": "B2054",
+      "name": "求平均年龄",
+      "difficulty": 1
+    },
+    {
+      "pid": "B2055",
+      "name": "均值",
+      "difficulty": 1
+    },
+    {
+      "pid": "B2056",
+      "name": "求整数的和与均值",
+      "difficulty": 1
+    },
+    {
+      "pid": "B2057",
+      "name": "最高的分数",
+      "difficulty": 1
+    },
+    {
+      "pid": "B2058",
+      "name": "奥运奖牌计数",
+      "difficulty": 1
+    },
+    {
+      "pid": "B2059",
+      "name": "奇数求和",
+      "difficulty": 1
+    },
+    {
+      "pid": "B2060",
+      "name": "满足条件的数累加",
+      "difficulty": 1
+    },
+    {
+      "pid": "B2061",
+      "name": "整数的个数",
+      "difficulty": 1
+    },
+    {
+      "pid": "B2062",
+      "name": "乘方计算",
+      "difficulty": 1
+    },
+    {
+      "pid": "B2064",
+      "name": "斐波那契数列",
+      "difficulty": 1
+    },
+    {
+      "pid": "B2072",
+      "name": "分苹果",
+      "difficulty": 1
+    },
+    {
+      "pid": "B2074",
+      "name": "计算星期几",
+      "difficulty": 1
+    },
+    {
+      "pid": "B2083",
+      "name": "画矩形",
+      "difficulty": 1
+    },
+    {
+      "pid": "B2084",
+      "name": "质因数分解",
+      "difficulty": 2
+    },
+    {
+      "pid": "B2089",
+      "name": "数组逆序重存放",
+      "difficulty": 1
+    },
+    {
+      "pid": "B2091",
+      "name": "向量点积计算",
+      "difficulty": 1
+    },
+    {
+      "pid": "B2094",
+      "name": "不与最大数相同的数字之和",
+      "difficulty": 1
+    },
+    {
+      "pid": "B2096",
+      "name": "直方图",
+      "difficulty": 1
+    },
+    {
+      "pid": "B2097",
+      "name": "最长平台",
+      "difficulty": 1
+    },
+    {
+      "pid": "B2105",
+      "name": "矩阵乘法",
+      "difficulty": 2
+    },
+    {
+      "pid": "B2106",
+      "name": "矩阵转置",
+      "difficulty": 1
+    },
+    {
+      "pid": "B2125",
+      "name": "最高分数的学生姓名",
+      "difficulty": 1
+    },
+    {
+      "pid": "B2128",
+      "name": "素数个数",
+      "difficulty": 1
+    },
+    {
+      "pid": "B2130",
+      "name": "简单算术表达式求值",
+      "difficulty": 1
+    },
+    {
+      "pid": "B2134",
+      "name": "质数的和与积",
+      "difficulty": 2
+    },
+    {
+      "pid": "P7909",
+      "name": "[CSP-J 2021] 分糖果",
+      "difficulty": 2
+    },
+    {
+      "pid": "P8813",
+      "name": "[CSP-J 2022] 乘方",
+      "difficulty": 1
+    },
+    {
+      "pid": "B3743",
+      "name": "[语言月赛202304] 扶苏与 0",
+      "difficulty": 1
+    },
+    {
+      "pid": "B3804",
+      "name": "[语言月赛 202307] 数字判断",
+      "difficulty": 1
+    },
+    {
+      "pid": "B4123",
+      "name": "[语言月赛 202501] 检票",
+      "difficulty": 1
+    },
+    {
+      "pid": "B2149",
+      "name": "求三角形面积",
+      "difficulty": 1
+    },
+    {
+      "pid": "B2150",
+      "name": "判断闰年",
+      "difficulty": 1
+    },
+    {
+      "pid": "B2151",
+      "name": "正常血压",
+      "difficulty": 1
+    },
+    {
+      "pid": "B2152",
+      "name": "分离整数的各个数",
+      "difficulty": 1
+    },
+    {
+      "pid": "B2153",
+      "name": "求阶乘的和",
+      "difficulty": 1
+    },
+    {
+      "pid": "B2154",
+      "name": "数 1 的个数",
+      "difficulty": 1
+    },
+    {
+      "pid": "B2155",
+      "name": "合法 C 标识符",
+      "difficulty": 1
+    },
+    {
+      "pid": "B2156",
+      "name": "最长单词 2",
+      "difficulty": 1
+    },
+    {
+      "pid": "B2157",
+      "name": "短信计费",
+      "difficulty": 1
+    },
+    {
+      "pid": "B2158",
+      "name": "谁考了第 k 名",
+      "difficulty": 1
+    },
+    {
+      "pid": "B2160",
+      "name": "病人排队",
+      "difficulty": 2
+    },
+    {
+      "pid": "B4315",
+      "name": "[语言月赛 202504] 地铁停靠",
+      "difficulty": 1
+    },
+    {
+      "pid": "B4503",
+      "name": "[语言月赛 202603] 校园跑",
+      "difficulty": 1
+    },
+    {
+      "pid": "B4536",
+      "name": "[语言月赛 202605] 火车",
+      "difficulty": 1
+    },
+    {
+      "pid": "B4535",
+      "name": "[语言月赛 202605] 汽车",
+      "difficulty": 1
+    },
+    {
+      "pid": "B4537",
+      "name": "[语言月赛 202605] 考试",
+      "difficulty": 1
+    },
+    {
+      "pid": "B4538",
+      "name": "[语言月赛 202605] 飞机",
+      "difficulty": 1
+    },
+    {
+      "pid": "B4539",
+      "name": "[语言月赛 202605] 幸运",
+      "difficulty": 2
+    },
+    {
+      "pid": "P17103",
+      "name": "[入门赛 #49] 纸短情长",
+      "difficulty": 1
+    }
+  ]
+}
