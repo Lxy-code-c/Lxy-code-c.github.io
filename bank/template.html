@@ -245,7 +245,7 @@
     <div><b>CSP-J 题库</b><span>洛谷同步 · 原创题 · 题解</span></div>
   </div>
   <div class="head-spacer"></div>
-  <a class="sync-chip" id="syncChip" href="https://www.luogu.com.cn/auth/login" target="_blank" rel="noopener" style="text-decoration:none"><i class="dot"></i><span id="syncText">登录洛谷做题</span></a>
+  <a class="sync-chip" id="syncChip" href="https://www.luogu.com.cn/problem/list" target="_blank" rel="noopener" style="text-decoration:none"><i class="dot"></i><span id="syncText">去洛谷题库</span></a>
   <button class="icon-btn" id="themeBtn" type="button" title="切换主题">◐</button>
   <a class="icon-btn" href="../csp-j/" title="回到学习站" style="display:grid;place-items:center">↩</a>
 </header>
@@ -558,7 +558,7 @@ window.BANK_DATA = __BANK_DATA__;
     body += section("题目与提交", '<div class="link-row"><a class="btn primary" href="https://www.luogu.com.cn/problem/' + esc(pid) + '" target="_blank" rel="noopener">去洛谷看题 / 提交 →</a>' +
       '<a class="btn" href="https://www.luogu.com.cn/problem/solution/' + esc(pid) + '" target="_blank" rel="noopener">洛谷社区题解</a>' +
       '<button class="btn" id="markBtn" type="button">' + (isDone(pid) ? "取消「做过」标记" : "标记为做过") + "</button></div>" +
-      '<p style="font-size:12px;color:var(--muted);margin-top:8px">题面版权归出题人与洛谷，本站不复制题面，只提供原创题解；做题进度由你自己在本机标记，不读取洛谷账号。</p>');
+      '<p style="font-size:12px;color:var(--muted);margin-top:8px">题面版权归出题人与洛谷，本站不复制题面，只提供原创题解。看题无需登录；提交时才需在洛谷站内登录授权，本站不获取你的洛谷账号，进度由你自己在本机标记。</p>');
     $("mBody").innerHTML = body;
     bindMark(pid, function () { openCatalog(pid); renderCatalog(); });
     $("overlay").classList.add("show");
@@ -633,7 +633,7 @@ window.BANK_DATA = __BANK_DATA__;
         '<div class="prose"><p>' + esc(p.goal || "") + "</p><p>完整题面、数据范围和提交入口在洛谷。本站不搬运题面，也不读取任何人的账号。</p></div>");
       body += section("去洛谷做题", '<div class="link-row"><a class="btn primary" href="https://www.luogu.com.cn/problem/' + esc(p.id) + '" target="_blank" rel="noopener">去洛谷看题 / 提交 →</a>' +
         '<a class="btn" href="https://www.luogu.com.cn/problem/solution/' + esc(p.id) + '" target="_blank" rel="noopener">看洛谷题解</a></div>' +
-        '<div class="prose" style="margin-top:8px"><p>在洛谷用<b>你自己的账号</b>登录提交（没登录会跳到洛谷登录页）。AC 之后回到这里点一下下面的按钮，进度只存在你这台设备的浏览器里。</p></div>');
+        '<div class="prose" style="margin-top:8px"><p><b>看题不用登录</b>，点上面的按钮直接到这道题的题面；只有提交代码时才需要在洛谷登录——那是洛谷站内的授权，本站不参与、也拿不到你的账号。AC 之后回到这里点一下下面的按钮，进度只存在你这台设备的浏览器里。</p></div>');
       body += section("我的进度", '<div class="link-row"><button class="btn" id="markBtn" type="button">' +
         (p.done ? "取消「做过」标记" : "标记为做过") + '</button><span style="font-size:12.5px;color:var(--muted);align-self:center">' +
         (p.done ? "已标记，本机保存" : "还没标记") + "</span></div>");
@@ -725,7 +725,7 @@ window.BANK_DATA = __BANK_DATA__;
       $("catProgress").textContent = CATALOG.count ? "（" + CATALOG.count + (CATALOG.total ? " / " + CATALOG.total : "") + " 道）" : "";
       renderCatalog();
     });
-    $("syncText").textContent = "登录洛谷做题";
+    $("syncText").textContent = "去洛谷题库";
     renderStats();
     render();
   }
