@@ -1,0 +1,366 @@
+{
+  "owner": "Lxy-code-c",
+  "generatedAt": "2026-12-13T04:50:26.593Z",
+  "projects": [
+    {
+      "repo": "apfslens",
+      "name": "ApfsLens",
+      "tagline": "在 Windows 上直接浏览、导出、映射 APFS 磁盘",
+      "category": "磁盘工具",
+      "accent": "#5b8cff",
+      "highlights": [
+        "只读浏览 APFS 容器与快照",
+        "加密卷输入密码解锁",
+        "导出文件 / WebDAV 映射盘符",
+        "单文件，无需装驱动"
+      ],
+      "description": "Windows 磁盘工具：APFS 只读浏览 / 挂载映射 / 文件导出 / 格式化；Go + C++ + C + Python 多引擎",
+      "language": "Go",
+      "stars": 0,
+      "updatedAt": "2026-12-12T14:10:21Z",
+      "releaseTag": "v1.0.19",
+      "releaseUrl": "https://github.com/Lxy-code-c/apfslens/releases/tag/v1.0.19",
+      "repoUrl": "https://github.com/Lxy-code-c/apfslens",
+      "assets": [
+        {
+          "name": "ApfsLens-1.0.19-windows.zip",
+          "size": 12027385,
+          "platform": "windows",
+          "label": "Windows · 压缩包",
+          "url": "https://github.com/Lxy-code-c/apfslens/releases/download/v1.0.19/ApfsLens-1.0.19-windows.zip",
+          "downloads": 1
+        },
+        {
+          "name": "apfslens-1.0.19-src.zip",
+          "size": 13123492,
+          "platform": "source",
+          "label": "源代码 ZIP",
+          "url": "https://github.com/Lxy-code-c/apfslens/releases/download/v1.0.19/apfslens-1.0.19-src.zip",
+          "downloads": 1
+        },
+        {
+          "name": "ApfsLens-1.0.19-macos-arm64.zip",
+          "size": 5393851,
+          "platform": "macos",
+          "label": "macOS · ARM64",
+          "url": "https://github.com/Lxy-code-c/apfslens/releases/download/v1.0.19/ApfsLens-1.0.19-macos-arm64.zip",
+          "downloads": 1
+        },
+        {
+          "name": "ApfsLens-1.0.19-macos-x64.zip",
+          "size": 5679963,
+          "platform": "macos",
+          "label": "macOS · 压缩包",
+          "url": "https://github.com/Lxy-code-c/apfslens/releases/download/v1.0.19/ApfsLens-1.0.19-macos-x64.zip",
+          "downloads": 1
+        },
+        {
+          "name": "apfslens-1.0.19-linux-amd64.tar.gz",
+          "size": 3731597,
+          "platform": "linux",
+          "label": "Linux · tar.gz",
+          "url": "https://github.com/Lxy-code-c/apfslens/releases/download/v1.0.19/apfslens-1.0.19-linux-amd64.tar.gz",
+          "downloads": 1
+        },
+        {
+          "name": "apfslens-1.0.19-linux-arm64.tar.gz",
+          "size": 3386134,
+          "platform": "linux",
+          "label": "Linux · ARM64",
+          "url": "https://github.com/Lxy-code-c/apfslens/releases/download/v1.0.19/apfslens-1.0.19-linux-arm64.tar.gz",
+          "downloads": 1
+        }
+      ]
+    },
+    {
+      "repo": "wipekit",
+      "name": "WipeKit",
+      "tagline": "跨平台数据擦除，逐趟回读校验并出可复核证书",
+      "category": "磁盘工具",
+      "accent": "#38d39f",
+      "highlights": [
+        "DoD 5220.22-M / Gutmann / 随机",
+        "每趟回读校验，坏块不隐藏",
+        "中止也出证书，写明已写字节",
+        "单文件 CLI + 本地网页"
+      ],
+      "description": "WipeKit · 数据擦除系统：单文件跨平台安全擦除（DoD 5220.22-M / Gutmann / 随机），逐趟回读校验 + 可复核擦除证书",
+      "language": "Go",
+      "stars": 0,
+      "updatedAt": "2026-12-12T15:31:51Z",
+      "releaseTag": "v1.0.5",
+      "releaseUrl": "https://github.com/Lxy-code-c/wipekit/releases/tag/v1.0.5",
+      "repoUrl": "https://github.com/Lxy-code-c/wipekit",
+      "assets": [
+        {
+          "name": "WipeKit-1.0.5-windows.zip",
+          "size": 11342770,
+          "platform": "windows",
+          "label": "Windows · 压缩包",
+          "url": "https://github.com/Lxy-code-c/wipekit/releases/download/v1.0.5/WipeKit-1.0.5-windows.zip",
+          "downloads": 1
+        },
+        {
+          "name": "wipekit-1.0.5-src.zip",
+          "size": 59597,
+          "platform": "source",
+          "label": "源代码 ZIP",
+          "url": "https://github.com/Lxy-code-c/wipekit/releases/download/v1.0.5/wipekit-1.0.5-src.zip",
+          "downloads": 1
+        },
+        {
+          "name": "wipekit-macos-arm64",
+          "size": 9008322,
+          "platform": "macos",
+          "label": "macOS · ARM64",
+          "url": "https://github.com/Lxy-code-c/wipekit/releases/download/v1.0.5/wipekit-macos-arm64",
+          "downloads": 1
+        },
+        {
+          "name": "wipekit-macos-x64",
+          "size": 9667920,
+          "platform": "macos",
+          "label": "macOS",
+          "url": "https://github.com/Lxy-code-c/wipekit/releases/download/v1.0.5/wipekit-macos-x64",
+          "downloads": 1
+        },
+        {
+          "name": "wipekit-linux-amd64",
+          "size": 9425056,
+          "platform": "linux",
+          "label": "Linux",
+          "url": "https://github.com/Lxy-code-c/wipekit/releases/download/v1.0.5/wipekit-linux-amd64",
+          "downloads": 1
+        },
+        {
+          "name": "wipekit-linux-arm64",
+          "size": 8781984,
+          "platform": "linux",
+          "label": "Linux · ARM64",
+          "url": "https://github.com/Lxy-code-c/wipekit/releases/download/v1.0.5/wipekit-linux-arm64",
+          "downloads": 1
+        }
+      ]
+    },
+    {
+      "repo": "entroscope",
+      "name": "Entroscope",
+      "tagline": "把文件画成熵条码，一眼看出哪里是文本、压缩或加密",
+      "category": "开发者工具",
+      "accent": "#c084fc",
+      "highlights": [
+        "按块计算熵并渲染条码",
+        "识别压缩/加密/填充区段",
+        "终端直接出图",
+        "Go 单文件"
+      ],
+      "description": "把文件画成熵条码：一眼看出哪段是文本、哪段是压缩或加密数据",
+      "language": "Go",
+      "stars": 0,
+      "updatedAt": "2026-12-11T15:41:17Z",
+      "releaseTag": "v1.0.1",
+      "releaseUrl": "https://github.com/Lxy-code-c/entroscope/releases/tag/v1.0.1",
+      "repoUrl": "https://github.com/Lxy-code-c/entroscope",
+      "assets": [
+        {
+          "name": "entroscope-1.0.1-src.zip",
+          "size": 19511,
+          "platform": "source",
+          "label": "源代码 ZIP",
+          "url": "https://github.com/Lxy-code-c/entroscope/releases/download/v1.0.1/entroscope-1.0.1-src.zip",
+          "downloads": 1
+        }
+      ]
+    },
+    {
+      "repo": "AntiSleep",
+      "name": "AntiSleep",
+      "tagline": "屏幕不熄、系统不睡，锁屏后仍让指定任务继续跑",
+      "category": "桌面工具",
+      "accent": "#ffb454",
+      "highlights": [
+        "macOS 合盖/锁屏保持运行",
+        "Windows 阻止息屏与休眠",
+        "托盘控制，低占用",
+        "开箱即用"
+      ],
+      "description": "防息屏小工具：屏幕不熄、系统不睡，还能指定应用在锁屏后继续跑后台任务（macOS / Windows）",
+      "language": "Go",
+      "stars": 0,
+      "updatedAt": "2026-12-11T15:36:30Z",
+      "releaseTag": "v1.2.7",
+      "releaseUrl": "https://github.com/Lxy-code-c/AntiSleep/releases/tag/v1.2.7",
+      "repoUrl": "https://github.com/Lxy-code-c/AntiSleep",
+      "assets": [
+        {
+          "name": "AntiSleep.exe",
+          "size": 2153472,
+          "platform": "windows",
+          "label": "Windows · 单文件 exe",
+          "url": "https://github.com/Lxy-code-c/AntiSleep/releases/download/v1.2.7/AntiSleep.exe",
+          "downloads": 2
+        },
+        {
+          "name": "AntiSleep-macOS.zip",
+          "size": 852425,
+          "platform": "macos",
+          "label": "macOS · 压缩包",
+          "url": "https://github.com/Lxy-code-c/AntiSleep/releases/download/v1.2.7/AntiSleep-macOS.zip",
+          "downloads": 1
+        }
+      ]
+    },
+    {
+      "repo": "seat-draw-ball",
+      "name": "SeatDraw",
+      "tagline": "桌面悬浮小球抽号，课堂随机点名不冷场",
+      "category": "桌面工具",
+      "accent": "#ff7a90",
+      "highlights": [
+        "悬浮球拖拽、置顶、锁定",
+        "全班名单导入与不重复抽取",
+        "Win7 教学版 + Win10/11 新版",
+        "离线可用"
+      ],
+      "description": "Windows 桌面悬浮小球抽号工具（抽取座号）v3.3",
+      "language": "JavaScript",
+      "stars": 0,
+      "updatedAt": "2026-12-10T04:24:55Z",
+      "releaseTag": "v3.5.0",
+      "releaseUrl": "https://github.com/Lxy-code-c/seat-draw-ball/releases/tag/v3.5.0",
+      "repoUrl": "https://github.com/Lxy-code-c/seat-draw-ball",
+      "assets": [
+        {
+          "name": "SeatDraw-3.5.0-legacy-win7-x64.zip",
+          "size": 96585536,
+          "platform": "windows",
+          "label": "Windows · 压缩包",
+          "url": "https://github.com/Lxy-code-c/seat-draw-ball/releases/download/v3.5.0/SeatDraw-3.5.0-legacy-win7-x64.zip",
+          "downloads": 1
+        },
+        {
+          "name": "seat-3.5.0-src.zip",
+          "size": 83213,
+          "platform": "source",
+          "label": "源代码 ZIP",
+          "url": "https://github.com/Lxy-code-c/seat-draw-ball/releases/download/v3.5.0/seat-3.5.0-src.zip",
+          "downloads": 1
+        },
+        {
+          "name": "SeatDraw-3.5.0-win-arm64.zip",
+          "size": 155854307,
+          "platform": "linux",
+          "label": "Linux · ARM64",
+          "url": "https://github.com/Lxy-code-c/seat-draw-ball/releases/download/v3.5.0/SeatDraw-3.5.0-win-arm64.zip",
+          "downloads": 1
+        },
+        {
+          "name": "SeatDraw-3.5.0-win-x64.zip",
+          "size": 157926305,
+          "platform": "other",
+          "label": "其他 · 压缩包",
+          "url": "https://github.com/Lxy-code-c/seat-draw-ball/releases/download/v3.5.0/SeatDraw-3.5.0-win-x64.zip",
+          "downloads": 1
+        }
+      ]
+    },
+    {
+      "repo": "AxcyOS",
+      "name": "AxcyOS",
+      "tagline": "Windows 10 定制工具链，做出 macOS 观感的干净 ISO",
+      "category": "系统镜像",
+      "accent": "#4dd6e8",
+      "highlights": [
+        "UUP / 本地 ISO 双来源",
+        "组件精简与预置优化",
+        "统一现代化界面",
+        "一键构建可引导 ISO"
+      ],
+      "description": "基于 Windows 10 定制、macOS 观感的干净简洁安全 ISO 构建工具链（UUP + 本地 ISO）",
+      "language": "PowerShell",
+      "stars": 0,
+      "updatedAt": "2026-12-10T04:00:56Z",
+      "releaseTag": "v1.2.5",
+      "releaseUrl": "https://github.com/Lxy-code-c/AxcyOS/releases/tag/v1.2.5",
+      "repoUrl": "https://github.com/Lxy-code-c/AxcyOS",
+      "assets": [
+        {
+          "name": "AxcyOS-1.2.5.zip",
+          "size": 90988,
+          "platform": "other",
+          "label": "其他 · 压缩包",
+          "url": "https://github.com/Lxy-code-c/AxcyOS/releases/download/v1.2.5/AxcyOS-1.2.5.zip",
+          "downloads": 1
+        }
+      ]
+    },
+    {
+      "repo": "win10-ltsc-slim-kit",
+      "name": "LTSC Slim Kit",
+      "tagline": "原版 LTSC 2021 离线精简，预置广告拦截与优化",
+      "category": "系统镜像",
+      "accent": "#9ae66e",
+      "highlights": [
+        "离线 DISM 精简",
+        "广告/推荐位拦截",
+        "保留更新能力",
+        "一条命令出 ISO"
+      ],
+      "description": "从微软原版 Win10 LTSC 2021 中文 ISO 离线精简组件、预置广告拦截与优化，一键打包干净 ISO",
+      "language": "PowerShell",
+      "stars": 0,
+      "updatedAt": "2026-12-11T15:37:11Z",
+      "releaseTag": "v1.0.3",
+      "releaseUrl": "https://github.com/Lxy-code-c/win10-ltsc-slim-kit/releases/tag/v1.0.3",
+      "repoUrl": "https://github.com/Lxy-code-c/win10-ltsc-slim-kit",
+      "assets": [
+        {
+          "name": "slim-1.0.3.zip",
+          "size": 21770,
+          "platform": "other",
+          "label": "其他 · 压缩包",
+          "url": "https://github.com/Lxy-code-c/win10-ltsc-slim-kit/releases/download/v1.0.3/slim-1.0.3.zip",
+          "downloads": 1
+        }
+      ]
+    },
+    {
+      "repo": "winiso",
+      "name": "WinISO",
+      "tagline": "纯 PowerShell 的 Windows ISO 构建器，带 GUI 与 exe",
+      "category": "系统镜像",
+      "accent": "#f0a35e",
+      "highlights": [
+        "UUP 官方源直下",
+        "精简 / 广告拦截 / macOS 风格",
+        "无 Python 依赖",
+        "GUI 与命令行共用内核"
+      ],
+      "description": "Windows ISO builder - UUP official source, pure PowerShell/CMD, GUI + exe, slim/adblock/macOS style. No Python.",
+      "language": "PowerShell",
+      "stars": 0,
+      "updatedAt": "2026-12-11T15:35:37Z",
+      "releaseTag": "v1.4",
+      "releaseUrl": "https://github.com/Lxy-code-c/winiso/releases/tag/v1.4",
+      "repoUrl": "https://github.com/Lxy-code-c/winiso",
+      "assets": [
+        {
+          "name": "winiso-github.zip",
+          "size": 243469,
+          "platform": "other",
+          "label": "其他 · 压缩包",
+          "url": "https://github.com/Lxy-code-c/winiso/releases/download/v1.4/winiso-github.zip",
+          "downloads": 1
+        },
+        {
+          "name": "winiso-gui-exe.zip",
+          "size": 2197,
+          "platform": "other",
+          "label": "其他 · 压缩包",
+          "url": "https://github.com/Lxy-code-c/winiso/releases/download/v1.4/winiso-gui-exe.zip",
+          "downloads": 0
+        }
+      ]
+    }
+  ]
+}
