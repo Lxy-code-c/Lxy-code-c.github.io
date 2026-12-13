@@ -1,6 +1,6 @@
 {
   "owner": "Lxy-code-c",
-  "generatedAt": "2026-12-13T15:38:18.799Z",
+  "generatedAt": "2026-12-13T15:40:57.251Z",
   "projects": [
     {
       "repo": "apfslens",
@@ -350,6 +350,14 @@
           "platform": "source",
           "label": "源代码 ZIP",
           "url": "https://github.com/Lxy-code-c/photo-tidy/releases/download/v1.1.1/photo-tidy-1.1.1-src.zip",
+          "downloads": 0
+        },
+        {
+          "name": "PhotoTidy-web.zip",
+          "size": 7781,
+          "platform": "other",
+          "label": "其他 · 压缩包",
+          "url": "https://github.com/Lxy-code-c/photo-tidy/releases/download/v1.1.1/PhotoTidy-web.zip",
           "downloads": 0
         }
       ]
