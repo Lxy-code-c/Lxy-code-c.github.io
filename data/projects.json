@@ -1,6 +1,6 @@
 {
   "owner": "Lxy-code-c",
-  "generatedAt": "2026-12-14T05:42:00.698Z",
+  "generatedAt": "2026-12-14T11:43:15.478Z",
   "projects": [
     {
       "repo": "apfslens",
@@ -320,7 +320,7 @@
           "platform": "other",
           "label": "其他 · 压缩包",
           "url": "https://github.com/Lxy-code-c/win10-ltsc-slim-kit/releases/download/v1.0.3/slim-1.0.3.zip",
-          "downloads": 2
+          "downloads": 3
         }
       ]
     },
@@ -388,7 +388,7 @@
           "platform": "source",
           "label": "源代码 ZIP",
           "url": "https://github.com/Lxy-code-c/shouxie-kai/releases/download/v3.3/shouxie-kai-3.300-src.zip",
-          "downloads": 0
+          "downloads": 1
         },
         {
           "name": "_.zip",
@@ -496,7 +496,7 @@
           "platform": "windows",
           "label": "Windows · 单文件 exe",
           "url": "https://github.com/Lxy-code-c/tailremote/releases/download/v1.0.0/tailremote-windows-amd64.exe",
-          "downloads": 0
+          "downloads": 1
         },
         {
           "name": "tailremote-windows-arm64.exe",
@@ -504,7 +504,7 @@
           "platform": "windows",
           "label": "Windows · ARM64",
           "url": "https://github.com/Lxy-code-c/tailremote/releases/download/v1.0.0/tailremote-windows-arm64.exe",
-          "downloads": 0
+          "downloads": 1
         },
         {
           "name": "tailremote-1.0.0-src.zip",
@@ -512,7 +512,7 @@
           "platform": "source",
           "label": "源代码 ZIP",
           "url": "https://github.com/Lxy-code-c/tailremote/releases/download/v1.0.0/tailremote-1.0.0-src.zip",
-          "downloads": 0
+          "downloads": 1
         },
         {
           "name": "tailremote-darwin-amd64",
@@ -520,7 +520,7 @@
           "platform": "macos",
           "label": "macOS",
           "url": "https://github.com/Lxy-code-c/tailremote/releases/download/v1.0.0/tailremote-darwin-amd64",
-          "downloads": 0
+          "downloads": 1
         },
         {
           "name": "tailremote-darwin-arm64",
@@ -528,7 +528,7 @@
           "platform": "macos",
           "label": "macOS · ARM64",
           "url": "https://github.com/Lxy-code-c/tailremote/releases/download/v1.0.0/tailremote-darwin-arm64",
-          "downloads": 0
+          "downloads": 1
         },
         {
           "name": "tailremote-linux-amd64",
@@ -536,7 +536,7 @@
           "platform": "linux",
           "label": "Linux",
           "url": "https://github.com/Lxy-code-c/tailremote/releases/download/v1.0.0/tailremote-linux-amd64",
-          "downloads": 0
+          "downloads": 1
         },
         {
           "name": "tailremote-linux-arm64",
@@ -544,7 +544,7 @@
           "platform": "linux",
           "label": "Linux · ARM64",
           "url": "https://github.com/Lxy-code-c/tailremote/releases/download/v1.0.0/tailremote-linux-arm64",
-          "downloads": 0
+          "downloads": 1
         },
         {
           "name": "SHA256SUMS.txt",
@@ -552,6 +552,85 @@
           "platform": "other",
           "label": "其他",
           "url": "https://github.com/Lxy-code-c/tailremote/releases/download/v1.0.0/SHA256SUMS.txt",
+          "downloads": 1
+        }
+      ]
+    },
+    {
+      "repo": "tailnet-gateway",
+      "name": "Tailnet Gateway",
+      "tagline": "真实 tsnet 节点：只读文件浏览、网络唤醒、远程入口与审计",
+      "category": "网络工具",
+      "accent": "#22d3ee",
+      "highlights": [
+        "官方 tsnet 独立节点，附上游 tailscaled/CLI",
+        "只读文件：白名单根目录、拒符号链接、20MB 上限",
+        "WoL 仅配置内 MAC，RDP/VNC/SSH 只给连接信息",
+        "token 登录、限流、全量审计",
+        "五平台发布包，一条命令编译"
+      ],
+      "description": "Real Tailscale tsnet node with read-only file browser, Wake-on-LAN, RDP/VNC/SSH entry points and audit log.",
+      "language": "Go",
+      "stars": 0,
+      "updatedAt": "2026-12-14T11:42:32Z",
+      "releaseTag": "v0.1.0",
+      "releaseUrl": "https://github.com/Lxy-code-c/tailnet-gateway/releases/tag/v0.1.0",
+      "repoUrl": "https://github.com/Lxy-code-c/tailnet-gateway",
+      "assets": [
+        {
+          "name": "tailnet-gateway_v0.1.0_windows_amd64.zip",
+          "size": 26307598,
+          "platform": "windows",
+          "label": "Windows · 压缩包",
+          "url": "https://github.com/Lxy-code-c/tailnet-gateway/releases/download/v0.1.0/tailnet-gateway_v0.1.0_windows_amd64.zip",
+          "downloads": 0
+        },
+        {
+          "name": "tailnet-gateway_v0.1.0_source.zip",
+          "size": 185686,
+          "platform": "source",
+          "label": "源代码 ZIP",
+          "url": "https://github.com/Lxy-code-c/tailnet-gateway/releases/download/v0.1.0/tailnet-gateway_v0.1.0_source.zip",
+          "downloads": 0
+        },
+        {
+          "name": "tailnet-gateway_v0.1.0_darwin_amd64.zip",
+          "size": 26076520,
+          "platform": "macos",
+          "label": "macOS · 压缩包",
+          "url": "https://github.com/Lxy-code-c/tailnet-gateway/releases/download/v0.1.0/tailnet-gateway_v0.1.0_darwin_amd64.zip",
+          "downloads": 0
+        },
+        {
+          "name": "tailnet-gateway_v0.1.0_darwin_arm64.zip",
+          "size": 24051619,
+          "platform": "macos",
+          "label": "macOS · ARM64",
+          "url": "https://github.com/Lxy-code-c/tailnet-gateway/releases/download/v0.1.0/tailnet-gateway_v0.1.0_darwin_arm64.zip",
+          "downloads": 0
+        },
+        {
+          "name": "tailnet-gateway_v0.1.0_linux_amd64.zip",
+          "size": 29786880,
+          "platform": "linux",
+          "label": "Linux · 压缩包",
+          "url": "https://github.com/Lxy-code-c/tailnet-gateway/releases/download/v0.1.0/tailnet-gateway_v0.1.0_linux_amd64.zip",
+          "downloads": 0
+        },
+        {
+          "name": "tailnet-gateway_v0.1.0_linux_arm64.zip",
+          "size": 26824681,
+          "platform": "linux",
+          "label": "Linux · ARM64",
+          "url": "https://github.com/Lxy-code-c/tailnet-gateway/releases/download/v0.1.0/tailnet-gateway_v0.1.0_linux_arm64.zip",
+          "downloads": 0
+        },
+        {
+          "name": "SHA256SUMS",
+          "size": 629,
+          "platform": "other",
+          "label": "其他",
+          "url": "https://github.com/Lxy-code-c/tailnet-gateway/releases/download/v0.1.0/SHA256SUMS",
           "downloads": 0
         }
       ]
