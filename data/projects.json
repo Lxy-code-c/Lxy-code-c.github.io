@@ -1,6 +1,6 @@
 {
   "owner": "Lxy-code-c",
-  "generatedAt": "2026-12-13T15:40:57.251Z",
+  "generatedAt": "2026-12-14T04:48:03.511Z",
   "projects": [
     {
       "repo": "apfslens",
@@ -98,7 +98,7 @@
           "platform": "windows",
           "label": "Windows · 压缩包",
           "url": "https://github.com/Lxy-code-c/wipekit/releases/download/v1.0.6/WipeKit-1.0.6-windows.zip",
-          "downloads": 0
+          "downloads": 1
         },
         {
           "name": "wipekit-1.0.6-src.zip",
@@ -106,7 +106,7 @@
           "platform": "source",
           "label": "源代码 ZIP",
           "url": "https://github.com/Lxy-code-c/wipekit/releases/download/v1.0.6/wipekit-1.0.6-src.zip",
-          "downloads": 0
+          "downloads": 1
         },
         {
           "name": "wipekit-macos-arm64",
@@ -114,7 +114,7 @@
           "platform": "macos",
           "label": "macOS · ARM64",
           "url": "https://github.com/Lxy-code-c/wipekit/releases/download/v1.0.6/wipekit-macos-arm64",
-          "downloads": 0
+          "downloads": 1
         },
         {
           "name": "wipekit-macos-x64",
@@ -122,7 +122,7 @@
           "platform": "macos",
           "label": "macOS",
           "url": "https://github.com/Lxy-code-c/wipekit/releases/download/v1.0.6/wipekit-macos-x64",
-          "downloads": 0
+          "downloads": 1
         },
         {
           "name": "wipekit-linux-amd64",
@@ -130,7 +130,7 @@
           "platform": "linux",
           "label": "Linux",
           "url": "https://github.com/Lxy-code-c/wipekit/releases/download/v1.0.6/wipekit-linux-amd64",
-          "downloads": 0
+          "downloads": 1
         },
         {
           "name": "wipekit-linux-arm64",
@@ -138,7 +138,7 @@
           "platform": "linux",
           "label": "Linux · ARM64",
           "url": "https://github.com/Lxy-code-c/wipekit/releases/download/v1.0.6/wipekit-linux-arm64",
-          "downloads": 0
+          "downloads": 1
         }
       ]
     },
@@ -350,7 +350,7 @@
           "platform": "source",
           "label": "源代码 ZIP",
           "url": "https://github.com/Lxy-code-c/photo-tidy/releases/download/v1.1.1/photo-tidy-1.1.1-src.zip",
-          "downloads": 0
+          "downloads": 2
         },
         {
           "name": "PhotoTidy-web.zip",
@@ -426,7 +426,7 @@
           "platform": "source",
           "label": "源代码 ZIP",
           "url": "https://github.com/Lxy-code-c/task-timer/releases/download/v1.4/task-timer-1.4-src.zip",
-          "downloads": 0
+          "downloads": 1
         },
         {
           "name": "task-timer-1.4.apk",
@@ -435,6 +435,37 @@
           "label": "其他",
           "url": "https://github.com/Lxy-code-c/task-timer/releases/download/v1.4/task-timer-1.4.apk",
           "downloads": 5
+        }
+      ]
+    },
+    {
+      "repo": "lanmesh",
+      "name": "LanMesh",
+      "tagline": "自托管局域网控制台：设备扫描、服务台账、ACL 推演",
+      "category": "网络工具",
+      "accent": "#6366f1",
+      "highlights": [
+        "真实 TCP 扫描，仅私有网段",
+        "设备台账 + SVG 拓扑",
+        "ACL 优先级匹配与模拟器",
+        "WoL、服务目录、CSV 导出",
+        "零 npm 依赖，单命令启动"
+      ],
+      "description": "自托管局域网控制台：设备扫描、服务台账、ACL 推演、WoL 与网络体检（类 Tailscale 管理界面，零 npm 依赖）",
+      "language": "JavaScript",
+      "stars": 0,
+      "updatedAt": "2026-12-14T04:47:31Z",
+      "releaseTag": "v1.0.0",
+      "releaseUrl": "https://github.com/Lxy-code-c/lanmesh/releases/tag/v1.0.0",
+      "repoUrl": "https://github.com/Lxy-code-c/lanmesh",
+      "assets": [
+        {
+          "name": "lanmesh-1.0.0-src.zip",
+          "size": 93876,
+          "platform": "source",
+          "label": "源代码 ZIP",
+          "url": "https://github.com/Lxy-code-c/lanmesh/releases/download/v1.0.0/lanmesh-1.0.0-src.zip",
+          "downloads": 0
         }
       ]
     },
