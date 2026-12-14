@@ -1,6 +1,6 @@
 {
   "owner": "Lxy-code-c",
-  "generatedAt": "2026-12-14T04:48:03.511Z",
+  "generatedAt": "2026-12-14T04:58:17.046Z",
   "projects": [
     {
       "repo": "apfslens",
@@ -465,6 +465,44 @@
           "platform": "source",
           "label": "源代码 ZIP",
           "url": "https://github.com/Lxy-code-c/lanmesh/releases/download/v1.0.0/lanmesh-1.0.0-src.zip",
+          "downloads": 0
+        }
+      ]
+    },
+    {
+      "repo": "tailnet-console",
+      "name": "Tailnet Console",
+      "tagline": "Tailscale 风格的设备控制台：真实 status + 端口雷达 + 拓扑",
+      "category": "网络工具",
+      "accent": "#5b57d1",
+      "highlights": [
+        "复刻 Tailscale 后台设备表",
+        "真实读取 tailscale status",
+        "端口雷达带私网与白名单硬限制",
+        "直连/DERP 拓扑与风险告警"
+      ],
+      "description": "Tailscale 风格的 Tailnet 设备与服务控制台：真实读取 tailscale status，附端口雷达、拓扑、告警与本机备注",
+      "language": "JavaScript",
+      "stars": 0,
+      "updatedAt": "2026-12-14T04:57:42Z",
+      "releaseTag": "v1.0.0",
+      "releaseUrl": "https://github.com/Lxy-code-c/tailnet-console/releases/tag/v1.0.0",
+      "repoUrl": "https://github.com/Lxy-code-c/tailnet-console",
+      "assets": [
+        {
+          "name": "tailnet-console-1.0.0-src.zip",
+          "size": 247974,
+          "platform": "source",
+          "label": "源代码 ZIP",
+          "url": "https://github.com/Lxy-code-c/tailnet-console/releases/download/v1.0.0/tailnet-console-1.0.0-src.zip",
+          "downloads": 0
+        },
+        {
+          "name": "tailnet-console-1.0.0.zip",
+          "size": 247974,
+          "platform": "other",
+          "label": "其他 · 压缩包",
+          "url": "https://github.com/Lxy-code-c/tailnet-console/releases/download/v1.0.0/tailnet-console-1.0.0.zip",
           "downloads": 0
         }
       ]
