@@ -1,6 +1,6 @@
 {
   "owner": "Lxy-code-c",
-  "generatedAt": "2026-12-14T04:58:17.046Z",
+  "generatedAt": "2026-12-14T05:41:04.956Z",
   "projects": [
     {
       "repo": "apfslens",
@@ -465,6 +465,93 @@
           "platform": "source",
           "label": "源代码 ZIP",
           "url": "https://github.com/Lxy-code-c/lanmesh/releases/download/v1.0.0/lanmesh-1.0.0-src.zip",
+          "downloads": 1
+        }
+      ]
+    },
+    {
+      "repo": "tailremote",
+      "name": "TailRemote",
+      "tagline": "真实 Tailscale 源码扩展：VNC/RDP 远程桌面 + 网络唤醒",
+      "category": "网络工具",
+      "accent": "#5b57d1",
+      "highlights": [
+        "官方 tailscale.com/tsnet 真实节点，无演示数据",
+        "浏览器 VNC + 原生 RDP 文件",
+        "真实 WoL 魔术包并可等待上线",
+        "设备总览、端口探测、HTTP 服务直达",
+        "令牌网关与私网/端口白名单"
+      ],
+      "description": "Real Tailscale node console: VNC, RDP, Wake-on-LAN, port probe. Built on tailscale.com/tsnet v1.88.4. No demo data.",
+      "language": "JavaScript",
+      "stars": 0,
+      "updatedAt": "2026-12-14T05:40:09Z",
+      "releaseTag": "v1.0.0",
+      "releaseUrl": "https://github.com/Lxy-code-c/tailremote/releases/tag/v1.0.0",
+      "repoUrl": "https://github.com/Lxy-code-c/tailremote",
+      "assets": [
+        {
+          "name": "tailremote-windows-amd64.exe",
+          "size": 22685184,
+          "platform": "windows",
+          "label": "Windows · 单文件 exe",
+          "url": "https://github.com/Lxy-code-c/tailremote/releases/download/v1.0.0/tailremote-windows-amd64.exe",
+          "downloads": 0
+        },
+        {
+          "name": "tailremote-windows-arm64.exe",
+          "size": 20946944,
+          "platform": "windows",
+          "label": "Windows · ARM64",
+          "url": "https://github.com/Lxy-code-c/tailremote/releases/download/v1.0.0/tailremote-windows-arm64.exe",
+          "downloads": 0
+        },
+        {
+          "name": "tailremote-1.0.0-src.zip",
+          "size": 270039,
+          "platform": "source",
+          "label": "源代码 ZIP",
+          "url": "https://github.com/Lxy-code-c/tailremote/releases/download/v1.0.0/tailremote-1.0.0-src.zip",
+          "downloads": 0
+        },
+        {
+          "name": "tailremote-darwin-amd64",
+          "size": 22404160,
+          "platform": "macos",
+          "label": "macOS",
+          "url": "https://github.com/Lxy-code-c/tailremote/releases/download/v1.0.0/tailremote-darwin-amd64",
+          "downloads": 0
+        },
+        {
+          "name": "tailremote-darwin-arm64",
+          "size": 21093746,
+          "platform": "macos",
+          "label": "macOS · ARM64",
+          "url": "https://github.com/Lxy-code-c/tailremote/releases/download/v1.0.0/tailremote-darwin-arm64",
+          "downloads": 0
+        },
+        {
+          "name": "tailremote-linux-amd64",
+          "size": 24715448,
+          "platform": "linux",
+          "label": "Linux",
+          "url": "https://github.com/Lxy-code-c/tailremote/releases/download/v1.0.0/tailremote-linux-amd64",
+          "downloads": 0
+        },
+        {
+          "name": "tailremote-linux-arm64",
+          "size": 23134392,
+          "platform": "linux",
+          "label": "Linux · ARM64",
+          "url": "https://github.com/Lxy-code-c/tailremote/releases/download/v1.0.0/tailremote-linux-arm64",
+          "downloads": 0
+        },
+        {
+          "name": "SHA256SUMS.txt",
+          "size": 548,
+          "platform": "other",
+          "label": "其他",
+          "url": "https://github.com/Lxy-code-c/tailremote/releases/download/v1.0.0/SHA256SUMS.txt",
           "downloads": 0
         }
       ]
@@ -503,7 +590,7 @@
           "platform": "other",
           "label": "其他 · 压缩包",
           "url": "https://github.com/Lxy-code-c/tailnet-console/releases/download/v1.0.0/tailnet-console-1.0.0.zip",
-          "downloads": 0
+          "downloads": 2
         }
       ]
     },
