@@ -1,6 +1,6 @@
 {
   "owner": "Lxy-code-c",
-  "generatedAt": "2026-12-15T15:39:20.460Z",
+  "generatedAt": "2026-12-15T15:45:32.446Z",
   "projects": [
     {
       "repo": "apfslens",
@@ -439,6 +439,122 @@
       ]
     },
     {
+      "repo": "lynnas",
+      "name": "LynNAS",
+      "tagline": "自托管家庭 NAS：文件、快照、回收站与共享协议",
+      "category": "网络工具",
+      "accent": "#14b8a6",
+      "highlights": [
+        "卷内文件浏览、上传、回收站",
+        "应用级快照与软 RAID 状态",
+        "SMB / NFS 安装与运行状态",
+        "符号链接逃逸防护，零 npm 依赖"
+      ],
+      "description": "类飞牛 fnOS 的网页版家庭 NAS：桌面外壳 + 文件管理 + 回收站 + 相册 + 存储/资源监控 + 系统设置，零 npm 依赖（Node 22 + node:sqlite）",
+      "language": "JavaScript",
+      "stars": 0,
+      "updatedAt": "2026-12-15T15:38:26Z",
+      "releaseTag": "v2.2.1",
+      "releaseUrl": "https://github.com/Lxy-code-c/lynnas/releases/tag/v2.2.1",
+      "repoUrl": "https://github.com/Lxy-code-c/lynnas",
+      "assets": [
+        {
+          "name": "lynnas-2.2.1.tar.gz",
+          "size": 7588709,
+          "platform": "linux",
+          "label": "Linux · tar.gz",
+          "url": "https://github.com/Lxy-code-c/lynnas/releases/download/v2.2.1/lynnas-2.2.1.tar.gz",
+          "downloads": 0
+        },
+        {
+          "name": "lynnas-SHA256SUMS",
+          "size": 86,
+          "platform": "other",
+          "label": "其他",
+          "url": "https://github.com/Lxy-code-c/lynnas/releases/download/v2.2.1/lynnas-SHA256SUMS",
+          "downloads": 0
+        }
+      ]
+    },
+    {
+      "repo": "MergeXFS",
+      "name": "MergeXFS",
+      "tagline": "跨系统现代文件系统：写时复制、去重、压缩与快照",
+      "category": "磁盘工具",
+      "accent": "#8b5cf6",
+      "highlights": [
+        "Linux / macOS / Windows 同一格式",
+        "块级去重 + 透明压缩 + 校验",
+        "O(1) 快照、事务日志、在线扩容",
+        "用户态实现，零特权读写"
+      ],
+      "description": "跨系统文件系统：CoW B+ 树 + 块级去重 + 透明压缩 + 端到端校验 + 双副本自愈 + O(1) 快照 + AES-256-GCM 加密，一份格式在 Linux/macOS/Windows 用同一个 CLI 读写（Go，无第三方依赖）",
+      "language": "Go",
+      "stars": 0,
+      "updatedAt": "2026-12-15T13:51:56Z",
+      "releaseTag": "v0.1.8",
+      "releaseUrl": "https://github.com/Lxy-code-c/MergeXFS/releases/tag/v0.1.8",
+      "repoUrl": "https://github.com/Lxy-code-c/MergeXFS",
+      "assets": [
+        {
+          "name": "mxfs-windows-amd64.exe",
+          "size": 2452992,
+          "platform": "windows",
+          "label": "Windows · 单文件 exe",
+          "url": "https://github.com/Lxy-code-c/MergeXFS/releases/download/v0.1.8/mxfs-windows-amd64.exe",
+          "downloads": 1
+        },
+        {
+          "name": "mxfs-windows-arm64.exe",
+          "size": 2350592,
+          "platform": "windows",
+          "label": "Windows · ARM64",
+          "url": "https://github.com/Lxy-code-c/MergeXFS/releases/download/v0.1.8/mxfs-windows-arm64.exe",
+          "downloads": 1
+        },
+        {
+          "name": "mxfs-darwin-amd64",
+          "size": 2339728,
+          "platform": "macos",
+          "label": "macOS",
+          "url": "https://github.com/Lxy-code-c/MergeXFS/releases/download/v0.1.8/mxfs-darwin-amd64",
+          "downloads": 1
+        },
+        {
+          "name": "mxfs-darwin-arm64",
+          "size": 2308786,
+          "platform": "macos",
+          "label": "macOS · ARM64",
+          "url": "https://github.com/Lxy-code-c/MergeXFS/releases/download/v0.1.8/mxfs-darwin-arm64",
+          "downloads": 1
+        },
+        {
+          "name": "mxfs-linux-amd64",
+          "size": 2293912,
+          "platform": "linux",
+          "label": "Linux",
+          "url": "https://github.com/Lxy-code-c/MergeXFS/releases/download/v0.1.8/mxfs-linux-amd64",
+          "downloads": 1
+        },
+        {
+          "name": "mxfs-linux-arm64",
+          "size": 2293912,
+          "platform": "linux",
+          "label": "Linux · ARM64",
+          "url": "https://github.com/Lxy-code-c/MergeXFS/releases/download/v0.1.8/mxfs-linux-arm64",
+          "downloads": 1
+        },
+        {
+          "name": "SHA256SUMS",
+          "size": 512,
+          "platform": "other",
+          "label": "其他",
+          "url": "https://github.com/Lxy-code-c/MergeXFS/releases/download/v0.1.8/SHA256SUMS",
+          "downloads": 1
+        }
+      ]
+    },
+    {
       "repo": "lanmesh",
       "name": "LanMesh",
       "tagline": "自托管局域网控制台：设备扫描、服务台账、ACL 推演",
@@ -469,7 +585,7 @@
         },
         {
           "name": "lanmesh-SHA256SUMS",
-          "size": 174,
+          "size": 88,
           "platform": "other",
           "label": "其他",
           "url": "https://github.com/Lxy-code-c/lanmesh/releases/download/v1.0.1/lanmesh-SHA256SUMS",
