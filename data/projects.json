@@ -1,6 +1,6 @@
 {
   "owner": "Lxy-code-c",
-  "generatedAt": "2026-12-15T11:16:28.286Z",
+  "generatedAt": "2026-12-15T13:11:38.026Z",
   "projects": [
     {
       "repo": "apfslens",
@@ -485,57 +485,105 @@
       "description": "Tailscale v1.106.5 source fork: only adds cmd/tnext (devices, VNC/RDP, WoL, read-only files, audit). Upstream files unchanged.",
       "language": "",
       "stars": 0,
-      "updatedAt": "2026-12-15T11:14:52Z",
-      "releaseTag": "tnext-v1.0.0",
-      "releaseUrl": "https://github.com/Lxy-code-c/tailscale-ext/releases/tag/tnext-v1.0.0",
+      "updatedAt": "2026-12-15T13:10:15Z",
+      "releaseTag": "tnext-v1.1.0",
+      "releaseUrl": "https://github.com/Lxy-code-c/tailscale-ext/releases/tag/tnext-v1.1.0",
       "repoUrl": "https://github.com/Lxy-code-c/tailscale-ext",
       "assets": [
         {
-          "name": "tnext-windows-amd64.exe",
-          "size": 23600128,
+          "name": "tnext-agent-windows-amd64.exe",
+          "size": 22908416,
           "platform": "windows",
           "label": "Windows · 单文件 exe",
-          "url": "https://github.com/Lxy-code-c/tailscale-ext/releases/download/tnext-v1.0.0/tnext-windows-amd64.exe",
+          "url": "https://github.com/Lxy-code-c/tailscale-ext/releases/download/tnext-v1.1.0/tnext-agent-windows-amd64.exe",
+          "downloads": 0
+        },
+        {
+          "name": "tnext-agent-windows-arm64.exe",
+          "size": 20929536,
+          "platform": "windows",
+          "label": "Windows · ARM64",
+          "url": "https://github.com/Lxy-code-c/tailscale-ext/releases/download/tnext-v1.1.0/tnext-agent-windows-arm64.exe",
+          "downloads": 0
+        },
+        {
+          "name": "tnext-windows-amd64.exe",
+          "size": 23612416,
+          "platform": "windows",
+          "label": "Windows · 单文件 exe",
+          "url": "https://github.com/Lxy-code-c/tailscale-ext/releases/download/tnext-v1.1.0/tnext-windows-amd64.exe",
           "downloads": 0
         },
         {
           "name": "tnext-windows-arm64.exe",
-          "size": 21602304,
+          "size": 21613056,
           "platform": "windows",
           "label": "Windows · ARM64",
-          "url": "https://github.com/Lxy-code-c/tailscale-ext/releases/download/tnext-v1.0.0/tnext-windows-arm64.exe",
+          "url": "https://github.com/Lxy-code-c/tailscale-ext/releases/download/tnext-v1.1.0/tnext-windows-arm64.exe",
           "downloads": 0
         },
         {
-          "name": "tailscale-ext-1.0.0-src.zip",
-          "size": 8082408,
+          "name": "tailscale-ext-1.1.0-src.zip",
+          "size": 7934985,
           "platform": "source",
           "label": "源代码 ZIP",
-          "url": "https://github.com/Lxy-code-c/tailscale-ext/releases/download/tnext-v1.0.0/tailscale-ext-1.0.0-src.zip",
+          "url": "https://github.com/Lxy-code-c/tailscale-ext/releases/download/tnext-v1.1.0/tailscale-ext-1.1.0-src.zip",
+          "downloads": 0
+        },
+        {
+          "name": "tnext-agent-darwin-amd64",
+          "size": 22495056,
+          "platform": "macos",
+          "label": "macOS",
+          "url": "https://github.com/Lxy-code-c/tailscale-ext/releases/download/tnext-v1.1.0/tnext-agent-darwin-amd64",
+          "downloads": 0
+        },
+        {
+          "name": "tnext-agent-darwin-arm64",
+          "size": 20965986,
+          "platform": "macos",
+          "label": "macOS · ARM64",
+          "url": "https://github.com/Lxy-code-c/tailscale-ext/releases/download/tnext-v1.1.0/tnext-agent-darwin-arm64",
           "downloads": 0
         },
         {
           "name": "tnext-darwin-amd64",
-          "size": 23190384,
+          "size": 23202832,
           "platform": "macos",
           "label": "macOS",
-          "url": "https://github.com/Lxy-code-c/tailscale-ext/releases/download/tnext-v1.0.0/tnext-darwin-amd64",
+          "url": "https://github.com/Lxy-code-c/tailscale-ext/releases/download/tnext-v1.1.0/tnext-darwin-amd64",
           "downloads": 0
         },
         {
           "name": "tnext-darwin-arm64",
-          "size": 21650242,
+          "size": 21666914,
           "platform": "macos",
           "label": "macOS · ARM64",
-          "url": "https://github.com/Lxy-code-c/tailscale-ext/releases/download/tnext-v1.0.0/tnext-darwin-arm64",
+          "url": "https://github.com/Lxy-code-c/tailscale-ext/releases/download/tnext-v1.1.0/tnext-darwin-arm64",
+          "downloads": 0
+        },
+        {
+          "name": "tnext-agent-linux-amd64",
+          "size": 22646944,
+          "platform": "linux",
+          "label": "Linux",
+          "url": "https://github.com/Lxy-code-c/tailscale-ext/releases/download/tnext-v1.1.0/tnext-agent-linux-amd64",
+          "downloads": 0
+        },
+        {
+          "name": "tnext-agent-linux-arm64",
+          "size": 20971680,
+          "platform": "linux",
+          "label": "Linux · ARM64",
+          "url": "https://github.com/Lxy-code-c/tailscale-ext/releases/download/tnext-v1.1.0/tnext-agent-linux-arm64",
           "downloads": 0
         },
         {
           "name": "tnext-linux-amd64",
-          "size": 23330976,
+          "size": 23343264,
           "platform": "linux",
           "label": "Linux",
-          "url": "https://github.com/Lxy-code-c/tailscale-ext/releases/download/tnext-v1.0.0/tnext-linux-amd64",
+          "url": "https://github.com/Lxy-code-c/tailscale-ext/releases/download/tnext-v1.1.0/tnext-linux-amd64",
           "downloads": 0
         },
         {
@@ -543,23 +591,23 @@
           "size": 21627040,
           "platform": "linux",
           "label": "Linux · ARM64",
-          "url": "https://github.com/Lxy-code-c/tailscale-ext/releases/download/tnext-v1.0.0/tnext-linux-arm64",
+          "url": "https://github.com/Lxy-code-c/tailscale-ext/releases/download/tnext-v1.1.0/tnext-linux-arm64",
           "downloads": 0
         },
         {
           "name": "SHA256SUMS",
-          "size": 704,
+          "size": 1258,
           "platform": "other",
           "label": "其他",
-          "url": "https://github.com/Lxy-code-c/tailscale-ext/releases/download/tnext-v1.0.0/SHA256SUMS",
+          "url": "https://github.com/Lxy-code-c/tailscale-ext/releases/download/tnext-v1.1.0/SHA256SUMS",
           "downloads": 0
         },
         {
-          "name": "tailscale-ext-1.0.0.patch",
-          "size": 542662,
+          "name": "tailscale-ext-1.1.0.patch",
+          "size": 561552,
           "platform": "other",
           "label": "其他",
-          "url": "https://github.com/Lxy-code-c/tailscale-ext/releases/download/tnext-v1.0.0/tailscale-ext-1.0.0.patch",
+          "url": "https://github.com/Lxy-code-c/tailscale-ext/releases/download/tnext-v1.1.0/tailscale-ext-1.1.0.patch",
           "downloads": 0
         }
       ]
