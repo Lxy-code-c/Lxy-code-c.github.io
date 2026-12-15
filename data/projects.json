@@ -1,6 +1,6 @@
 {
   "owner": "Lxy-code-c",
-  "generatedAt": "2026-12-15T13:11:38.026Z",
+  "generatedAt": "2026-12-15T13:13:10.724Z",
   "projects": [
     {
       "repo": "apfslens",
@@ -476,16 +476,16 @@
       "category": "网络工具",
       "accent": "#4f6ef7",
       "highlights": [
-        "60 个新增文件，+14051 / -0，未改上游一行",
-        "设备总览、VNC、RDP、WoL、端口探测",
-        "只读文件：白名单、拒符号链接、20MB 上限",
-        "活动审计、令牌网关、CSP 安全头",
-        "六平台 tnext 二进制 + 完整源码 + 增量 patch"
+        "官方 Tailscale v1.106.5 源码 Fork，上游零修改",
+        "VNC + RDP + WoL，以及关机/重启/睡眠",
+        "目标机 tnext-agent：固定动作、Bearer token",
+        "只读文件、设备总览、端口探测、活动审计",
+        "双命令六平台，完整源码与增量 patch"
       ],
       "description": "Tailscale v1.106.5 source fork: only adds cmd/tnext (devices, VNC/RDP, WoL, read-only files, audit). Upstream files unchanged.",
       "language": "",
       "stars": 0,
-      "updatedAt": "2026-12-15T13:10:15Z",
+      "updatedAt": "2026-12-15T13:12:12Z",
       "releaseTag": "tnext-v1.1.0",
       "releaseUrl": "https://github.com/Lxy-code-c/tailscale-ext/releases/tag/tnext-v1.1.0",
       "repoUrl": "https://github.com/Lxy-code-c/tailscale-ext",
