@@ -392,6 +392,7 @@ function renderStmt() {
     <h4>数据范围</h4><div class="prose">${prose(q.limits)}</div>
     <h4>提示</h4><div class="prose">${prose(q.hint)}</div>
     <div class="tip">判分说明：本站没有后端评测机。你在本机编译运行后，把程序的<b>完整输出</b>粘进右侧对应的测试点，系统逐字符比对（忽略行末空格和末尾空行）。想让程序吃输入文件，最省事的写法：<code style="font-family:var(--mono)">g++ -O2 -std=c++17 -o sol sol.cpp &amp;&amp; ./sol &lt; in.txt</code></div>`;
+  $('stmt').scrollTop = 0;
 }
 
 /* ---------------- 代码编辑 ---------------- */
@@ -437,6 +438,7 @@ function loadOut(qid, i) { const st = pstate(paper.id); return (st.outs[qid] || 
 function loadRes(qid, i) { const st = pstate(paper.id); return (st.res[qid] || {})[i] || ''; }
 function renderTab() {
   document.querySelectorAll('.tabs button').forEach((b) => b.classList.toggle('on', b.dataset.tab === tab));
+  $('tabBody').scrollTop = 0;
   const q = paper.problems[cur];
   if (tab === 'test') return renderTests(q);
   if (tab === 'lint') return renderLint(q);
