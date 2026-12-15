@@ -1,6 +1,6 @@
 {
   "owner": "Lxy-code-c",
-  "generatedAt": "2026-12-14T12:38:04.802Z",
+  "generatedAt": "2026-12-15T11:16:28.286Z",
   "projects": [
     {
       "repo": "apfslens",
@@ -470,88 +470,96 @@
       ]
     },
     {
-      "repo": "tailremote",
-      "name": "TailRemote",
-      "tagline": "唯一的真实 Tailscale 扩展：设备、桌面、开机、文件与审计",
+      "repo": "tailscale-ext",
+      "name": "Tailscale Ext",
+      "tagline": "官方 Tailscale v1.106.5 源码 Fork：只加扩展，上游零改动",
       "category": "网络工具",
-      "accent": "#5b57d1",
+      "accent": "#4f6ef7",
       "highlights": [
-        "官方 tailscale.com v1.106.5 tsnet 真实节点",
-        "浏览器 VNC + 原生 RDP 文件 + WoL",
+        "60 个新增文件，+14051 / -0，未改上游一行",
+        "设备总览、VNC、RDP、WoL、端口探测",
         "只读文件：白名单、拒符号链接、20MB 上限",
-        "设备总览、端口探测、服务直达、活动审计",
-        "令牌网关与私网/端口白名单，六平台发布"
+        "活动审计、令牌网关、CSP 安全头",
+        "六平台 tnext 二进制 + 完整源码 + 增量 patch"
       ],
-      "description": "Real Tailscale node console: VNC, RDP, Wake-on-LAN, port probe. Built on tailscale.com/tsnet v1.88.4. No demo data.",
-      "language": "JavaScript",
+      "description": "Tailscale v1.106.5 source fork: only adds cmd/tnext (devices, VNC/RDP, WoL, read-only files, audit). Upstream files unchanged.",
+      "language": "",
       "stars": 0,
-      "updatedAt": "2026-12-14T12:37:04Z",
-      "releaseTag": "v1.1.0",
-      "releaseUrl": "https://github.com/Lxy-code-c/tailremote/releases/tag/v1.1.0",
-      "repoUrl": "https://github.com/Lxy-code-c/tailremote",
+      "updatedAt": "2026-12-15T11:14:52Z",
+      "releaseTag": "tnext-v1.0.0",
+      "releaseUrl": "https://github.com/Lxy-code-c/tailscale-ext/releases/tag/tnext-v1.0.0",
+      "repoUrl": "https://github.com/Lxy-code-c/tailscale-ext",
       "assets": [
         {
-          "name": "tailremote-windows-amd64.exe",
-          "size": 23604224,
+          "name": "tnext-windows-amd64.exe",
+          "size": 23600128,
           "platform": "windows",
           "label": "Windows · 单文件 exe",
-          "url": "https://github.com/Lxy-code-c/tailremote/releases/download/v1.1.0/tailremote-windows-amd64.exe",
+          "url": "https://github.com/Lxy-code-c/tailscale-ext/releases/download/tnext-v1.0.0/tnext-windows-amd64.exe",
           "downloads": 0
         },
         {
-          "name": "tailremote-windows-arm64.exe",
-          "size": 21605888,
+          "name": "tnext-windows-arm64.exe",
+          "size": 21602304,
           "platform": "windows",
           "label": "Windows · ARM64",
-          "url": "https://github.com/Lxy-code-c/tailremote/releases/download/v1.1.0/tailremote-windows-arm64.exe",
+          "url": "https://github.com/Lxy-code-c/tailscale-ext/releases/download/tnext-v1.0.0/tnext-windows-arm64.exe",
           "downloads": 0
         },
         {
-          "name": "tailremote-1.1.0-src.zip",
-          "size": 358505,
+          "name": "tailscale-ext-1.0.0-src.zip",
+          "size": 8082408,
           "platform": "source",
           "label": "源代码 ZIP",
-          "url": "https://github.com/Lxy-code-c/tailremote/releases/download/v1.1.0/tailremote-1.1.0-src.zip",
+          "url": "https://github.com/Lxy-code-c/tailscale-ext/releases/download/tnext-v1.0.0/tailscale-ext-1.0.0-src.zip",
           "downloads": 0
         },
         {
-          "name": "tailremote-darwin-amd64",
-          "size": 23194480,
+          "name": "tnext-darwin-amd64",
+          "size": 23190384,
           "platform": "macos",
           "label": "macOS",
-          "url": "https://github.com/Lxy-code-c/tailremote/releases/download/v1.1.0/tailremote-darwin-amd64",
+          "url": "https://github.com/Lxy-code-c/tailscale-ext/releases/download/tnext-v1.0.0/tnext-darwin-amd64",
           "downloads": 0
         },
         {
-          "name": "tailremote-darwin-arm64",
-          "size": 21666754,
+          "name": "tnext-darwin-arm64",
+          "size": 21650242,
           "platform": "macos",
           "label": "macOS · ARM64",
-          "url": "https://github.com/Lxy-code-c/tailremote/releases/download/v1.1.0/tailremote-darwin-arm64",
+          "url": "https://github.com/Lxy-code-c/tailscale-ext/releases/download/tnext-v1.0.0/tnext-darwin-arm64",
           "downloads": 0
         },
         {
-          "name": "tailremote-linux-amd64",
-          "size": 23335072,
+          "name": "tnext-linux-amd64",
+          "size": 23330976,
           "platform": "linux",
           "label": "Linux",
-          "url": "https://github.com/Lxy-code-c/tailremote/releases/download/v1.1.0/tailremote-linux-amd64",
+          "url": "https://github.com/Lxy-code-c/tailscale-ext/releases/download/tnext-v1.0.0/tnext-linux-amd64",
           "downloads": 0
         },
         {
-          "name": "tailremote-linux-arm64",
+          "name": "tnext-linux-arm64",
           "size": 21627040,
           "platform": "linux",
           "label": "Linux · ARM64",
-          "url": "https://github.com/Lxy-code-c/tailremote/releases/download/v1.1.0/tailremote-linux-arm64",
+          "url": "https://github.com/Lxy-code-c/tailscale-ext/releases/download/tnext-v1.0.0/tnext-linux-arm64",
           "downloads": 0
         },
         {
-          "name": "SHA256SUMS.txt",
-          "size": 639,
+          "name": "SHA256SUMS",
+          "size": 704,
           "platform": "other",
           "label": "其他",
-          "url": "https://github.com/Lxy-code-c/tailremote/releases/download/v1.1.0/SHA256SUMS.txt",
+          "url": "https://github.com/Lxy-code-c/tailscale-ext/releases/download/tnext-v1.0.0/SHA256SUMS",
+          "downloads": 0
+        },
+        {
+          "name": "tailscale-ext-1.0.0.patch",
+          "size": 542662,
+          "platform": "other",
+          "label": "其他",
+          "url": "https://github.com/Lxy-code-c/tailscale-ext/releases/download/tnext-v1.0.0/tailscale-ext-1.0.0.patch",
           "downloads": 0
         }
       ]
