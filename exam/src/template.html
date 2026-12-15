@@ -511,7 +511,7 @@ const RULES = [
   { re: /for\s*\([^;]*;[^;]*<=\s*n\s*;/, lv: 'info', t: '循环上界是 i <= n', d: '确认数组是否开到 n+1。开到 n 的话 lastIndex 会越界，本地可能不报错，评测机上炸。' },
   { re: /int\s+\w*\s*\[\s*(?:[1-9]\d{0,2})\s*\]/, lv: 'warn', t: '数组容量看起来很小（小于 1000）', d: '对照数据范围再确认一遍容量。这类越界在本地往往"能跑"，交上去才 RE。' },
   { re: /int\s+\w+\s*\[\s*100005\s*\]\s*;/, lv: 'info', t: '大数组写在 main 里', d: '1e5 的 int 数组约 400KB，放栈上可能爆栈。移到 main 外面做全局变量。' },
-  { re: /endl/, lv: 'warn', t: '用了 endl', d: 'endl 每次都 flush，10^5 行输出会慢好几倍。换成 "\n"。' },
+  { re: /endl/, lv: 'warn', t: '用了 endl', d: 'endl 每次都 flush，10^5 行输出会慢好几倍。换成换行符（"\\n" 的单字符形式）。' },
   { re: /printf\s*\(\s*"%\.?\d*lf/, lv: 'info', t: 'printf 输出浮点数', d: '配 double 用 %f 或 %lf 都可以（printf 里 %lf 等同 %f），但 scanf 读 double 必须用 %lf。' },
   { re: /printf\s*\(\s*"%d"[^;]*\b(long\s+long|ll)\b/, lv: 'err', t: 'long long 用了 %d 输出', d: '会输出错误的值。改用 %lld 或 cout。' },
   { re: /\/\s*\d+\s*;?/, lv: 'info', t: '出现了整数除法', d: '确认这里要的就是整除。要小数的话把被除数写成浮点，比如 *9.0/5。' },
