@@ -1,0 +1,660 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>CSP-J 模拟考场 · 在线仿考试界面</title>
+<style>
+  :root{
+    --bg:#0e1116; --bg2:#151a22; --card:#1a212b; --line:#26303d; --line2:#33404f;
+    --fg:#e6edf6; --fg2:#9aa9bd; --fg3:#6b7a8d;
+    --acc:#4f8cff; --acc2:#7aa7ff; --ok:#38d39f; --warn:#f5b74a; --bad:#ff6b6b;
+    --mono:ui-monospace,SFMono-Regular,"JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;
+    --sans:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    --r:12px; --shadow:0 10px 34px rgba(0,0,0,.34);
+  }
+  html[data-theme="light"]{
+    --bg:#f5f7fa; --bg2:#ffffff; --card:#ffffff; --line:#e2e8f0; --line2:#cbd5e1;
+    --fg:#111827; --fg2:#4b5563; --fg3:#8894a3;
+    --acc:#2563eb; --acc2:#3b82f6; --ok:#0e9f6e; --warn:#b45309; --bad:#dc2626;
+    --shadow:0 8px 26px rgba(15,23,42,.10);
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:14px;line-height:1.7;-webkit-font-smoothing:antialiased}
+  a{color:var(--acc);text-decoration:none}
+  button{font-family:inherit;font-size:13px;cursor:pointer;border-radius:8px;border:1px solid var(--line2);background:var(--card);color:var(--fg);padding:7px 12px;transition:.15s}
+  button:hover{border-color:var(--acc);color:var(--acc2)}
+  button.primary{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
+  button.primary:hover{background:var(--acc2);border-color:var(--acc2);color:#fff}
+  button.ghost{background:transparent}
+  button:disabled{opacity:.45;cursor:not-allowed}
+  .topbar{display:flex;align-items:center;gap:14px;padding:10px 16px;background:var(--bg2);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:30}
+  .brand{font-weight:700;letter-spacing:.2px;display:flex;align-items:center;gap:8px;white-space:nowrap}
+  .brand .dot{width:9px;height:9px;border-radius:50%;background:var(--ok)}
+  .tag{font-size:11px;font-weight:500;color:var(--fg2);border:1px solid var(--line2);border-radius:999px;padding:2px 8px;white-space:nowrap}
+  .topbar .sp{flex:1}
+  .papers{display:flex;gap:6px}
+  .papers button{padding:5px 11px;font-size:12px}
+  .papers button.on{background:var(--acc);border-color:var(--acc);color:#fff}
+  .clock{font-family:var(--mono);font-size:17px;font-weight:700;letter-spacing:1px;padding:4px 12px;border-radius:8px;border:1px solid var(--line2);background:var(--card);min-width:96px;text-align:center}
+  .clock.low{color:var(--bad);border-color:var(--bad)}
+  .clock.done{color:var(--fg3)}
+  body:not(.on-exam) #clock,body:not(.on-exam) #btnSubmit{display:none}
+  /* 首页 */
+  .home{max-width:1120px;margin:0 auto;padding:38px 18px 60px}
+  .hero h1{font-size:30px;line-height:1.3;margin:0 0 10px}
+  .hero p{color:var(--fg2);margin:0 0 6px;max-width:820px}
+  .facts{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 26px}
+  .fact{font-size:12px;color:var(--fg2);border:1px solid var(--line);background:var(--card);border-radius:999px;padding:5px 11px}
+  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
+  .pcard{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:10px}
+  .pcard h3{margin:0;font-size:17px}
+  .pcard .lvl{font-size:11px;color:var(--acc2);border:1px solid var(--line2);border-radius:999px;padding:2px 8px;align-self:flex-start}
+  .pcard p{margin:0;color:var(--fg2);font-size:13px}
+  .pcard ol{margin:2px 0 0;padding-left:18px;color:var(--fg2);font-size:13px}
+  .pcard ol b{color:var(--fg)}
+  .pcard .row{display:flex;gap:8px;align-items:center;margin-top:auto;padding-top:8px}
+  .best{font-size:12px;color:var(--fg3)}
+  .how{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin-top:26px}
+  .how div{border:1px solid var(--line);background:var(--card);border-radius:12px;padding:14px 16px;font-size:13px;color:var(--fg2)}
+  .how b{display:block;color:var(--fg);margin-bottom:4px;font-size:13px}
+  /* 考试区 */
+  .exam{display:grid;grid-template-columns:88px minmax(340px,1fr) minmax(400px,1.02fr);gap:14px;padding:14px;align-items:start}
+  .pnav{position:sticky;top:70px;display:flex;flex-direction:column;gap:10px}
+  .pnav .cell{border:1px solid var(--line);background:var(--card);border-radius:12px;padding:8px 6px;text-align:center;cursor:pointer;transition:.15s}
+  .pnav .cell b{display:block;font-size:15px}
+  .pnav .cell span{font-size:10px;color:var(--fg3)}
+  .pnav .cell .led{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--line2);margin-top:5px}
+  .pnav .cell .led.ac{background:var(--ok)}
+  .pnav .cell .led.wa{background:var(--bad)}
+  .pnav .cell .led.part{background:var(--warn)}
+  .pnav .cell.on{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc) inset}
+  .stmt{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px 22px;max-height:calc(100vh - 96px);overflow:auto}
+  .stmt h2{font-size:20px;margin:0 0 4px}
+  .stmt .meta{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+  .chip{font-size:11px;color:var(--fg2);border:1px solid var(--line2);border-radius:999px;padding:2px 8px}
+  .chip.d1{color:var(--ok);border-color:var(--ok)} .chip.d2{color:var(--acc2);border-color:var(--acc2)} .chip.d3{color:var(--warn);border-color:var(--warn)}
+  .stmt h4{margin:18px 0 6px;font-size:13px;letter-spacing:.6px;color:var(--fg2);text-transform:uppercase}
+  .prose p{margin:0 0 8px}
+  .prose ul{margin:0 0 8px;padding-left:20px}
+  .prose li{margin:2px 0}
+  .prose code,.io code{font-family:var(--mono);font-size:12.5px;background:rgba(127,127,127,.16);border-radius:5px;padding:1px 5px}
+  .prose pre{background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:12px;overflow:auto;font-family:var(--mono);font-size:12.5px;line-height:1.6}
+  .m{font-family:var(--mono);font-size:13px;color:var(--acc2);font-style:normal;background:rgba(79,140,255,.1);border-radius:4px;padding:0 4px}
+  .io{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .io .box{border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--bg2);font-family:var(--mono);font-size:12px;white-space:pre-wrap;max-height:190px;overflow:auto}
+  .io .box .cap{font-family:var(--sans);color:var(--fg3);font-size:11px;margin-bottom:6px}
+  .work{display:flex;flex-direction:column;gap:14px;position:sticky;top:70px}
+  .editor,.judge{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+  .ed-head,.tabs{display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid var(--line);background:var(--bg2)}
+  .ed-head .name{font-family:var(--mono);font-size:12.5px;color:var(--fg2)}
+  .ed-head .sp{flex:1}
+  .ed-body{display:flex;height:min(46vh,430px);overflow:hidden}
+  #ln{margin:0;padding:10px 8px 10px 12px;text-align:right;color:var(--fg3);font-family:var(--mono);font-size:12.5px;line-height:1.6;background:transparent;user-select:none;overflow:hidden;white-space:pre;min-width:44px}
+  #code{flex:1;resize:none;border:0;outline:0;background:transparent;color:var(--fg);font-family:var(--mono);font-size:12.5px;line-height:1.6;padding:10px 12px 10px 4px;tab-size:4;white-space:pre;overflow:auto}
+  .tabs button{border:0;background:transparent;color:var(--fg2);padding:4px 8px;font-size:12.5px;border-radius:6px}
+  .tabs button.on{background:var(--card);color:var(--fg);box-shadow:0 0 0 1px var(--line2) inset}
+  .tab-body{padding:14px;max-height:min(40vh,380px);overflow:auto}
+  .case{border:1px solid var(--line);border-radius:10px;padding:10px;margin-bottom:10px;background:var(--bg2)}
+  .case .ch{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+  .case .ch b{font-size:12.5px}
+  .case .ch .pts{font-size:11px;color:var(--fg3)}
+  .case .ch .sp{flex:1}
+  .verdict{font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;border:1px solid var(--line2);color:var(--fg3)}
+  .verdict.ac{color:var(--ok);border-color:var(--ok)}
+  .verdict.wa{color:var(--bad);border-color:var(--bad)}
+  .case .tin{display:none;margin:6px 0;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px;font-family:var(--mono);font-size:11.5px;white-space:pre-wrap;max-height:150px;overflow:auto}
+  .case textarea{width:100%;height:64px;background:var(--bg);border:1px solid var(--line);border-radius:8px;color:var(--fg);font-family:var(--mono);font-size:11.5px;padding:8px;resize:vertical}
+  .case .row{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}
+  .case .row button{padding:4px 9px;font-size:11.5px}
+  .hintline{font-size:12px;color:var(--warn);margin-top:6px;font-family:var(--mono)}
+  .lint{display:flex;flex-direction:column;gap:8px}
+  .li{display:flex;gap:9px;border:1px solid var(--line);border-radius:10px;padding:9px 11px;background:var(--bg2)}
+  .li .ic{font-size:13px;line-height:1.5}
+  .li .tx{font-size:12.5px}
+  .li .tx b{display:block;font-size:12.5px}
+  .li .tx span{color:var(--fg2)}
+  .li.err .ic{color:var(--bad)} .li.warn .ic{color:var(--warn)} .li.info .ic{color:var(--acc2)} .li.ok .ic{color:var(--ok)}
+  .sol h5{margin:14px 0 6px;font-size:13px;color:var(--fg2)}
+  .sol pre{background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:12px;font-family:var(--mono);font-size:12px;line-height:1.55;overflow:auto;max-height:320px}
+  .locked{text-align:center;color:var(--fg3);padding:26px 10px;font-size:13px}
+  /* 弹层 */
+  .mask{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;z-index:60;padding:16px}
+  .mask.on{display:flex}
+  .sheet{background:var(--card);border:1px solid var(--line);border-radius:16px;max-width:760px;width:100%;max-height:88vh;overflow:auto;box-shadow:var(--shadow)}
+  .sheet .sh{display:flex;align-items:center;padding:14px 18px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--card)}
+  .sheet .sh b{font-size:16px}
+  .sheet .sh .sp{flex:1}
+  .sheet .sb{padding:16px 18px}
+  .big{display:flex;align-items:flex-end;gap:10px;margin-bottom:4px}
+  .big .score{font-size:42px;font-weight:800;line-height:1;font-family:var(--mono)}
+  .big .of{color:var(--fg3);font-size:13px;padding-bottom:6px}
+  .grade{font-size:12px;padding:3px 10px;border-radius:999px;border:1px solid var(--acc);color:var(--acc2);align-self:center}
+  table.rep{width:100%;border-collapse:collapse;margin-top:12px;font-size:13px}
+  table.rep th,table.rep td{border-bottom:1px solid var(--line);padding:8px 6px;text-align:left}
+  table.rep th{color:var(--fg3);font-weight:500;font-size:12px}
+  .tip{font-size:12.5px;color:var(--fg2);background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-top:14px}
+  @media (max-width:1180px){
+    .exam{grid-template-columns:64px 1fr}
+    .work{grid-column:1 / -1;position:static}
+    .stmt{max-height:none}
+  }
+  @media (max-width:760px){
+    .topbar{flex-wrap:wrap;gap:8px;padding:8px 10px}
+    .brand{font-size:13px} .brand .tag{display:none}
+    .exam{grid-template-columns:1fr;padding:10px}
+    .pnav{position:static;flex-direction:row;overflow:auto}
+    .pnav .cell{flex:1;min-width:64px}
+    .io{grid-template-columns:1fr}
+    .ed-body{height:44vh}
+    .hero h1{font-size:23px}
+  }
+  @media print{
+    .topbar,.pnav,.judge,.editor,.mask{display:none!important}
+    body{background:#fff;color:#000}
+  }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><span class="dot"></span>CSP-J 模拟考场<span class="tag">3 卷 · 12 题 · 48 个测试点</span></div>
+  <div class="papers" id="papers"></div>
+  <div class="sp"></div>
+  <a class="tag" href="../bank/" title="原创题库">题库 ↗</a>
+  <a class="tag" href="../csp-j/" title="学习站">学习站 ↗</a>
+  <div class="clock" id="clock">不计时</div>
+  <button id="btnBack" class="ghost">选卷</button>
+  <button id="btnSubmit" class="primary">交卷</button>
+  <button id="btnTheme" class="ghost" title="切换主题">◐</button>
+</header>
+
+<main>
+  <section class="home" id="home">
+    <div class="hero">
+      <h1>像真赛一样考一次</h1>
+      <p>3.5 小时、4 道题、400 分。题面、样例、数据点、时限都按 CSP-J 第二轮的节奏排，交卷后出成绩单和讲评。</p>
+      <p style="color:var(--fg3);font-size:13px">和洛谷的区别：这里不接在线评测机，判分靠「输出比对」——你把程序在本机跑出来的结果粘进来，系统逐字符比对每个测试点。好处是不用等队列、不怕评测机排队，坏处是你得自己会跑。</p>
+      <div class="facts">
+        <span class="fact">210 分钟倒计时，到点自动交卷</span>
+        <span class="fact">12 道原创题，48 个测试点</span>
+        <span class="fact">每题 4 点 × 25 分</span>
+        <span class="fact">代码自动存本地，关掉再开还在</span>
+        <span class="fact">28 条代码体检规则</span>
+      </div>
+    </div>
+    <div class="cards" id="cards"></div>
+    <div class="how">
+      <div><b>1 · 开卷</b>点「开始」进入考场，计时从这一刻起。中途刷新页面不会重置，时间继续走。</div>
+      <div><b>2 · 写码自测</b>右侧写代码，Ctrl+S 存档。写完在本机 <code style="font-family:var(--mono)">g++ -O2 -std=c++17</code> 编译运行，把输出粘到测试点里比对。</div>
+      <div><b>3 · 交卷看讲评</b>交卷后出成绩单：每题通过几个点、总分、评级、超时提醒；同时解锁标程与思路。</div>
+    </div>
+  </section>
+
+  <section class="exam" id="exam" hidden>
+    <aside class="pnav" id="pnav"></aside>
+    <article class="stmt" id="stmt"></article>
+    <section class="work">
+      <div class="editor">
+        <div class="ed-head"><span class="name" id="edName">sol.cpp</span><span class="sp"></span><span class="tag" id="saveState">已保存</span></div>
+        <div class="ed-body"><pre id="ln">1</pre><textarea id="code" spellcheck="false" autocomplete="off" autocapitalize="off"></textarea></div>
+      </div>
+      <div class="judge">
+        <div class="tabs">
+          <button data-tab="test" class="on">自测评测</button>
+          <button data-tab="lint">代码体检</button>
+          <button data-tab="sol">赛后讲评</button>
+        </div>
+        <div class="tab-body" id="tabBody"></div>
+      </div>
+    </section>
+  </section>
+</main>
+
+<div class="mask" id="mask"><div class="sheet"><div class="sh"><b id="mTitle">成绩单</b><span class="sp"></span><button id="mClose" class="ghost">关闭</button></div><div class="sb" id="mBody"></div></div></div>
+
+<script>
+const DATA = /*__DATA__*/;
+const KEY = 'cspj_exam_v1';
+const DURATION = 210 * 60;      // 3.5 小时
+const CODE_TEMPLATE = `#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+    // 在这里写你的代码
+    return 0;
+}
+`;
+
+/* ---------------- 存储 ---------------- */
+const store = {
+  load() { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } },
+  save(o) { try { localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) {} },
+};
+let DB = store.load();
+function pstate(id) {
+  DB[id] = DB[id] || { startedAt: 0, endsAt: 0, submitted: false, usedAt: 0, code: {}, outs: {}, res: {}, viewed: {}, cur: 0 };
+  return DB[id];
+}
+
+/* ---------------- 状态 ---------------- */
+let paper = null, cur = 0, tab = 'test', timer = null, saveTimer = null;
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const pad = (n) => String(n).padStart(2, '0');
+
+/* ---------------- 轻量排版：$公式$ ```代码``` **粗体** ---------------- */
+const MATH = [['\\times', '×'], ['\\div', '÷'], ['\\le', '≤'], ['\\ge', '≥'], ['\\neq', '≠'], ['\\sim', '~'],
+  ['\\in', '∈'], ['\\cdot', '·'], ['\\infty', '∞'], ['\\sum', 'Σ'], ['\\lfloor', '⌊'], ['\\rfloor', '⌋'],
+  ['\\lceil', '⌈'], ['\\rceil', '⌉'], ['\\to', '→'], ['\\mid', '|']];
+function fracFix(s) {
+  let out = s, guard = 0;
+  while (out.includes('\\frac{') && guard++ < 20) {
+    out = out.replace(/\\frac\{([^{}]*)\}\{([^{}]*)\}/g, '($1)/($2)');
+  }
+  return out;
+}
+function math(s) {
+  let t = fracFix(s);
+  MATH.forEach(([a, b]) => { t = t.split(a).join(b); });
+  return '<span class="m">' + esc(t) + '</span>';
+}
+function inline(s) {
+  const parts = String(s).split(/(\$\$?[^$]*\$\$?|`[^`]*`|\*\*[^*]+\*\*)/g);
+  return parts.map((p) => {
+    if (!p) return '';
+    if (p.startsWith('$')) return math(p.replace(/^\$\$?|\$\$?$/g, ''));
+    if (p.startsWith('`') && p.endsWith('`')) return '<code>' + esc(p.slice(1, -1)) + '</code>';
+    if (p.startsWith('**') && p.endsWith('**')) return '<b>' + esc(p.slice(2, -2)) + '</b>';
+    return esc(p);
+  }).join('');
+}
+function prose(s) {
+  const lines = String(s || '').split('\n');
+  let html = '', buf = [], list = null;
+  const flushP = () => { if (buf.length) { html += '<p>' + inline(buf.join(' ')) + '</p>'; buf = []; } };
+  const flushL = () => { if (list) { html += '<ul>' + list.map((x) => '<li>' + inline(x) + '</li>').join('') + '</ul>'; list = null; } };
+  for (let i = 0; i < lines.length; i++) {
+    let ln = lines[i];
+    if (ln.trim().startsWith('```')) {
+      flushP(); flushL();
+      const code = []; i++;
+      while (i < lines.length && !lines[i].trim().startsWith('```')) { code.push(lines[i]); i++; }
+      html += '<pre>' + esc(code.join('\n')) + '</pre>';
+      continue;
+    }
+    if (!ln.trim()) { flushP(); flushL(); continue; }
+    if (/^\s*[-*]\s+/.test(ln)) { flushP(); (list = list || []).push(ln.replace(/^\s*[-*]\s+/, '')); continue; }
+    if (/^\s*\d+\.\s+/.test(ln)) { flushP(); (list = list || []).push(ln.replace(/^\s*\d+\.\s+/, '')); continue; }
+    flushL(); buf.push(ln.trim());
+  }
+  flushP(); flushL();
+  return html;
+}
+
+/* ---------------- 首页 ---------------- */
+function bestOf(id) { const st = DB[id]; return st && st.submitted ? st.lastScore : null; }
+function renderHome() {
+  document.body.classList.remove('on-exam');
+  $('home').hidden = false; $('exam').hidden = true;
+  $('papers').innerHTML = DATA.papers.map((p) => `<button data-paper="${p.id}">${p.id} 卷</button>`).join('');
+  $('cards').innerHTML = DATA.papers.map((p) => {
+    const best = bestOf(p.id);
+    return `<div class="pcard">
+      <div class="lvl">${esc(p.level)} · 4 题 · 400 分 · 210 分钟</div>
+      <h3>${esc(p.name)}</h3>
+      <p>${esc(p.note)}</p>
+      <ol>${p.problems.map((q) => `<li><b>${esc(q.title)}</b> · ${esc(q.stage)}</li>`).join('')}</ol>
+      <div class="row"><button class="primary" data-start="${p.id}">开始考试</button><span class="best">${best == null ? '还没考过' : '最好成绩 ' + best + ' 分'}</span></div>
+    </div>`;
+  }).join('');
+  $('clock').textContent = '不计时'; $('clock').className = 'clock';
+}
+document.addEventListener('click', (e) => {
+  const t = e.target.closest('[data-start]');
+  if (t) return startPaper(t.dataset.start);
+  const b = e.target.closest('[data-paper]');
+  if (b) { const id = b.dataset.paper; if (DB[id] && DB[id].startedAt) return enterPaper(id); return startPaper(id); }
+});
+function startPaper(id) {
+  const st = pstate(id);
+  if (!st.startedAt || st.submitted) {
+    if (st.submitted && !confirm('这一卷已经交过卷，重新开始会清空这次记录，确定？')) return;
+    st.startedAt = Date.now(); st.endsAt = Date.now() + DURATION * 1000;
+    st.submitted = false; st.usedAt = 0; st.code = {}; st.outs = {}; st.res = {}; st.viewed = {}; st.cur = 0;
+    store.save(DB);
+  }
+  enterPaper(id);
+}
+function enterPaper(id) {
+  paper = DATA.papers.find((p) => p.id === id);
+  cur = pstate(id).cur || 0;
+  document.body.classList.add('on-exam');
+  $('home').hidden = true; $('exam').hidden = false;
+  window.scrollTo(0, 0);
+  renderPnav(); renderStmt(); loadCode(); renderTab();
+  $('papers').innerHTML = DATA.papers.map((p) => `<button data-paper="${p.id}" class="${p.id === id ? 'on' : ''}">${p.id} 卷</button>`).join('');
+  startClock();
+}
+
+/* ---------------- 计时 ---------------- */
+function startClock() {
+  clearInterval(timer);
+  const tick = () => {
+    const st = pstate(paper.id);
+    if (st.submitted) { $('clock').textContent = '已交卷'; $('clock').className = 'clock done'; return; }
+    const left = Math.max(0, Math.floor((st.endsAt - Date.now()) / 1000));
+    $('clock').textContent = pad(Math.floor(left / 3600)) + ':' + pad(Math.floor(left % 3600 / 60)) + ':' + pad(left % 60);
+    $('clock').className = 'clock' + (left <= 600 ? ' low' : '');
+    if (left <= 0) { clearInterval(timer); submit(true); }
+  };
+  tick(); timer = setInterval(tick, 1000);
+}
+
+/* ---------------- 题号栏 ---------------- */
+function probState(q) {
+  const st = pstate(paper.id), r = st.res[q.id] || {};
+  const n = Object.values(r).filter((x) => x === 'AC').length;
+  if (!n) return '';
+  return n === 4 ? 'ac' : 'part';
+}
+function renderPnav() {
+  $('pnav').innerHTML = paper.problems.map((q, i) => `<div class="cell ${i === cur ? 'on' : ''}" data-q="${i}"><b>${i + 1}</b><span>${esc(q.title.slice(0, 5))}</span><div class="led ${probState(q)}"></div></div>`).join('')
+    + `<div class="cell" data-act="report" style="border-style:dashed"><b>∑</b><span>成绩单</span></div>`;
+}
+$('pnav').addEventListener('click', (e) => {
+  const c = e.target.closest('[data-q]'); if (c) { switchQ(+c.dataset.q); return; }
+  if (e.target.closest('[data-act="report"]')) showReport();
+});
+function switchQ(i) {
+  if (!paper) return;
+  cur = i; const st = pstate(paper.id); st.cur = i; store.save(DB);
+  renderPnav(); renderStmt(); loadCode(); renderTab();
+  if (window.innerWidth <= 1180) window.scrollTo(0, 0);
+}
+
+/* ---------------- 题面 ---------------- */
+function renderStmt() {
+  const q = paper.problems[cur];
+  const d = q.difficulty;
+  $('stmt').innerHTML = `
+    <h2>${cur + 1}. ${esc(q.title)}</h2>
+    <div class="meta"><span class="chip">${esc(q.stage)}</span><span class="chip d${d}">难度 ${'★'.repeat(d)}</span>${q.tags.map((t) => `<span class="chip">${esc(t)}</span>`).join('')}<span class="chip">4 个测试点 × 25 分</span><span class="chip">时限 1.0s / 128MB</span></div>
+    <div class="prose">${prose(q.statement)}</div>
+    <h4>输入格式</h4><div class="prose">${prose(q.input)}</div>
+    <h4>输出格式</h4><div class="prose">${prose(q.output)}</div>
+    <h4>样例</h4>
+    ${q.samples.map((s, i) => `<div class="io" style="margin-bottom:10px">
+        <div class="box"><div class="cap">输入 #${i + 1}${s.note ? ' · ' + esc(s.note) : ''}</div>${esc(s.in)}</div>
+        <div class="box"><div class="cap">输出 #${i + 1}</div>${esc(s.out)}</div></div>`).join('')}
+    <h4>数据范围</h4><div class="prose">${prose(q.limits)}</div>
+    <h4>提示</h4><div class="prose">${prose(q.hint)}</div>
+    <div class="tip">判分说明：本站没有后端评测机。你在本机编译运行后，把程序的<b>完整输出</b>粘进右侧对应的测试点，系统逐字符比对（忽略行末空格和末尾空行）。想让程序吃输入文件，最省事的写法：<code style="font-family:var(--mono)">g++ -O2 -std=c++17 -o sol sol.cpp &amp;&amp; ./sol &lt; in.txt</code></div>`;
+}
+
+/* ---------------- 代码编辑 ---------------- */
+function loadCode() {
+  const st = pstate(paper.id), q = paper.problems[cur];
+  const code = st.code[q.id] != null ? st.code[q.id] : CODE_TEMPLATE;
+  $('edName').textContent = q.id.toLowerCase().replace('ori-', 'sol') + '.cpp';
+  $('code').value = code;
+  syncLn();
+  $('saveState').textContent = '已保存';
+}
+function syncLn() {
+  const n = $('code').value.split('\n').length;
+  $('ln').textContent = Array.from({ length: Math.max(n, 1) }, (_, i) => i + 1).join('\n');
+}
+$('code').addEventListener('scroll', () => { $('ln').scrollTop = $('code').scrollTop; });
+$('code').addEventListener('input', () => {
+  syncLn();
+  $('saveState').textContent = '编辑中…';
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(persistCode, 500);
+});
+$('code').addEventListener('keydown', (e) => {
+  if (e.key === 'Tab') {
+    e.preventDefault();
+    const t = e.target, s = t.selectionStart, en = t.selectionEnd;
+    t.value = t.value.slice(0, s) + '    ' + t.value.slice(en);
+    t.selectionStart = t.selectionEnd = s + 4;
+    t.dispatchEvent(new Event('input'));
+  }
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); persistCode(); }
+});
+function persistCode() {
+  if (!paper) return;
+  const st = pstate(paper.id), q = paper.problems[cur];
+  st.code[q.id] = $('code').value;
+  store.save(DB);
+  $('saveState').textContent = '已保存 ' + new Date().toLocaleTimeString('zh-CN', { hour12: false });
+}
+
+/* ---------------- 自测面板 ---------------- */
+function loadOut(qid, i) { const st = pstate(paper.id); return (st.outs[qid] || {})[i] || ''; }
+function loadRes(qid, i) { const st = pstate(paper.id); return (st.res[qid] || {})[i] || ''; }
+function renderTab() {
+  document.querySelectorAll('.tabs button').forEach((b) => b.classList.toggle('on', b.dataset.tab === tab));
+  const q = paper.problems[cur];
+  if (tab === 'test') return renderTests(q);
+  if (tab === 'lint') return renderLint(q);
+  return renderSolution(q);
+}
+document.querySelectorAll('.tabs button').forEach((b) => b.addEventListener('click', () => { tab = b.dataset.tab; renderTab(); }));
+
+function renderTests(q) {
+  $('tabBody').innerHTML = `<div style="font-size:12.5px;color:var(--fg2);margin-bottom:10px">4 个测试点，每个 25 分。点「输入」看这组数据，在本地跑完把输出粘回来比对。</div>` +
+    q.cases.map((c, i) => {
+      const r = loadRes(q.id, i);
+      const cls = r === 'AC' ? 'ac' : r === 'WA' ? 'wa' : '';
+      return `<div class="case" data-case="${i}">
+        <div class="ch"><b>测试点 #${i + 1}</b><span class="pts">${c.points} 分</span><span class="sp"></span><span class="verdict ${cls}">${r === 'AC' ? 'AC 通过' : r === 'WA' ? 'WA 未通过' : '待测'}</span></div>
+        <div style="font-size:12px;color:var(--fg3)">${esc(c.name)}</div>
+        <div class="row"><button data-tin="${i}">显示输入</button><button data-copy="${i}">复制输入</button><button data-peek="${i}" class="ghost">查看期望输出</button></div>
+        <div class="tin" id="tin-${i}">${esc(c.in.length > 4000 ? c.in.slice(0, 4000) + '\n…（共 ' + c.in.length + ' 字符，点「复制输入」拿全文）' : c.in)}</div>
+        <textarea id="out-${i}" placeholder="把程序在这一组输入下的输出粘到这里">${esc(loadOut(q.id, i))}</textarea>
+        <div class="row"><button class="primary" data-judge="${i}">比对这组</button><span class="hintline" id="msg-${i}"></span></div>
+      </div>`;
+    }).join('');
+}
+$('tabBody').addEventListener('click', (e) => {
+  const q = paper.problems[cur], st = pstate(paper.id);
+  const tin = e.target.closest('[data-tin]');
+  if (tin) { const box = $('tin-' + tin.dataset.tin); box.style.display = box.style.display === 'block' ? 'none' : 'block'; return; }
+  const cp = e.target.closest('[data-copy]');
+  if (cp) {
+    const i = +cp.dataset.copy;
+    navigator.clipboard.writeText(q.cases[i].in).then(() => { cp.textContent = '已复制'; setTimeout(() => (cp.textContent = '复制输入'), 1200); })
+      .catch(() => alert('浏览器不允许自动复制，请点「显示输入」手动选择'));
+    return;
+  }
+  const pk = e.target.closest('[data-peek]');
+  if (pk) {
+    const i = +pk.dataset.peek;
+    if (!st.submitted && !confirm('看期望输出等于提前知道答案，成绩单上会记为「看过答案」。确定要看？')) return;
+    st.viewed[q.id] = st.viewed[q.id] || {}; st.viewed[q.id][i] = 1; store.save(DB);
+    showSheet('测试点 #' + (i + 1) + ' 期望输出', `<pre style="white-space:pre-wrap;font-family:var(--mono);font-size:12px;background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:12px;max-height:60vh;overflow:auto">${esc(q.cases[i].out.length > 6000 ? q.cases[i].out.slice(0, 6000) + '\n…（已截断）' : q.cases[i].out)}</pre>`);
+    return;
+  }
+  const jd = e.target.closest('[data-judge]');
+  if (jd) { judge(q, +jd.dataset.judge); return; }
+});
+function norm(s) { return String(s || '').replace(/\r/g, '').replace(/[ \t]+$/gm, '').replace(/\n+$/, ''); }
+function judge(q, i) {
+  const st = pstate(paper.id);
+  const mine = $('out-' + i).value;
+  st.outs[q.id] = st.outs[q.id] || {}; st.outs[q.id][i] = mine;
+  const want = norm(q.cases[i].out), got = norm(mine);
+  const ok = got === want;
+  st.res[q.id] = st.res[q.id] || {}; st.res[q.id][i] = ok ? 'AC' : 'WA';
+  store.save(DB);
+  const msg = $('msg-' + i), vd = document.querySelector(`.case[data-case="${i}"] .verdict`);
+  if (ok) { msg.textContent = '通过，+' + q.cases[i].points + ' 分'; msg.style.color = 'var(--ok)'; vd.textContent = 'AC 通过'; vd.className = 'verdict ac'; }
+  else {
+    const a = got.split('\n'), b = want.split('\n');
+    let d = 0; while (d < Math.max(a.length, b.length) && a[d] === b[d]) d++;
+    const lenHint = a.length !== b.length ? `（你的输出 ${a.length} 行，期望 ${b.length} 行）` : '';
+    msg.textContent = `第 ${d + 1} 行不一致${lenHint}`;
+    msg.style.color = 'var(--bad)'; vd.textContent = 'WA 未通过'; vd.className = 'verdict wa';
+  }
+  renderPnav();
+}
+
+/* ---------------- 代码体检 ---------------- */
+const RULES = [
+  { re: /\bvoid\s+main\s*\(/, lv: 'err', t: 'main 的返回类型写成了 void', d: '有些编译器能过，但标准要求 int main。改成 int main() 并在末尾 return 0;。' },
+  { re: /freopen\s*\(/, lv: 'warn', t: '代码里有 freopen 文件重定向', d: '本卷不需要读写文件，freopen 会让程序读不到标准输入，自测全 WA。交卷前删掉。' },
+  { re: /\bgets\s*\(/, lv: 'err', t: '用了 gets()', d: 'C++14 起已移除，且缓冲区溢出风险。改用 getline(cin, s)。' },
+  { re: /\bscanf\s*\([^)]*%lld[^)]*\)\s*\);?[\s\S]{0,200}\bcin\s*>>/, lv: 'info', t: 'scanf 和 cin 混用', d: '如果关了 sync_with_stdio，两者缓冲不同步，读入顺序会乱。全用 cin 或全用 scanf。' },
+  { re: /for\s*\([^;]*;[^;]*<=\s*n\s*;/, lv: 'info', t: '循环上界是 i <= n', d: '确认数组是否开到 n+1。开到 n 的话 lastIndex 会越界，本地可能不报错，评测机上炸。' },
+  { re: /int\s+\w*\s*\[\s*(?:[1-9]\d{0,2})\s*\]/, lv: 'warn', t: '数组容量看起来很小（小于 1000）', d: '对照数据范围再确认一遍容量。这类越界在本地往往"能跑"，交上去才 RE。' },
+  { re: /int\s+\w+\s*\[\s*100005\s*\]\s*;/, lv: 'info', t: '大数组写在 main 里', d: '1e5 的 int 数组约 400KB，放栈上可能爆栈。移到 main 外面做全局变量。' },
+  { re: /endl/, lv: 'warn', t: '用了 endl', d: 'endl 每次都 flush，10^5 行输出会慢好几倍。换成 "\n"。' },
+  { re: /printf\s*\(\s*"%\.?\d*lf/, lv: 'info', t: 'printf 输出浮点数', d: '配 double 用 %f 或 %lf 都可以（printf 里 %lf 等同 %f），但 scanf 读 double 必须用 %lf。' },
+  { re: /printf\s*\(\s*"%d"[^;]*\b(long\s+long|ll)\b/, lv: 'err', t: 'long long 用了 %d 输出', d: '会输出错误的值。改用 %lld 或 cout。' },
+  { re: /\/\s*\d+\s*;?/, lv: 'info', t: '出现了整数除法', d: '确认这里要的就是整除。要小数的话把被除数写成浮点，比如 *9.0/5。' },
+  { re: /\bwhile\s*\(\s*(?:cin|scanf)/, lv: 'info', t: '多组数据用 while 读入', d: '每轮记得把计数器、vis、vector 清空，否则第二组数据就错。' },
+  { re: /memset\s*\([^,]+,\s*0x3f/, lv: 'info', t: 'memset 0x3f 初始化', d: 'int 数组会得到 1061109567，做加法不会溢出；但如果后面要加很大的值，注意别超 int。' },
+  { re: /#include\s*<bits\/stdc\+\+\.h>/, lv: 'ok', t: '用了万能头 bits/stdc++.h', d: '本机 g++ 没问题；如果考场上用别的编译器，换成具体头文件更稳。' },
+  { re: /ios::sync_with_stdio\s*\(\s*false\s*\)/, lv: 'ok', t: '已关闭同步、加速 IO', d: '大输入输出时这一步很关键。' },
+  { re: /using namespace std\s*;/, lv: 'ok', t: 'using namespace std', d: '练习题里没问题，注意别和自定义的 count、time、next 撞名。' },
+  { re: /return\s+0\s*;/, lv: 'ok', t: 'main 末尾有 return 0', d: '好习惯。' },
+  { re: /\bdouble\b[\s\S]{0,80}==/, lv: 'warn', t: '浮点数直接用 == 比较', d: '浮点有误差，判断相等要写 fabs(a-b) < 1e-8。' },
+  { re: /sqrt\s*\(/, lv: 'info', t: '用了 sqrt', d: '整数开方建议 sqrt(x) 之后再用 (int) 截断，并检查 (r+1)^2 是否还 <= x。' },
+  { re: /sort\s*\([^)]*\)\s*;/, lv: 'info', t: '用了 sort', d: '自定义比较函数必须满足严格弱序：相等时返回 false，别写 >=。' },
+  { re: /for\s*\([^)]*\)\s*\{?[\s\S]{0,200}for\s*\([^)]*\)/, lv: 'info', t: '双重循环', d: '算一下 n^2：n = 1e5 时 1e10 次，必超时。' },
+  { re: /int\s+\w+\s*=\s*1\s*;[\s\S]{0,120}\bwhile\s*\(\s*n\s*\)/, lv: 'warn', t: '疑似累乘没开 long long', d: '阶乘 13! 就超 int 了。累乘变量一律 long long。' },
+  { re: /char\s+\w+\s*\[\s*\d+\s*\]/, lv: 'info', t: '用了 char 数组存字符串', d: '长度按题目上限 +5 开，读入用 scanf("%s") 或 cin >> 都行，别用 gets。' },
+  { re: /getline\s*\(\s*cin\s*,\s*\w+\s*\)/, lv: 'info', t: '用了 getline', d: '如果前面用 cin >> 读过数字，缓冲区里还留着换行，要先 getchar() 或 cin.ignore()。' },
+  { re: /\bqueue\s*</, lv: 'info', t: '用了 queue', d: 'BFS 记得判重入队前就标记 vis，别等出队才标，否则会重复入队导致 TLE/MLE。' },
+  { re: /\bdp\s*\[/, lv: 'info', t: '用了一维 dp', d: '0/1 背包的容量要倒序枚举；完全背包才正序。搞反了就是"物品无限拿"。' },
+  { re: /\bvector\s*</, lv: 'info', t: '用了 vector', d: '多组数据记得 clear()，否则数据会累加。' },
+  { re: /ios::sync_with_stdio\s*\(\s*false\s*\)[\s\S]{0,200}printf\s*\(/, lv: 'warn', t: '关了同步却还在用 printf', d: '输出顺序会乱：cin/cout 和 printf 的缓冲互不相干。统一用一种。' },
+  { re: /return\s+0\s*;\s*\}\s*\S/, lv: 'warn', t: 'main 结束后还有代码', d: 'return 0 之后写的东西不会执行，检查是不是括号位置错了。' },
+];
+function runLint(code) {
+  if (!code.trim()) return [{ lv: 'err', t: '编辑器是空的', d: '先把代码写进去再体检。' }];
+  const hits = [];
+  RULES.forEach((r) => { if (r.re.test(code)) hits.push({ lv: r.lv, t: r.t, d: r.d }); });
+  const hasMain = /\bint\s+main\s*\(/.test(code) || /\bvoid\s+main\s*\(/.test(code);
+  if (!hasMain) hits.unshift({ lv: 'err', t: '没找到 main 函数', d: 'C++ 程序必须有 int main()。' });
+  const brace = (code.match(/\{/g) || []).length - (code.match(/\}/g) || []).length;
+  if (brace !== 0) hits.unshift({ lv: 'err', t: `花括号不配对（差 ${brace} 个）`, d: '少了或多了 }，编译会直接报错。' });
+  const paren = (code.match(/\(/g) || []).length - (code.match(/\)/g) || []).length;
+  if (paren !== 0) hits.unshift({ lv: 'err', t: `圆括号不配对（差 ${paren} 个）`, d: '检查这一行的括号。' });
+  if (!/#include/.test(code)) hits.unshift({ lv: 'err', t: '一个头文件都没有', d: '至少要有 #include <iostream> 或 <bits/stdc++.h>。' });
+  const bad = hits.filter((h) => h.lv === 'err').length, warn = hits.filter((h) => h.lv === 'warn').length;
+  return [{ lv: bad ? 'err' : warn ? 'warn' : 'ok', t: bad ? `体检结果：${bad} 个必须改、${warn} 个建议改` : warn ? `体检结果：${warn} 个建议改` : '体检结果：没发现明显问题', d: '这是按常见错误写的规则，不是编译器。真正的编译还是要在本机跑一遍。' }].concat(hits);
+}
+function renderLint() {
+  const res = runLint($('code').value);
+  const icon = { err: '✕', warn: '!', info: 'i', ok: '✓' };
+  $('tabBody').innerHTML = `<div style="display:flex;gap:8px;margin-bottom:10px"><button class="primary" id="btnRunLint">重新体检</button><span style="font-size:12px;color:var(--fg3);align-self:center">28 条规则，查括号、返回类型、越界、浮点、背包方向等常见坑</span></div>
+    <div class="lint">${res.map((r) => `<div class="li ${r.lv}"><span class="ic">${icon[r.lv] || 'i'}</span><div class="tx"><b>${esc(r.t)}</b><span>${esc(r.d)}</span></div></div>`).join('')}</div>`;
+  $('btnRunLint').addEventListener('click', () => { persistCode(); renderLint(); });
+}
+
+/* ---------------- 赛后讲评 ---------------- */
+function renderSolution(q) {
+  const st = pstate(paper.id);
+  if (!st.submitted) {
+    $('tabBody').innerHTML = `<div class="locked">讲评在交卷后解锁。<br>现在看等于提前看答案，考完再看才有意义。</div>`;
+    return;
+  }
+  $('tabBody').innerHTML = `<div class="sol"><h5>官方思路</h5><div class="prose">${prose(q.solution)}</div><h5>参考程序</h5><pre>${esc(q.code)}</pre>
+    <div class="tip">这段是标程。如果你的做法和它不一样但能过，那更好——一题多解本来就是练出来的。</div></div>`;
+}
+
+/* ---------------- 交卷与成绩单 ---------------- */
+function scoreOf(id) {
+  const st = DB[id] || {}, p = DATA.papers.find((x) => x.id === id);
+  if (!p) return 0;
+  let s = 0;
+  p.problems.forEach((q) => {
+    const r = st.res && st.res[q.id] ? st.res[q.id] : {};
+    Object.values(r).forEach((v) => { if (v === 'AC') s += q.cases[0].points; });
+  });
+  return s;
+}
+function gradeOf(s) {
+  if (s >= 300) return '一等水平';
+  if (s >= 240) return '二等水平';
+  if (s >= 180) return '三等水平';
+  if (s >= 100) return '刚过入门';
+  return '需要系统补基础';
+}
+function submit(auto) {
+  if (!paper) { alert('先选一卷开始。'); return; }
+  const st = pstate(paper.id);
+  if (st.submitted) return showReport();
+  const left = Math.max(0, Math.floor((st.endsAt - Date.now()) / 1000));
+  const unanswered = paper.problems.reduce((a, q) => a + (4 - Object.values(st.res[q.id] || {}).filter((x) => x === 'AC').length), 0);
+  if (!auto && !confirm(`还有 ${unanswered} 个测试点没通过，确定交卷？交卷后不能再改分。`)) return;
+  persistCode();
+  st.submitted = true;
+  st.submitAt = Date.now();
+  st.usedAt = Math.min(DURATION, Math.round((DURATION * 1000 - (st.endsAt - Date.now())) / 1000));
+  st.leftAtSubmit = left;
+  st.lastScore = scoreOf(paper.id);
+  store.save(DB);
+  clearInterval(timer);
+  $('clock').textContent = '已交卷'; $('clock').className = 'clock done';
+  renderPnav();
+  showReport();
+  if (auto) alert('时间到，已自动交卷。');
+}
+function fmtDur(sec) { return Math.floor(sec / 60) + ' 分 ' + (sec % 60) + ' 秒'; }
+function showReport() {
+  if (!paper) return;
+  const st = pstate(paper.id);
+  const total = scoreOf(paper.id);
+  const used = st.submitted ? st.usedAt : DURATION - Math.max(0, Math.floor((st.endsAt - Date.now()) / 1000));
+  const rows = paper.problems.map((q, i) => {
+    const r = st.res[q.id] || {}, v = st.viewed[q.id] || {};
+    const pass = Object.values(r).filter((x) => x === 'AC').length;
+    const peek = Object.keys(v).length;
+    return `<tr><td>${i + 1}</td><td>${esc(q.title)}</td><td>${pass} / 4</td><td><b style="color:${pass === 4 ? 'var(--ok)' : pass ? 'var(--warn)' : 'var(--bad)'}">${pass * 25}</b></td><td>${pass === 4 ? 'AC' : pass ? '部分分' : '未通过'}${peek ? ` · 看过 ${peek} 组答案` : ''}</td></tr>`;
+  }).join('');
+  const weak = paper.problems.filter((q) => Object.values(st.res[q.id] || {}).filter((x) => x === 'AC').length < 4);
+  $('mTitle').textContent = st.submitted ? '成绩单 · ' + paper.name : '当前进度 · ' + paper.name;
+  $('mBody').innerHTML = `
+    <div class="big"><span class="score">${total}</span><span class="of">/ 400 分</span><span class="grade">${gradeOf(total)}</span></div>
+    <div style="font-size:12.5px;color:var(--fg2)">用时 ${fmtDur(used)}${st.submitted ? '' : '（还在考试中）'}${st.submitted && st.leftAtSubmit > 0 ? ' · 提前 ' + fmtDur(st.leftAtSubmit) + ' 交卷' : ''}</div>
+    <table class="rep"><thead><tr><th>#</th><th>题目</th><th>通过点</th><th>得分</th><th>状态</th></tr></thead><tbody>${rows}</tbody></table>
+    <div class="tip">${weak.length === 0 ? '全部通过。这一卷的题可以拿去给别人讲了——能讲清楚比做出来更难。' : '没吃满的题：' + weak.map((q) => esc(q.title)).join('、') + '。建议回题库把对应题解读一遍，再自己重写一次，而不是对着标程抄。'}</div>
+    <div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap">
+      <button class="primary" id="mPrint">打印 / 存 PDF</button>
+      <button id="mAgain">重做这一卷</button>
+      <button id="mBank">去题库找这些题</button>
+    </div>`;
+  $('mask').classList.add('on');
+  $('mPrint').onclick = () => window.print();
+  $('mAgain').onclick = () => { $('mask').classList.remove('on'); if (confirm('清空本卷记录并重新计时？')) startPaper(paper.id); };
+  $('mBank').onclick = () => window.open('../bank/', '_blank');
+}
+function showSheet(title, html) { $('mTitle').textContent = title; $('mBody').innerHTML = html; $('mask').classList.add('on'); }
+$('mClose').onclick = () => $('mask').classList.remove('on');
+$('mask').addEventListener('click', (e) => { if (e.target === $('mask')) $('mask').classList.remove('on'); });
+
+/* ---------------- 顶栏按钮 ---------------- */
+$('btnSubmit').onclick = () => submit(false);
+$('btnBack').onclick = () => { persistCode(); renderHome(); clearInterval(timer); };
+$('btnTheme').onclick = () => {
+  const cur2 = document.documentElement.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+  document.documentElement.setAttribute('data-theme', cur2);
+  try { localStorage.setItem(KEY + '_theme', cur2); } catch (e) {}
+};
+try { const th = localStorage.getItem(KEY + '_theme'); if (th) document.documentElement.setAttribute('data-theme', th); } catch (e) {}
+window.addEventListener('beforeunload', () => { if (paper) persistCode(); });
+
+/* ---------------- 启动 ---------------- */
+renderHome();
+(function restore() {
+  const running = DATA.papers.find((p) => DB[p.id] && DB[p.id].startedAt && !DB[p.id].submitted);
+  if (running) { const left = Math.floor((DB[running.id].endsAt - Date.now()) / 1000); if (left > 0) enterPaper(running.id); }
+})();
+</script>
+</body>
+</html>

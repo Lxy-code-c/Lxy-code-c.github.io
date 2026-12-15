@@ -1,0 +1,660 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>CSP-J 模拟考场 · 在线仿考试界面</title>
+<style>
+  :root{
+    --bg:#0e1116; --bg2:#151a22; --card:#1a212b; --line:#26303d; --line2:#33404f;
+    --fg:#e6edf6; --fg2:#9aa9bd; --fg3:#6b7a8d;
+    --acc:#4f8cff; --acc2:#7aa7ff; --ok:#38d39f; --warn:#f5b74a; --bad:#ff6b6b;
+    --mono:ui-monospace,SFMono-Regular,"JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;
+    --sans:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    --r:12px; --shadow:0 10px 34px rgba(0,0,0,.34);
+  }
+  html[data-theme="light"]{
+    --bg:#f5f7fa; --bg2:#ffffff; --card:#ffffff; --line:#e2e8f0; --line2:#cbd5e1;
+    --fg:#111827; --fg2:#4b5563; --fg3:#8894a3;
+    --acc:#2563eb; --acc2:#3b82f6; --ok:#0e9f6e; --warn:#b45309; --bad:#dc2626;
+    --shadow:0 8px 26px rgba(15,23,42,.10);
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:14px;line-height:1.7;-webkit-font-smoothing:antialiased}
+  a{color:var(--acc);text-decoration:none}
+  button{font-family:inherit;font-size:13px;cursor:pointer;border-radius:8px;border:1px solid var(--line2);background:var(--card);color:var(--fg);padding:7px 12px;transition:.15s}
+  button:hover{border-color:var(--acc);color:var(--acc2)}
+  button.primary{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
+  button.primary:hover{background:var(--acc2);border-color:var(--acc2);color:#fff}
+  button.ghost{background:transparent}
+  button:disabled{opacity:.45;cursor:not-allowed}
+  .topbar{display:flex;align-items:center;gap:14px;padding:10px 16px;background:var(--bg2);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:30}
+  .brand{font-weight:700;letter-spacing:.2px;display:flex;align-items:center;gap:8px;white-space:nowrap}
+  .brand .dot{width:9px;height:9px;border-radius:50%;background:var(--ok)}
+  .tag{font-size:11px;font-weight:500;color:var(--fg2);border:1px solid var(--line2);border-radius:999px;padding:2px 8px;white-space:nowrap}
+  .topbar .sp{flex:1}
+  .papers{display:flex;gap:6px}
+  .papers button{padding:5px 11px;font-size:12px}
+  .papers button.on{background:var(--acc);border-color:var(--acc);color:#fff}
+  .clock{font-family:var(--mono);font-size:17px;font-weight:700;letter-spacing:1px;padding:4px 12px;border-radius:8px;border:1px solid var(--line2);background:var(--card);min-width:96px;text-align:center}
+  .clock.low{color:var(--bad);border-color:var(--bad)}
+  .clock.done{color:var(--fg3)}
+  body:not(.on-exam) #clock,body:not(.on-exam) #btnSubmit{display:none}
+  /* 首页 */
+  .home{max-width:1120px;margin:0 auto;padding:38px 18px 60px}
+  .hero h1{font-size:30px;line-height:1.3;margin:0 0 10px}
+  .hero p{color:var(--fg2);margin:0 0 6px;max-width:820px}
+  .facts{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 26px}
+  .fact{font-size:12px;color:var(--fg2);border:1px solid var(--line);background:var(--card);border-radius:999px;padding:5px 11px}
+  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
+  .pcard{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:10px}
+  .pcard h3{margin:0;font-size:17px}
+  .pcard .lvl{font-size:11px;color:var(--acc2);border:1px solid var(--line2);border-radius:999px;padding:2px 8px;align-self:flex-start}
+  .pcard p{margin:0;color:var(--fg2);font-size:13px}
+  .pcard ol{margin:2px 0 0;padding-left:18px;color:var(--fg2);font-size:13px}
+  .pcard ol b{color:var(--fg)}
+  .pcard .row{display:flex;gap:8px;align-items:center;margin-top:auto;padding-top:8px}
+  .best{font-size:12px;color:var(--fg3)}
+  .how{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin-top:26px}
+  .how div{border:1px solid var(--line);background:var(--card);border-radius:12px;padding:14px 16px;font-size:13px;color:var(--fg2)}
+  .how b{display:block;color:var(--fg);margin-bottom:4px;font-size:13px}
+  /* 考试区 */
+  .exam{display:grid;grid-template-columns:88px minmax(340px,1fr) minmax(400px,1.02fr);gap:14px;padding:14px;align-items:start}
+  .pnav{position:sticky;top:70px;display:flex;flex-direction:column;gap:10px}
+  .pnav .cell{border:1px solid var(--line);background:var(--card);border-radius:12px;padding:8px 6px;text-align:center;cursor:pointer;transition:.15s}
+  .pnav .cell b{display:block;font-size:15px}
+  .pnav .cell span{font-size:10px;color:var(--fg3)}
+  .pnav .cell .led{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--line2);margin-top:5px}
+  .pnav .cell .led.ac{background:var(--ok)}
+  .pnav .cell .led.wa{background:var(--bad)}
+  .pnav .cell .led.part{background:var(--warn)}
+  .pnav .cell.on{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc) inset}
+  .stmt{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px 22px;max-height:calc(100vh - 96px);overflow:auto}
+  .stmt h2{font-size:20px;margin:0 0 4px}
+  .stmt .meta{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+  .chip{font-size:11px;color:var(--fg2);border:1px solid var(--line2);border-radius:999px;padding:2px 8px}
+  .chip.d1{color:var(--ok);border-color:var(--ok)} .chip.d2{color:var(--acc2);border-color:var(--acc2)} .chip.d3{color:var(--warn);border-color:var(--warn)}
+  .stmt h4{margin:18px 0 6px;font-size:13px;letter-spacing:.6px;color:var(--fg2);text-transform:uppercase}
+  .prose p{margin:0 0 8px}
+  .prose ul{margin:0 0 8px;padding-left:20px}
+  .prose li{margin:2px 0}
+  .prose code,.io code{font-family:var(--mono);font-size:12.5px;background:rgba(127,127,127,.16);border-radius:5px;padding:1px 5px}
+  .prose pre{background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:12px;overflow:auto;font-family:var(--mono);font-size:12.5px;line-height:1.6}
+  .m{font-family:var(--mono);font-size:13px;color:var(--acc2);font-style:normal;background:rgba(79,140,255,.1);border-radius:4px;padding:0 4px}
+  .io{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .io .box{border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--bg2);font-family:var(--mono);font-size:12px;white-space:pre-wrap;max-height:190px;overflow:auto}
+  .io .box .cap{font-family:var(--sans);color:var(--fg3);font-size:11px;margin-bottom:6px}
+  .work{display:flex;flex-direction:column;gap:14px;position:sticky;top:70px}
+  .editor,.judge{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+  .ed-head,.tabs{display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid var(--line);background:var(--bg2)}
+  .ed-head .name{font-family:var(--mono);font-size:12.5px;color:var(--fg2)}
+  .ed-head .sp{flex:1}
+  .ed-body{display:flex;height:min(46vh,430px);overflow:hidden}
+  #ln{margin:0;padding:10px 8px 10px 12px;text-align:right;color:var(--fg3);font-family:var(--mono);font-size:12.5px;line-height:1.6;background:transparent;user-select:none;overflow:hidden;white-space:pre;min-width:44px}
+  #code{flex:1;resize:none;border:0;outline:0;background:transparent;color:var(--fg);font-family:var(--mono);font-size:12.5px;line-height:1.6;padding:10px 12px 10px 4px;tab-size:4;white-space:pre;overflow:auto}
+  .tabs button{border:0;background:transparent;color:var(--fg2);padding:4px 8px;font-size:12.5px;border-radius:6px}
+  .tabs button.on{background:var(--card);color:var(--fg);box-shadow:0 0 0 1px var(--line2) inset}
+  .tab-body{padding:14px;max-height:min(40vh,380px);overflow:auto}
+  .case{border:1px solid var(--line);border-radius:10px;padding:10px;margin-bottom:10px;background:var(--bg2)}
+  .case .ch{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+  .case .ch b{font-size:12.5px}
+  .case .ch .pts{font-size:11px;color:var(--fg3)}
+  .case .ch .sp{flex:1}
+  .verdict{font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;border:1px solid var(--line2);color:var(--fg3)}
+  .verdict.ac{color:var(--ok);border-color:var(--ok)}
+  .verdict.wa{color:var(--bad);border-color:var(--bad)}
+  .case .tin{display:none;margin:6px 0;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px;font-family:var(--mono);font-size:11.5px;white-space:pre-wrap;max-height:150px;overflow:auto}
+  .case textarea{width:100%;height:64px;background:var(--bg);border:1px solid var(--line);border-radius:8px;color:var(--fg);font-family:var(--mono);font-size:11.5px;padding:8px;resize:vertical}
+  .case .row{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}
+  .case .row button{padding:4px 9px;font-size:11.5px}
+  .hintline{font-size:12px;color:var(--warn);margin-top:6px;font-family:var(--mono)}
+  .lint{display:flex;flex-direction:column;gap:8px}
+  .li{display:flex;gap:9px;border:1px solid var(--line);border-radius:10px;padding:9px 11px;background:var(--bg2)}
+  .li .ic{font-size:13px;line-height:1.5}
+  .li .tx{font-size:12.5px}
+  .li .tx b{display:block;font-size:12.5px}
+  .li .tx span{color:var(--fg2)}
+  .li.err .ic{color:var(--bad)} .li.warn .ic{color:var(--warn)} .li.info .ic{color:var(--acc2)} .li.ok .ic{color:var(--ok)}
+  .sol h5{margin:14px 0 6px;font-size:13px;color:var(--fg2)}
+  .sol pre{background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:12px;font-family:var(--mono);font-size:12px;line-height:1.55;overflow:auto;max-height:320px}
+  .locked{text-align:center;color:var(--fg3);padding:26px 10px;font-size:13px}
+  /* 弹层 */
+  .mask{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;z-index:60;padding:16px}
+  .mask.on{display:flex}
+  .sheet{background:var(--card);border:1px solid var(--line);border-radius:16px;max-width:760px;width:100%;max-height:88vh;overflow:auto;box-shadow:var(--shadow)}
+  .sheet .sh{display:flex;align-items:center;padding:14px 18px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--card)}
+  .sheet .sh b{font-size:16px}
+  .sheet .sh .sp{flex:1}
+  .sheet .sb{padding:16px 18px}
+  .big{display:flex;align-items:flex-end;gap:10px;margin-bottom:4px}
+  .big .score{font-size:42px;font-weight:800;line-height:1;font-family:var(--mono)}
+  .big .of{color:var(--fg3);font-size:13px;padding-bottom:6px}
+  .grade{font-size:12px;padding:3px 10px;border-radius:999px;border:1px solid var(--acc);color:var(--acc2);align-self:center}
+  table.rep{width:100%;border-collapse:collapse;margin-top:12px;font-size:13px}
+  table.rep th,table.rep td{border-bottom:1px solid var(--line);padding:8px 6px;text-align:left}
+  table.rep th{color:var(--fg3);font-weight:500;font-size:12px}
+  .tip{font-size:12.5px;color:var(--fg2);background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-top:14px}
+  @media (max-width:1180px){
+    .exam{grid-template-columns:64px 1fr}
+    .work{grid-column:1 / -1;position:static}
+    .stmt{max-height:none}
+  }
+  @media (max-width:760px){
+    .topbar{flex-wrap:wrap;gap:8px;padding:8px 10px}
+    .brand{font-size:13px} .brand .tag{display:none}
+    .exam{grid-template-columns:1fr;padding:10px}
+    .pnav{position:static;flex-direction:row;overflow:auto}
+    .pnav .cell{flex:1;min-width:64px}
+    .io{grid-template-columns:1fr}
+    .ed-body{height:44vh}
+    .hero h1{font-size:23px}
+  }
+  @media print{
+    .topbar,.pnav,.judge,.editor,.mask{display:none!important}
+    body{background:#fff;color:#000}
+  }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><span class="dot"></span>CSP-J 模拟考场<span class="tag">3 卷 · 12 题 · 48 个测试点</span></div>
+  <div class="papers" id="papers"></div>
+  <div class="sp"></div>
+  <a class="tag" href="../bank/" title="原创题库">题库 ↗</a>
+  <a class="tag" href="../csp-j/" title="学习站">学习站 ↗</a>
+  <div class="clock" id="clock">不计时</div>
+  <button id="btnBack" class="ghost">选卷</button>
+  <button id="btnSubmit" class="primary">交卷</button>
+  <button id="btnTheme" class="ghost" title="切换主题">◐</button>
+</header>
+
+<main>
+  <section class="home" id="home">
+    <div class="hero">
+      <h1>像真赛一样考一次</h1>
+      <p>3.5 小时、4 道题、400 分。题面、样例、数据点、时限都按 CSP-J 第二轮的节奏排，交卷后出成绩单和讲评。</p>
+      <p style="color:var(--fg3);font-size:13px">和洛谷的区别：这里不接在线评测机，判分靠「输出比对」——你把程序在本机跑出来的结果粘进来，系统逐字符比对每个测试点。好处是不用等队列、不怕评测机排队，坏处是你得自己会跑。</p>
+      <div class="facts">
+        <span class="fact">210 分钟倒计时，到点自动交卷</span>
+        <span class="fact">12 道原创题，48 个测试点</span>
+        <span class="fact">每题 4 点 × 25 分</span>
+        <span class="fact">代码自动存本地，关掉再开还在</span>
+        <span class="fact">28 条代码体检规则</span>
+      </div>
+    </div>
+    <div class="cards" id="cards"></div>
+    <div class="how">
+      <div><b>1 · 开卷</b>点「开始」进入考场，计时从这一刻起。中途刷新页面不会重置，时间继续走。</div>
+      <div><b>2 · 写码自测</b>右侧写代码，Ctrl+S 存档。写完在本机 <code style="font-family:var(--mono)">g++ -O2 -std=c++17</code> 编译运行，把输出粘到测试点里比对。</div>
+      <div><b>3 · 交卷看讲评</b>交卷后出成绩单：每题通过几个点、总分、评级、超时提醒；同时解锁标程与思路。</div>
+    </div>
+  </section>
+
+  <section class="exam" id="exam" hidden>
+    <aside class="pnav" id="pnav"></aside>
+    <article class="stmt" id="stmt"></article>
+    <section class="work">
+      <div class="editor">
+        <div class="ed-head"><span class="name" id="edName">sol.cpp</span><span class="sp"></span><span class="tag" id="saveState">已保存</span></div>
+        <div class="ed-body"><pre id="ln">1</pre><textarea id="code" spellcheck="false" autocomplete="off" autocapitalize="off"></textarea></div>
+      </div>
+      <div class="judge">
+        <div class="tabs">
+          <button data-tab="test" class="on">自测评测</button>
+          <button data-tab="lint">代码体检</button>
+          <button data-tab="sol">赛后讲评</button>
+        </div>
+        <div class="tab-body" id="tabBody"></div>
+      </div>
+    </section>
+  </section>
+</main>
+
+<div class="mask" id="mask"><div class="sheet"><div class="sh"><b id="mTitle">成绩单</b><span class="sp"></span><button id="mClose" class="ghost">关闭</button></div><div class="sb" id="mBody"></div></div></div>
+
+<script>
+const DATA = {"papers":[{"id":"A","name":"模拟卷 A · 入门热身","level":"S1–S3","note":"顺序结构、循环与数学、字符串、排序。目标是稳：4 题全绿比抢一道难题划算。","problems":[{"id":"ORI-01","title":"温度换算","stage":"S1","difficulty":1,"tags":["顺序结构","格式化输出"],"summary":"摄氏转华氏，重点不是公式，是整数除法的坑。","statement":"输入一个整数表示摄氏温度 $c$，按公式 $F = c \\times \\frac{9}{5} + 32$ 换算成华氏温度输出。\n\n看起来是一行代码的题，但每年都有很多人在这里 WA：如果写成 `c * 9 / 5`，C++ 会先做整数除法，小数部分直接被丢掉。","input":"一行一个整数 $c$，表示摄氏温度。","output":"一行，华氏温度，保留 1 位小数。","samples":[{"in":"0","out":"32.0","note":"冰点"},{"in":"-40","out":"-40.0","note":"两个刻度在这里相等"}],"limits":"$-100 \\le c \\le 100$","hint":"让除法先变成浮点运算：写成 `c * 9.0 / 5`，或者先把 $c$ 存进 `double`。","solution":"把 $c$ 当成整数读进来没问题，问题出在乘法之后的那次除法。\n\n- `c * 9 / 5`：先算 `c * 9`（整数），再除以 5（整数除法），小数被截断。\n- `c * 9.0 / 5`：9.0 是 double，整个表达式提升为浮点，结果保留小数。\n\n负数的截断方向和四舍五入容易混淆，所以干脆不要用整数除法。输出用 `printf(\"%.1f\")`，它自带四舍五入到 1 位小数。","code":"#include <cstdio>\n\nint main() {\n    int c;\n    scanf(\"%d\", &c);\n    printf(\"%.1f\\n\", c * 9.0 / 5 + 32);\n    return 0;\n}","cases":[{"name":"样例 1 · 冰点","in":"0","out":"32.0","points":25},{"name":"样例 2 · 负温度","in":"-40","out":"-40.0","points":25},{"name":"人体温度","in":"37","out":"98.6","points":25},{"name":"沸点","in":"100","out":"212.0","points":25}]},{"id":"ORI-06","title":"阶乘末尾有多少个零","stage":"S2","difficulty":1,"tags":["数学","循环"],"summary":"不用算阶乘，数一数因子 5 的个数。","statement":"给定 $n$，求 $n!$ 的十进制表示末尾有多少个连续的 0。\n\n$n$ 可以很大，所以不能真的把阶乘算出来。","input":"一行一个整数 $n$。","output":"一行一个整数，表示末尾 0 的个数。","samples":[{"in":"10","out":"2","note":"10! = 3628800"},{"in":"25","out":"6","note":"5,10,15,20 各贡献 1 个，25 贡献 2 个"}],"limits":"$1 \\le n \\le 10^9$","hint":"末尾的 0 来自因子 10 = 2 × 5，因子 2 永远比 5 多，所以只需数 5。","solution":"一个末尾的 0 需要一对 $(2, 5)$。在 $1 \\sim n$ 里，2 的倍数远多于 5 的倍数，所以瓶颈是 5 的个数。\n\n数 5 的个数不是 $\\lfloor n/5 \\rfloor$ 就完事，因为 25、125 这类数含多个 5：\n\n$\\text{ans} = \\left\\lfloor \\frac{n}{5} \\right\\rfloor + \\left\\lfloor \\frac{n}{25} \\right\\rfloor + \\left\\lfloor \\frac{n}{125} \\right\\rfloor + \\cdots$\n\n代码就是一个循环：`while (n) { n /= 5; ans += n; }`。\n\n$10^9$ 除以 5 大约 13 次就归零，复杂度 $O(\\log_5 n)$。","code":"#include <cstdio>\n\nint main() {\n    long long n, ans = 0;\n    scanf(\"%lld\", &n);\n    while (n > 0) {\n        n /= 5;\n        ans += n;\n    }\n    printf(\"%lld\\n\", ans);\n    return 0;\n}","cases":[{"name":"n = 10","in":"10","out":"2","points":25},{"name":"n = 25（5 的平方）","in":"25","out":"6","points":25},{"name":"n = 1000","in":"1000","out":"249","points":25},{"name":"n = 10^9","in":"1000000000","out":"249999998","points":25}]},{"id":"ORI-09","title":"数一数有几个单词","stage":"S3","difficulty":1,"tags":["string","getline"],"summary":"cin >> 遇空格就停，整行要用 getline。","statement":"输入一行英文，只包含小写字母和单个空格，单词之间恰好一个空格，行首行尾没有空格。输出单词个数。","input":"一行字符串，长度不超过 1000。","output":"一行一个整数。","samples":[{"in":"hello world","out":"2"},{"in":"i love csp j","out":"4"}],"limits":"字符串长度 $\\le 1000$","hint":"用 `getline(cin, s)` 读整行，再遍历统计“当前位置不是空格，且前一位是空格或开头”。","solution":"用 `cin >> s` 只能读到第一个空格，一行有多个单词就会漏。整行读取要用 `getline(cin, s)`。\n\n判断单词开头有两种常见的等价写法：\n\n1. 遍历每个字符，如果 `s[i] != ' '` 并且（`i == 0` 或 `s[i-1] == ' '`），计数加一。\n2. 直接在字符串末尾补一个空格，数“空格前面不是空格”的位置。\n\n第二种写法更短，但需要改字符串。本题用第一种，逻辑直白，也不依赖题目“恰好一个空格”的强条件。\n\n字符串长度 1000 时两种都是 $O(n)$，没有性能问题。","code":"#include <iostream>\n#include <string>\nusing namespace std;\n\nint main() {\n    string s;\n    getline(cin, s);\n    int cnt = 0;\n    for (int i = 0; i < (int)s.size(); i++) {\n        if (s[i] != ' ' && (i == 0 || s[i - 1] == ' ')) cnt++;\n    }\n    cout << cnt << endl;\n    return 0;\n}","cases":[{"name":"两个单词","in":"hello world","out":"2","points":25},{"name":"一个单词","in":"a","out":"1","points":25},{"name":"四个单词","in":"i love csp j","out":"4","points":25},{"name":"150 个单词（长度约 750）","in":"kate frank peter rose henry kate david mia david david bob henry ivy peter mia rose frank amy quinn olivia david ivy jack sam nick jack leo david tina leo henry quinn frank ivy amy frank sam mia jack ella rose olivia cindy kate rose david tina ivy frank leo bob frank cindy mia quinn quinn jack ella cindy kate sam henry bob frank ivy ivy quinn ella peter jack ella rose tina jack olivia rose leo mia tina frank david olivia kate bob jack leo jack ivy rose kate quinn ivy tina peter jack frank peter david cindy rose sam tina david leo henry quinn kate rose kate frank henry leo olivia kate rose tina bob henry leo frank ella henry ella amy david ella quinn olivia quinn kate tina sam kate david henry quinn henry mia ivy peter kate leo kate olivia nick sam olivia sam peter ivy","out":"150","points":25}]},{"id":"ORI-11","title":"成绩单排序","stage":"S3","difficulty":2,"tags":["结构体","sort","多关键字"],"summary":"分数降序、同分姓名升序，比较函数要写全两层。","statement":"有 $n$ 个学生，每人有姓名（不含空格）和分数。按分数从高到低排序，分数相同的按姓名字典序从小到大。输出排序后的姓名和分数。","input":"第一行一个整数 $n$。\n接下来 $n$ 行，每行一个字符串和一个整数，表示姓名和分数。","output":"$n$ 行，每行一个姓名和一个分数。","samples":[{"in":"3\namy 90\nbob 95\ncindy 90","out":"bob 95\namy 90\ncindy 90"},{"in":"2\ntom 80\ntom 80","out":"tom 80\ntom 80","note":"完全相同的两人顺序任意"}],"limits":"$1 \\le n \\le 1000$，$0 \\le$ 分数 $\\le 100$，姓名长度 $\\le 20$","hint":"比较函数里先比分数（降序），分数相等时比姓名（升序）。","solution":"多关键字排序的关键是：**第一关键字相等时才比较第二关键字**。\n\n```cpp\nbool cmp(const Student &a, const Student &b) {\n    if (a.score != b.score) return a.score > b.score;  // 分数高的在前\n    return a.name < b.name;                            // 同分按姓名升序\n}\n```\n\n两个容易翻车的点：\n\n1. 比较函数必须满足“严格弱序”，写成 `>=` 会导致 `sort` 行为未定义，可能直接 RE。所以分数相等时不能再返回 `a.score >= b.score`。\n2. `sort` 不稳定，同分同名的人顺序会变。如果题目要求“同分保持输入顺序”，应该用 `stable_sort`。\n\n复杂度 $O(n \\log n)$，$n = 1000$ 毫无压力。","code":"#include <iostream>\n#include <string>\n#include <algorithm>\nusing namespace std;\n\nstruct Student {\n    string name;\n    int score;\n};\n\nbool cmp(const Student &a, const Student &b) {\n    if (a.score != b.score) return a.score > b.score;\n    return a.name < b.name;\n}\n\nint main() {\n    int n;\n    cin >> n;\n    Student a[1005];\n    for (int i = 0; i < n; i++) cin >> a[i].name >> a[i].score;\n    sort(a, a + n, cmp);\n    for (int i = 0; i < n; i++) cout << a[i].name << ' ' << a[i].score << '\\n';\n    return 0;\n}","cases":[{"name":"样例 1","in":"3\namy 90\nbob 95\ncindy 90","out":"bob 95\namy 90\ncindy 90","points":25},{"name":"n = 1","in":"1\nsolo 0","out":"solo 0","points":25},{"name":"大量同分（n = 40）","in":"40\ncindy 68\ndavid 62\nsam 97\njack 81\namy 99\nleo 89\nnick 70\ngrace 77\npeter 64\nsam 75\nsam 84\nbob 90\nmia 78\njack 71\nfrank 85\nleo 69\nnick 98\nleo 70\nella 67\nsam 88\nella 76\nnick 69\nsam 63\nsam 95\ncindy 80\nkate 66\nfrank 80\namy 97\ntina 83\nsam 76\nrose 96\nkate 79\nella 83\nella 95\ndavid 79\ncindy 63\nolivia 68\nrose 85\ntina 75\nnick 82","out":"amy 99\nnick 98\namy 97\nsam 97\nrose 96\nella 95\nsam 95\nbob 90\nleo 89\nsam 88\nfrank 85\nrose 85\nsam 84\nella 83\ntina 83\nnick 82\njack 81\ncindy 80\nfrank 80\ndavid 79\nkate 79\nmia 78\ngrace 77\nella 76\nsam 76\nsam 75\ntina 75\njack 71\nleo 70\nnick 70\nleo 69\nnick 69\ncindy 68\nolivia 68\nella 67\nkate 66\npeter 64\ncindy 63\nsam 63\ndavid 62","points":25},{"name":"n = 200 随机","in":"200\namy 49\nbob 94\ncindy 68\ndavid 96\nella 1\nfrank 16\ngrace 47\nhenry 39\nivy 7\njack 15\nkate 76\nleo 28\nmia 32\nnick 13\nolivia 61\npeter 36\nquinn 89\nrose 44\nsam 50\ntina 32\namy20 20\nbob21 90\ncindy22 75\ndavid23 12\nella24 1\nfrank25 81\ngrace26 21\nhenry27 99\nivy28 43\njack29 94\nkate30 31\nleo31 69\nmia32 36\nnick33 9\nolivia34 62\npeter35 83\nquinn36 71\nrose37 23\nsam38 73\ntina39 33\namy40 2\nbob41 29\ncindy42 15\ndavid43 0\nella44 56\nfrank45 93\ngrace46 34\nhenry47 20\nivy48 4\njack49 9\nkate50 12\nleo51 84\nmia52 42\nnick53 10\nolivia54 21\npeter55 29\nquinn56 45\nrose57 41\nsam58 57\ntina59 91\namy60 6\nbob61 59\ncindy62 68\ndavid63 15\nella64 60\nfrank65 94\ngrace66 7\nhenry67 75\nivy68 44\njack69 84\nkate70 78\nleo71 9\nmia72 84\nnick73 82\nolivia74 29\npeter75 7\nquinn76 66\nrose77 86\nsam78 46\ntina79 91\namy80 49\nbob81 40\ncindy82 31\ndavid83 58\nella84 42\nfrank85 23\ngrace86 61\nhenry87 23\nivy88 18\njack89 100\nkate90 85\nleo91 30\nmia92 74\nnick93 16\nolivia94 87\npeter95 45\nquinn96 37\nrose97 70\nsam98 25\ntina99 54\namy100 87\nbob101 62\ncindy102 31\ndavid103 13\nella104 33\nfrank105 36\ngrace106 27\nhenry107 35\nivy108 72\njack109 51\nkate110 89\nleo111 4\nmia112 32\nnick113 48\nolivia114 73\npeter115 59\nquinn116 43\nrose117 94\nsam118 72\ntina119 75\namy120 19\nbob121 30\ncindy122 89\ndavid123 50\nella124 35\nfrank125 52\ngrace126 16\nhenry127 72\nivy128 20\njack129 89\nkate130 78\nleo131 96\nmia132 25\nnick133 77\nolivia134 73\npeter135 7\nquinn136 15\nrose137 27\nsam138 16\ntina139 12\namy140 98\nbob141 50\ncindy142 77\ndavid143 84\nella144 95\nfrank145 69\ngrace146 48\nhenry147 79\nivy148 24\njack149 40\nkate150 5\nleo151 77\nmia152 30\nnick153 84\nolivia154 48\npeter155 23\nquinn156 90\nrose157 53\nsam158 5\ntina159 72\namy160 91\nbob161 25\ncindy162 75\ndavid163 62\nella164 41\nfrank165 95\ngrace166 12\nhenry167 66\nivy168 80\njack169 72\nkate170 98\nleo171 4\nmia172 69\nnick173 46\nolivia174 44\npeter175 13\nquinn176 11\nrose177 69\nsam178 14\ntina179 0\namy180 20\nbob181 33\ncindy182 82\ndavid183 36\nella184 14\nfrank185 88\ngrace186 36\nhenry187 58\nivy188 46\njack189 7\nkate190 24\nleo191 90\nmia192 65\nnick193 84\nolivia194 70\npeter195 4\nquinn196 75\nrose197 38\nsam198 31\ntina199 80","out":"jack89 100\nhenry27 99\namy140 98\nkate170 98\ndavid 96\nleo131 96\nella144 95\nfrank165 95\nbob 94\nfrank65 94\njack29 94\nrose117 94\nfrank45 93\namy160 91\ntina59 91\ntina79 91\nbob21 90\nleo191 90\nquinn156 90\ncindy122 89\njack129 89\nkate110 89\nquinn 89\nfrank185 88\namy100 87\nolivia94 87\nrose77 86\nkate90 85\ndavid143 84\njack69 84\nleo51 84\nmia72 84\nnick153 84\nnick193 84\npeter35 83\ncindy182 82\nnick73 82\nfrank25 81\nivy168 80\ntina199 80\nhenry147 79\nkate130 78\nkate70 78\ncindy142 77\nleo151 77\nnick133 77\nkate 76\ncindy162 75\ncindy22 75\nhenry67 75\nquinn196 75\ntina119 75\nmia92 74\nolivia114 73\nolivia134 73\nsam38 73\nhenry127 72\nivy108 72\njack169 72\nsam118 72\ntina159 72\nquinn36 71\nolivia194 70\nrose97 70\nfrank145 69\nleo31 69\nmia172 69\nrose177 69\ncindy 68\ncindy62 68\nhenry167 66\nquinn76 66\nmia192 65\nbob101 62\ndavid163 62\nolivia34 62\ngrace86 61\nolivia 61\nella64 60\nbob61 59\npeter115 59\ndavid83 58\nhenry187 58\nsam58 57\nella44 56\ntina99 54\nrose157 53\nfrank125 52\njack109 51\nbob141 50\ndavid123 50\nsam 50\namy 49\namy80 49\ngrace146 48\nnick113 48\nolivia154 48\ngrace 47\nivy188 46\nnick173 46\nsam78 46\npeter95 45\nquinn56 45\nivy68 44\nolivia174 44\nrose 44\nivy28 43\nquinn116 43\nella84 42\nmia52 42\nella164 41\nrose57 41\nbob81 40\njack149 40\nhenry 39\nrose197 38\nquinn96 37\ndavid183 36\nfrank105 36\ngrace186 36\nmia32 36\npeter 36\nella124 35\nhenry107 35\ngrace46 34\nbob181 33\nella104 33\ntina39 33\nmia 32\nmia112 32\ntina 32\ncindy102 31\ncindy82 31\nkate30 31\nsam198 31\nbob121 30\nleo91 30\nmia152 30\nbob41 29\nolivia74 29\npeter55 29\nleo 28\ngrace106 27\nrose137 27\nbob161 25\nmia132 25\nsam98 25\nivy148 24\nkate190 24\nfrank85 23\nhenry87 23\npeter155 23\nrose37 23\ngrace26 21\nolivia54 21\namy180 20\namy20 20\nhenry47 20\nivy128 20\namy120 19\nivy88 18\nfrank 16\ngrace126 16\nnick93 16\nsam138 16\ncindy42 15\ndavid63 15\njack 15\nquinn136 15\nella184 14\nsam178 14\ndavid103 13\nnick 13\npeter175 13\ndavid23 12\ngrace166 12\nkate50 12\ntina139 12\nquinn176 11\nnick53 10\njack49 9\nleo71 9\nnick33 9\ngrace66 7\nivy 7\njack189 7\npeter135 7\npeter75 7\namy60 6\nkate150 5\nsam158 5\nivy48 4\nleo111 4\nleo171 4\npeter195 4\namy40 2\nella 1\nella24 1\ndavid43 0\ntina179 0","points":25}]}]},{"id":"B","name":"模拟卷 B · 一等冲刺","level":"S3–S6","note":"栈、二分、贪心、搜索。二分与贪心的边界是这一卷的主要失分点。","problems":[{"id":"ORI-14","title":"括号是否配对","stage":"S4","difficulty":2,"tags":["栈","匹配"],"summary":"左括号入栈，右括号看栈顶是不是它的另一半。","statement":"给定一个只由 `(`、`)`、`[`、`]`、`{`、`}` 组成的字符串，判断括号是否合法配对。合法的条件：每个右括号都能和左边最近的未配对左括号配上，且最后栈为空。","input":"一行字符串，长度不超过 1000。","output":"合法输出 `YES`，否则输出 `NO`。","samples":[{"in":"([]){}","out":"YES"},{"in":"([)]","out":"NO","note":"交叉配对不合法"}],"limits":"字符串长度 $\\le 1000$","hint":"遇到左括号 `push`，遇到右括号检查 `st.top()` 是否对应，再 `pop`。","solution":"括号匹配是栈的教科书场景，因为“最近的未配对左括号”正好是栈顶。\n\n规则：\n\n- 左括号：直接入栈。\n- 右括号：如果栈空，说明没有左括号可配，失败；如果栈顶不是对应的左括号，失败；否则弹出栈顶。\n- 扫描结束后栈必须为空，否则有左括号没闭合。\n\n三种失败情况都要单独判断，漏掉“栈空”会在 `top()` 时直接崩。\n\n时间复杂度 $O(n)$，空间 $O(n)$。","code":"#include <iostream>\n#include <string>\n#include <stack>\nusing namespace std;\n\nint main() {\n    string s;\n    cin >> s;\n    stack<char> st;\n    bool ok = true;\n    for (char ch : s) {\n        if (ch == '(' || ch == '[' || ch == '{') {\n            st.push(ch);\n        } else {\n            if (st.empty()) { ok = false; break; }\n            char t = st.top();\n            if ((ch == ')' && t != '(') || (ch == ']' && t != '[') || (ch == '}' && t != '{')) {\n                ok = false; break;\n            }\n            st.pop();\n        }\n    }\n    if (!st.empty()) ok = false;\n    cout << (ok ? \"YES\" : \"NO\") << endl;\n    return 0;\n}","cases":[{"name":"样例 1 · 合法","in":"([]){}","out":"YES","points":25},{"name":"样例 2 · 交叉","in":"([)]","out":"NO","points":25},{"name":"400 层嵌套","in":"(((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((())))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))","out":"YES","points":25},{"name":"多一个右括号","in":"())(()","out":"NO","points":25}]},{"id":"ORI-16","title":"第一个不小于 x 的位置","stage":"S5","difficulty":1,"tags":["二分查找","lower_bound"],"summary":"有序数组找下界，手写二分或直接用 lower_bound。","statement":"给定一个长度为 $n$ 的非递减数组，回答 $q$ 次询问：第一个大于等于 $x$ 的元素下标是多少（下标从 1 开始）。如果不存在，输出 $n+1$。","input":"第一行两个整数 $n, q$。\n第二行 $n$ 个整数，非递减。\n接下来 $q$ 行，每行一个整数 $x$。","output":"$q$ 行，每行一个整数。","samples":[{"in":"5 3\n1 3 5 7 9\n5\n6\n10","out":"3\n4\n6"},{"in":"3 1\n1 1 1\n1","out":"1"}],"limits":"$1 \\le n, q \\le 10^5$，$|a_i|, |x| \\le 10^9$","hint":"手写时用 `while (l < r)` 的模板，或者 `lower_bound(a, a+n, x) - a + 1`。","solution":"数组有序，可以用二分把每次询问降到 $O(\\log n)$，总复杂度 $O((n+q)\\log n)$。线性扫描是 $O(nq)$，$10^{10}$ 会超时。\n\n手写二分的模板（找第一个满足 `a[mid] >= x` 的位置）：\n\n```cpp\nint l = 0, r = n;\nwhile (l < r) {\n    int mid = (l + r) / 2;\n    if (a[mid] >= x) r = mid;\n    else l = mid + 1;\n}\n// l 就是答案下标（0-based）\n```\n\n这个模板的右边界取 $n$（不是 $n-1$），这样“所有元素都小于 $x$”时 `l` 会停在 $n$，正好对应题目要求的 $n+1$（换成 1-based 后）。\n\n用 `lower_bound` 更省事，它返回的就是第一个 `>= x` 的指针。","code":"#include <cstdio>\n#include <algorithm>\nusing namespace std;\n\nint a[100005];\n\nint main() {\n    int n, q, x;\n    scanf(\"%d%d\", &n, &q);\n    for (int i = 0; i < n; i++) scanf(\"%d\", &a[i]);\n    while (q--) {\n        scanf(\"%d\", &x);\n        int pos = lower_bound(a, a + n, x) - a;  // 0-based\n        printf(\"%d\\n\", pos + 1);\n    }\n    return 0;\n}","cases":[{"name":"样例 1","in":"5 3\n1 3 5 7 9\n5\n6\n10","out":"3\n4\n6","points":25},{"name":"全部相同","in":"3 1\n1 1 1\n1","out":"1","points":25},{"name":"n = 1000 大量重复，30 次询问","in":"1000 30\n0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 2000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 3000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000 4000\n2464\n301\n2376\n733\n4174\n4156\n3880\n2604\n1778\n1566\n480\n3124\n2308\n4027\n4112\n130\n3047\n1236\n3471\n2584\n692\n2862\n2206\n2588\n300\n3276\n4141\n4451\n2144\n3655","out":"564\n181\n564\n181\n1001\n1001\n777\n564\n362\n362\n181\n777\n564\n1001\n1001\n181\n777\n362\n777\n564\n181\n564\n564\n564\n181\n777\n1001\n1001\n564\n777","points":25},{"name":"x 小于所有元素","in":"4 2\n5 6 7 8\n-100\n5","out":"1\n1","points":25}]},{"id":"ORI-20","title":"排队接水","stage":"S7","difficulty":2,"tags":["贪心","排序"],"summary":"接水快的人先来，所有人的等待时间之和最小。","statement":"有 $n$ 个人排队接水，第 $i$ 个人接满需要 $t_i$ 分钟。只能一个人接完下一个人才能开始。安排一个顺序，使所有人的等待时间之和最小，输出这个最小值。","input":"第一行一个整数 $n$。\n第二行 $n$ 个整数 $t_i$。","output":"一行一个整数，表示最小等待时间总和。","samples":[{"in":"3\n3 1 2","out":"4","note":"按 1,2,3 的顺序：等待 0+1+3=4"},{"in":"1\n5","out":"0"}],"limits":"$1 \\le n \\le 1000$，$1 \\le t_i \\le 10^4$","hint":"升序排序后，第 $i$ 个人（0-based）的接水时间会被后面 $n-1-i$ 个人各等一次。","solution":"每个人的接水时间会“贡献”给所有排在他后面的人。所以让时间短的人排前面，被重复计算的次数最多的是短时间，总和最小。这就是排序不等式：**小的配大的权重**。\n\n按升序排好后，第 $i$ 个人（从 0 开始）的接水时间会被后面的 $n - 1 - i$ 个人等待，总等待时间：\n\n$\\sum_{i=0}^{n-1} t_i \\times (n - 1 - i)$\n\n复杂度 $O(n \\log n)$，$n \\le 1000$ 用冒泡都行，但直接 `sort` 更省事。\n\n注意第一个人自己等待 0 分钟，所以权重是 $n-1$ 而不是 $n$。","code":"#include <cstdio>\n#include <algorithm>\nusing namespace std;\n\nint t[1005];\n\nint main() {\n    int n;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) scanf(\"%d\", &t[i]);\n    sort(t, t + n);\n    long long ans = 0;\n    for (int i = 0; i < n; i++) ans += 1LL * t[i] * (n - 1 - i);\n    printf(\"%lld\\n\", ans);\n    return 0;\n}","cases":[{"name":"样例 1","in":"3\n3 1 2","out":"4","points":25},{"name":"只有一个人","in":"1\n5","out":"0","points":25},{"name":"n = 30","in":"30\n9 33 50 23 61 97 100 51 40 43 15 1 71 58 44 38 72 12 82 23 39 86 26 36 25 59 98 80 17 77","out":"14040","points":25},{"name":"n = 1000 极限","in":"1000\n6009 9127 5057 5036 5061 3695 35 4923 2110 4895 2655 8676 3661 3278 8346 2104 9177 6634 1116 1237 3523 5236 6458 982 1612 651 5588 6165 9149 8898 1176 6996 5895 1234 7232 3494 334 8345 8293 5892 7173 6228 5582 565 1561 4543 271 3504 6457 720 6536 5874 2021 5594 9535 8672 8465 8860 5969 6045 6256 5116 7403 9267 71 3797 8968 5928 5430 8747 8637 1359 9391 5750 4700 1822 9226 8772 1618 1500 5488 8200 6897 7821 8359 6879 4145 2133 8705 2200 9969 5287 7726 5039 4864 128 1623 8824 748 5451 174 4507 315 8441 641 9729 5841 5130 894 2952 7612 902 8184 5847 4629 5580 2441 9712 2741 123 5536 4204 7873 4465 379 9170 4487 8531 6294 2856 1955 956 9548 2263 3982 2535 455 3961 8742 3953 962 6105 9886 9803 9117 4968 1072 3436 9328 1745 9182 9677 9817 7933 3870 4931 1187 45 3608 6709 2484 6961 883 7116 3688 5682 1701 7318 6021 3774 7047 2535 3981 9281 6477 9575 5516 1397 6472 1452 9234 7663 8733 6116 67 5982 6058 8822 7281 2230 5968 176 1249 6743 4730 4387 7891 5465 6938 4749 2186 4027 8306 5900 4660 5562 1831 4872 7263 5503 9980 5474 7533 9180 8064 3038 2459 476 6440 9052 5948 2323 1715 7727 6301 2335 9601 9005 2606 9341 4570 5069 1449 9113 3976 9857 7863 62 6798 3632 6899 2183 9655 7131 4752 5043 5253 2324 821 3071 925 9320 4630 8953 7403 1437 4009 8400 507 2989 3439 2073 875 6801 3968 2953 9418 993 8610 9925 8635 7070 9622 869 2459 3829 6578 1030 9784 4138 6639 4956 9329 4104 925 2781 5993 6666 3397 4134 1365 4137 1154 5454 3542 6745 7558 9000 3902 6678 2080 4328 1005 9686 3283 5521 4263 8759 3850 9948 2547 6922 9055 6849 5374 8665 2589 6499 6849 2051 6145 3264 4998 6030 1670 8308 1662 9988 7688 239 603 5063 3604 4478 3979 9258 8391 4631 9845 893 2566 1639 5837 7402 4868 9000 6688 9043 7534 4828 5746 9513 6592 4048 3137 8029 6062 6491 5735 9894 7484 9185 6601 5078 8674 3613 4031 6848 8113 1224 2887 4981 3880 2974 3358 584 8531 1191 4806 2062 3827 4524 4862 4253 1731 9275 6417 5277 563 2890 7668 8110 7729 7887 2886 6438 2933 7004 4045 6797 8268 2854 5978 1557 4101 7855 217 9754 2155 2735 5168 5324 9691 4372 2783 4755 1211 6267 4380 8698 6559 7424 770 4565 6861 7922 4349 9636 2185 1951 3308 6729 7336 1607 613 6937 4696 7216 2930 6482 5506 2476 7121 7215 3508 5188 4499 2781 7338 6874 5475 4998 596 7041 9761 7466 976 400 9793 5949 2388 7786 7515 7549 6451 4101 7194 3216 2287 9023 9417 618 6009 8789 3918 6901 3813 9821 1409 3377 5075 7480 7057 6663 4373 5723 765 3306 3825 5961 1921 7433 9656 5873 8766 3441 9401 1484 5030 8271 8652 8271 9007 292 8743 9580 2719 4330 9299 3149 1317 4870 2039 8998 5387 1960 4747 4481 1312 6855 6814 4779 7349 6927 259 9607 5570 1874 2635 9437 2333 5761 727 6987 2433 1917 6442 2287 4590 231 8814 2083 8432 8867 8506 6876 5631 4940 3732 1359 339 1167 9009 6555 6593 8049 626 4414 2838 3595 5255 8171 6224 5125 601 4232 1834 186 9499 3879 4502 6113 1365 5565 3372 258 7406 1089 1864 5431 8496 1431 8189 7575 7128 526 4079 5201 7339 7751 1892 2634 9020 2428 2731 1585 5524 6095 758 8075 5963 857 1333 4267 6112 4567 3158 7211 4326 6145 7065 9047 1365 6803 6611 5695 5549 5456 8139 3564 7137 9107 456 6303 8344 1481 6785 6142 7897 5698 4155 6839 1536 9252 7868 7767 2373 2093 1220 1179 7510 1084 3120 7179 9820 6612 8761 3425 6303 9643 1010 9101 6917 1 2662 5191 301 9136 2227 5580 5282 3192 8386 6016 9580 4626 798 465 9622 3180 7393 6895 7858 9477 821 7002 6500 7025 9200 6942 9079 916 8835 8557 3730 3984 9050 3174 4617 3729 1801 2464 393 5762 1214 3424 1112 2074 719 6998 7489 4893 7919 2371 8926 9424 9868 1471 9199 1243 3898 704 1222 6633 1665 9458 4785 6639 6563 7406 3676 8127 7158 5140 1104 7623 1811 5164 4805 6221 2135 2781 5760 6331 5445 8904 6925 3560 8864 9323 867 9496 227 7454 7734 3686 3457 110 7445 5579 8553 8322 2519 9729 8858 7735 443 21 755 5616 6988 1223 3455 4012 4379 8622 9025 1070 724 9048 5320 5075 9611 9047 6968 8211 1272 8497 2072 9601 9233 450 4776 9640 8843 465 6363 156 6595 1234 28 7443 1646 768 6995 7669 3443 4928 4120 6727 1848 7585 5654 9027 8693 4187 4309 2280 2149 7019 9279 7802 7825 2926 1396 8357 3000 6796 8045 8095 2900 6571 3022 1588 423 8076 8976 1512 3208 439 2595 7013 4477 5396 5190 7258 6533 6243 3842 7245 8337 4737 754 5361 1054 6716 982 4754 7998 9715 1179 3022 7857 8372 4531 7276 2615 5896 9528 4084 4085 2379 2724 6348 5449 3240 8157 1631 6707 3568 8566 8971 5459 6667 6078 3713 6909 7557 2511 2391 9505 4744 1949 2189 5118 6007 759 2013 5177 6509 2683 4705 6643 2 9185 2434 4257 6407 7690 9788 7946 1552 2887 1604 6801 7355 8738 5068 3537 3220 1364 8110 5840 1940 5444 8630 3494 5880 9314 1587 2719 1730 6384 3481 1604 4593 3064 6254 3051 4716 5833 5153 4138 2611 2617 7573 3299 881 6129 2423 9240 3506 9329 2034 7982 5888 5659 1159 6950 1425 9211 66 7509 2901 2476 1296 9850 9469 1852 2072 6637 2520 3534 6932 4327 6195 4973 7588 3549 853 9549 9552 2475 246 4602 7569 9565 5706 5497 4372 4610 3107 871 9801 9470 897 6714 9816 2415 9978 9447 7432 2477 8701 647 111 2714 8785 8581 637","out":"1729957930","points":25}]},{"id":"ORI-23","title":"输出全排列","stage":"S8","difficulty":2,"tags":["DFS","回溯"],"summary":"一位一位往下填，填满就输出，回来时把标记撤掉。","statement":"给定 $n$，按字典序输出 $1 \\sim n$ 的所有排列，每个排列一行，数字之间用一个空格隔开。","input":"一行一个整数 $n$。","output":"若干行，每行一个排列。","samples":[{"in":"2","out":"1 2\n2 1"},{"in":"3","out":"1 2 3\n1 3 2\n2 1 3\n2 3 1\n3 1 2\n3 2 1"}],"limits":"$1 \\le n \\le 8$","hint":"`dfs(第几位)`，枚举没用过的数，填进去后标记，递归回来再取消标记。","solution":"回溯的模板可以概括成三步：**做选择 → 递归 → 撤销选择**。\n\n- `used[i]` 记录数字 $i$ 是否已经用过。\n- `path[d]` 存第 $d$ 位填了什么。\n- 当 `d == n` 时，说明填满了，输出 `path` 并返回。\n\n因为每层从小到大枚举，输出天然是字典序。\n\n复杂度：$n!$ 个排列，每个输出 $n$ 个数，总共 $O(n \\cdot n!)$。$n = 8$ 时约 32 万次操作，完全够用。\n\n注意递归返回后一定要 `used[i] = false`，否则后面的分支会以为这个数被占了，这就是“撤销选择”。","code":"#include <cstdio>\n\nint n, path[10];\nbool used[10];\n\nvoid dfs(int d) {\n    if (d == n) {\n        for (int i = 0; i < n; i++) printf(\"%d%c\", path[i], i == n - 1 ? '\\n' : ' ');\n        return;\n    }\n    for (int i = 1; i <= n; i++) {\n        if (used[i]) continue;\n        used[i] = true;\n        path[d] = i;\n        dfs(d + 1);\n        used[i] = false;  // 撤销选择\n    }\n}\n\nint main() {\n    scanf(\"%d\", &n);\n    dfs(0);\n    return 0;\n}","cases":[{"name":"n = 2","in":"2","out":"1 2\n2 1","points":25},{"name":"n = 3","in":"3","out":"1 2 3\n1 3 2\n2 1 3\n2 3 1\n3 1 2\n3 2 1","points":25},{"name":"n = 4","in":"4","out":"1 2 3 4\n1 2 4 3\n1 3 2 4\n1 3 4 2\n1 4 2 3\n1 4 3 2\n2 1 3 4\n2 1 4 3\n2 3 1 4\n2 3 4 1\n2 4 1 3\n2 4 3 1\n3 1 2 4\n3 1 4 2\n3 2 1 4\n3 2 4 1\n3 4 1 2\n3 4 2 1\n4 1 2 3\n4 1 3 2\n4 2 1 3\n4 2 3 1\n4 3 1 2\n4 3 2 1","points":25},{"name":"n = 5","in":"5","out":"1 2 3 4 5\n1 2 3 5 4\n1 2 4 3 5\n1 2 4 5 3\n1 2 5 3 4\n1 2 5 4 3\n1 3 2 4 5\n1 3 2 5 4\n1 3 4 2 5\n1 3 4 5 2\n1 3 5 2 4\n1 3 5 4 2\n1 4 2 3 5\n1 4 2 5 3\n1 4 3 2 5\n1 4 3 5 2\n1 4 5 2 3\n1 4 5 3 2\n1 5 2 3 4\n1 5 2 4 3\n1 5 3 2 4\n1 5 3 4 2\n1 5 4 2 3\n1 5 4 3 2\n2 1 3 4 5\n2 1 3 5 4\n2 1 4 3 5\n2 1 4 5 3\n2 1 5 3 4\n2 1 5 4 3\n2 3 1 4 5\n2 3 1 5 4\n2 3 4 1 5\n2 3 4 5 1\n2 3 5 1 4\n2 3 5 4 1\n2 4 1 3 5\n2 4 1 5 3\n2 4 3 1 5\n2 4 3 5 1\n2 4 5 1 3\n2 4 5 3 1\n2 5 1 3 4\n2 5 1 4 3\n2 5 3 1 4\n2 5 3 4 1\n2 5 4 1 3\n2 5 4 3 1\n3 1 2 4 5\n3 1 2 5 4\n3 1 4 2 5\n3 1 4 5 2\n3 1 5 2 4\n3 1 5 4 2\n3 2 1 4 5\n3 2 1 5 4\n3 2 4 1 5\n3 2 4 5 1\n3 2 5 1 4\n3 2 5 4 1\n3 4 1 2 5\n3 4 1 5 2\n3 4 2 1 5\n3 4 2 5 1\n3 4 5 1 2\n3 4 5 2 1\n3 5 1 2 4\n3 5 1 4 2\n3 5 2 1 4\n3 5 2 4 1\n3 5 4 1 2\n3 5 4 2 1\n4 1 2 3 5\n4 1 2 5 3\n4 1 3 2 5\n4 1 3 5 2\n4 1 5 2 3\n4 1 5 3 2\n4 2 1 3 5\n4 2 1 5 3\n4 2 3 1 5\n4 2 3 5 1\n4 2 5 1 3\n4 2 5 3 1\n4 3 1 2 5\n4 3 1 5 2\n4 3 2 1 5\n4 3 2 5 1\n4 3 5 1 2\n4 3 5 2 1\n4 5 1 2 3\n4 5 1 3 2\n4 5 2 1 3\n4 5 2 3 1\n4 5 3 1 2\n4 5 3 2 1\n5 1 2 3 4\n5 1 2 4 3\n5 1 3 2 4\n5 1 3 4 2\n5 1 4 2 3\n5 1 4 3 2\n5 2 1 3 4\n5 2 1 4 3\n5 2 3 1 4\n5 2 3 4 1\n5 2 4 1 3\n5 2 4 3 1\n5 3 1 2 4\n5 3 1 4 2\n5 3 2 1 4\n5 3 2 4 1\n5 3 4 1 2\n5 3 4 2 1\n5 4 1 2 3\n5 4 1 3 2\n5 4 2 1 3\n5 4 2 3 1\n5 4 3 1 2\n5 4 3 2 1","points":25}]}]},{"id":"C","name":"模拟卷 C · 决赛模拟","level":"S8–S10","note":"BFS、动规。这卷的时间分配最像真赛：前两题必须 40 分钟内解决。","problems":[{"id":"ORI-22","title":"迷宫最短路","stage":"S9","difficulty":2,"tags":["BFS","网格"],"summary":"BFS 一层层扩散，第一次到达就是最短。","statement":"给定 $n \\times m$ 的迷宫，`.` 表示可以走，`#` 表示墙，`S` 是起点，`T` 是终点。每步可以上下左右移动一格。求从 $S$ 到 $T$ 的最少步数，走不到输出 `-1`。","input":"第一行两个整数 $n, m$。\n接下来 $n$ 行，每行一个长度为 $m$ 的字符串。","output":"一行一个整数。","samples":[{"in":"3 5\nS.#..\n.##..\n...T.","out":"5","note":"沿左边界下到底行，再右走 3 步"},{"in":"2 2\nS#\n#T","out":"-1"}],"limits":"$1 \\le n, m \\le 100$","hint":"队列存坐标，`dist` 数组初始化为 -1，四个方向扩展。","solution":"BFS 按“步数”分层扩展：先访问距离 1 的所有格子，再访问距离 2 的……所以某个格子第一次被访问时，步数一定是最少的。\n\n实现要点：\n\n1. 队列里存 `(x, y)`，用 `pair` 或手写结构体。\n2. `dist` 数组初始化为 $-1$，既表示没访问过，又能直接存步数。\n3. 起点入队，`dist[sx][sy] = 0`。\n4. 每次弹出队首，向四个方向尝试，越界、是墙、已访问都跳过。\n5. 到达终点可以直接输出并结束。\n\n复杂度 $O(nm)$，每个格子最多入队一次。\n\nDFS 也能判断连通性，但求最短路会绕远，必须用 BFS。","code":"#include <cstdio>\n#include <queue>\nusing namespace std;\n\nchar g[105][105];\nint dist[105][105];\nint dx[4] = {-1, 1, 0, 0};\nint dy[4] = {0, 0, -1, 1};\n\nint main() {\n    int n, m;\n    scanf(\"%d%d\", &n, &m);\n    int sx = -1, sy = -1, tx = -1, ty = -1;\n    for (int i = 0; i < n; i++) {\n        scanf(\"%s\", g[i]);\n        for (int j = 0; j < m; j++) {\n            dist[i][j] = -1;\n            if (g[i][j] == 'S') { sx = i; sy = j; }\n            if (g[i][j] == 'T') { tx = i; ty = j; }\n        }\n    }\n    queue<pair<int, int>> q;\n    q.push({sx, sy});\n    dist[sx][sy] = 0;\n    while (!q.empty()) {\n        auto [x, y] = q.front(); q.pop();\n        for (int d = 0; d < 4; d++) {\n            int nx = x + dx[d], ny = y + dy[d];\n            if (nx < 0 || nx >= n || ny < 0 || ny >= m) continue;\n            if (g[nx][ny] == '#' || dist[nx][ny] != -1) continue;\n            dist[nx][ny] = dist[x][y] + 1;\n            q.push({nx, ny});\n        }\n    }\n    printf(\"%d\\n\", dist[tx][ty]);\n    return 0;\n}","cases":[{"name":"样例 1","in":"3 5\nS.#..\n.##..\n...T.","out":"5","points":25},{"name":"样例 2 · 走不通","in":"2 2\nS#\n#T","out":"-1","points":25},{"name":"起点即终点","in":"1 1\nS","out":"134217729","points":25},{"name":"30 × 30 迷宫","in":"30 30\nS#.#.#.#.#.#.#.#.#.#.#.#.#.#..\n.#.#.....#...........#........\n..##....##..........#....#..##\n..##............#.............\n....#..#.#.#....#..#..........\n..#..#.#...#...##......#.##...\n...#..#...........#.#.........\n###.........#.......#..#....##\n..#.#...###.....#.......#...#.\n.##...#.#..........#.#.....##.\n#..##.#.....##............#...\n..#..#..#.#...#..#....#.#..#..\n..#.#.....##.##....#..#...#.#.\n....#..##.........#.##..##..#.\n#.....###.........##..#.##...#\n#..#.#..#.........##....#.....\n....#...........##..#.#.......\n.#.....#.##.##...#..........#.\n.##.....#...#...##.##.........\n.##.......#.....##.........#..\n....#.#...#..#..........#..##.\n..#...#....##....#...#..#..###\n..........#..##....#..#.#.....\n..#.......#..##..##.#..##...##\n.............#..........#..#.#\n#..##..#..#.####.....#.#..#...\n.##.........##..##...###..#.#.\n#....#....................##.#\n##.#.#.....##....#.####.#..#..\n....#.#.......#.#..#......##.T","out":"-1","points":25}]},{"id":"ORI-24","title":"数字三角形","stage":"S10","difficulty":2,"tags":["动态规划","逆推"],"summary":"从下往上推，每个格子只关心下面两个邻居。","statement":"给定一个 $n$ 行的数字三角形，从顶部出发，每次可以走到下一行的相邻位置（正下方或右下方），一直走到最底行。求路径上数字之和的最大值。","input":"第一行一个整数 $n$。\n接下来 $n$ 行，第 $i$ 行有 $i$ 个整数。","output":"一行一个整数，表示最大和。","samples":[{"in":"3\n1\n2 3\n4 5 6","out":"10","note":"1 → 3 → 6"},{"in":"1\n9","out":"9"}],"limits":"$1 \\le n \\le 100$，$|a_{i,j}| \\le 1000$","hint":"`dp[i][j] = a[i][j] + max(dp[i+1][j], dp[i+1][j+1])`，从最后一行往上算。","solution":"如果从顶部往下推，每个格子可能被多条路径到达，需要记录“到这里的最大值”，而且顶部的选择会影响下面，状态不好写。\n\n**逆推**更简单：从最后一行开始，`dp[i][j]` 表示“从 $(i,j)$ 出发到底部的最大和”。\n\n$dp[i][j] = a[i][j] + \\max(dp[i+1][j],\\ dp[i+1][j+1])$\n\n最后一行没有下一行，所以 `dp[n][j] = a[n][j]`。\n\n答案就是 `dp[1][1]`。\n\n复杂度 $O(n^2)$，空间也可以压成一维：从下往上覆盖时，`dp[j] = a[i][j] + max(dp[j], dp[j+1])`。","code":"#include <cstdio>\n#include <algorithm>\nusing namespace std;\n\nint a[105][105], dp[105][105];\n\nint main() {\n    int n;\n    scanf(\"%d\", &n);\n    for (int i = 1; i <= n; i++)\n        for (int j = 1; j <= i; j++) scanf(\"%d\", &a[i][j]);\n    for (int j = 1; j <= n; j++) dp[n][j] = a[n][j];\n    for (int i = n - 1; i >= 1; i--)\n        for (int j = 1; j <= i; j++)\n            dp[i][j] = a[i][j] + max(dp[i + 1][j], dp[i + 1][j + 1]);\n    printf(\"%d\\n\", dp[1][1]);\n    return 0;\n}","cases":[{"name":"样例 1","in":"3\n1\n2 3\n4 5 6","out":"10","points":25},{"name":"只有一行","in":"1\n9","out":"9","points":25},{"name":"全负数（3 行）","in":"3\n-5\n-1 -2\n-3 -4 -5","out":"-9","points":25},{"name":"n = 100 随机","in":"100\n-420\n703 -438\n238 660 525\n723 132 933 57\n793 687 155 -342 -837\n208 927 -833 -460 789 33\n563 -77 866 522 -811 -957 477\n58 -528 10 -607 -437 -494 460 780\n697 -558 995 -471 -808 -935 177 940 -410\n487 881 -113 -613 331 -744 -856 -848 352 116\n10 -383 -134 -1000 898 -708 -90 -280 44 630 -457\n646 1000 -738 -822 -466 38 -639 372 -829 -834 630 -38\n604 871 974 962 -748 -735 -624 -873 -318 802 11 596 -685\n181 -883 495 -143 -354 685 946 -265 298 -546 -645 -692 580 290\n400 -848 -380 -558 -379 183 -445 -268 -979 911 -495 192 -411 -399 363\n-807 129 -373 32 591 339 786 -699 916 506 -121 983 149 753 314 -520\n-892 -772 -975 460 974 -844 -503 745 989 -870 147 -874 868 -408 -114 -775 938\n875 -892 65 -450 715 900 517 -213 -332 -244 268 5 -697 -424 476 -771 594 -771\n-248 953 417 456 -350 -650 561 -595 295 452 152 -420 -675 -704 895 464 -203 615 -952\n626 -796 -951 538 578 275 -539 101 -844 705 346 -113 -268 -532 -110 -593 -1000 -113 708 -755\n-337 84 -226 -564 757 6 603 -90 -73 655 -816 924 422 -316 -269 -128 87 30 741 -609 144\n713 434 156 35 -513 -924 290 -895 -521 229 -229 429 475 -553 771 523 18 -527 -704 -737 -32 -557\n80 775 683 143 -913 557 -535 -157 578 660 453 -252 106 -833 -407 585 -619 775 855 367 -619 -258 352\n-137 637 -987 -486 804 87 -229 976 353 413 205 -668 -123 254 792 -580 554 221 -143 -716 828 97 -305 -524\n-731 -844 42 850 854 -25 172 -491 -803 673 -601 59 -227 971 279 821 -343 -25 -737 -831 -193 101 129 -360 437\n36 -82 -29 490 146 -291 734 764 244 976 705 704 108 821 643 -597 -327 -122 618 -159 292 -856 554 -117 974 534\n141 88 12 436 778 838 896 60 685 -166 -73 837 868 -516 -568 -328 67 211 994 -678 -641 219 -413 -318 -433 746 51\n261 -870 337 -226 628 597 154 26 110 389 885 829 528 -998 243 768 234 -711 630 -338 262 993 953 499 -160 170 -840 -477\n-929 687 512 -93 -952 -587 -895 897 190 -707 724 842 83 940 -516 -980 600 -92 -622 -346 589 -687 179 34 905 -61 -213 -851 -931\n491 -471 -257 -660 -837 -561 -828 461 172 -940 -983 -102 -605 -206 -190 -185 -202 -672 -189 584 -209 -817 -772 119 163 891 -199 -208 -225 852\n126 239 646 404 -334 813 -411 115 818 985 81 -148 972 459 471 646 942 -702 -757 888 698 -179 448 -117 -211 576 965 306 377 -853 -228\n-432 -734 -896 -136 647 -133 845 -35 -597 -530 633 -279 -89 -252 610 496 -161 901 -944 457 413 334 683 -920 -16 -710 -760 753 749 -673 -776 -391\n637 -938 -43 282 901 79 -176 -304 451 -590 955 -420 451 492 -878 -146 -784 -992 145 -472 -62 531 571 299 272 -658 926 469 -678 377 309 -628 40\n665 -384 943 -412 -811 -833 -408 686 578 -973 53 -534 505 796 -668 -100 -756 150 -547 -722 254 -80 117 -182 -788 -24 961 -89 -594 718 -448 -957 -121 -566\n-206 918 -758 -675 -126 -184 568 -540 -562 -267 -754 464 125 296 240 -811 132 29 -376 194 -45 -30 -177 266 979 -818 451 798 -954 191 -833 -707 -310 873 -562\n-222 164 -165 632 396 -57 808 330 989 -166 89 -712 -90 373 -432 -78 -109 643 360 -247 -798 -815 583 -296 930 -841 -692 -352 -391 393 -778 134 -963 -506 -989 -324\n-495 -320 -972 -473 -735 467 247 334 -506 -109 -947 -419 537 412 900 -760 -277 145 341 -486 -479 -399 -495 -904 -674 569 -484 842 647 300 -99 266 -8 667 -486 765 222\n435 -984 -20 -349 -694 -575 193 691 903 -217 175 297 329 -533 387 -983 489 -832 -57 -78 -208 -917 232 -819 425 -665 620 591 831 167 126 813 559 -71 -514 625 145 -596\n505 -56 -840 -514 105 924 116 -247 984 -111 344 -30 -726 -596 542 -964 129 246 -883 432 615 -434 0 -333 -151 28 65 -206 767 -813 840 -508 420 917 -360 763 235 -865 -209\n-229 121 641 96 860 836 312 204 268 -486 478 -966 587 -218 718 -85 -522 332 888 585 705 395 645 731 -27 999 -738 198 652 -574 -5 -457 875 775 -193 -921 72 -976 -285 -929\n-548 528 -456 238 -523 -687 -629 218 -155 125 441 156 34 -404 834 62 912 456 -337 100 472 195 96 -529 -801 73 -44 -963 -882 898 -783 343 -957 461 147 194 -938 50 389 459 -207\n-62 -228 -776 435 257 120 -14 153 166 -164 17 -179 714 -436 -422 -340 -698 -315 117 797 168 951 122 -720 -234 14 -222 -415 496 159 95 -871 634 -6 641 -154 916 -597 561 -675 656 527\n26 583 813 55 -228 -44 -93 -376 872 -819 -798 -420 -581 178 50 -90 -729 -436 808 606 489 442 -767 252 -339 -519 770 114 749 -163 -389 -487 -388 919 -23 758 -131 565 -516 432 261 -370 -974\n300 154 -463 74 -374 360 -196 799 -819 908 -901 915 -280 -51 -158 -329 213 423 877 -128 -397 -337 -729 -651 390 -408 747 -210 801 -347 784 -680 838 -852 939 -241 -13 136 -611 -61 871 529 -746 -990\n-392 -425 706 131 192 358 -584 -563 637 477 367 -273 -797 569 544 736 -546 820 561 423 -549 133 -258 180 850 -901 -316 -645 190 432 -164 -990 -848 -986 -867 -689 -926 238 208 -541 -514 -245 -789 -435 978\n333 777 389 -855 -61 163 -674 930 -257 -908 -432 -901 -844 337 -171 -815 -396 560 560 -375 -852 -532 -964 417 651 -215 248 55 607 -909 974 -974 325 -949 974 661 -402 73 -320 594 -480 -88 -689 657 -382 -727\n-200 -564 941 -81 -539 325 -733 -668 -217 304 -908 462 -731 -726 -455 -425 -282 195 -107 -249 869 817 787 55 -210 296 -86 908 -46 469 -797 705 -637 52 -759 -812 -327 586 -937 -370 686 -646 -35 335 -855 -889 494\n514 -776 857 290 44 612 460 904 -847 620 419 279 565 -804 517 35 -879 269 -326 -788 427 -692 -230 640 549 -466 716 575 -719 -344 562 780 38 570 919 675 -125 896 471 -248 -305 -214 -123 877 -848 -104 -187 -356\n-707 -74 473 -535 472 640 -728 502 -446 775 68 -863 959 -265 -347 -866 560 491 -182 114 -25 568 -240 -457 -712 -436 115 873 718 65 402 968 275 -604 154 520 943 93 521 -437 -606 -490 -377 774 808 -526 -556 -300 773\n-621 525 -422 -147 636 -732 893 822 885 -890 342 -907 874 -644 349 -599 -599 -50 801 239 252 970 -857 100 -500 124 -492 49 120 25 21 -348 -718 -461 -54 -199 258 -31 824 465 -665 -629 263 -111 646 782 -464 286 317 628\n640 -457 -144 110 969 982 -841 843 276 -315 77 518 -949 454 -95 893 3 892 755 866 765 -330 -841 -63 523 498 864 -184 -314 826 175 484 274 820 -200 -540 -829 631 -440 -415 915 499 904 -926 -851 715 609 147 438 978 -402\n995 551 -832 -744 377 -86 95 166 628 -640 -800 666 -653 -153 812 -863 572 290 921 430 687 169 -946 -684 878 79 255 409 397 -151 694 419 -578 424 976 -819 795 134 -366 346 415 527 -133 -869 578 -590 -956 -924 -973 -733 -995 153\n-985 -307 -301 -812 145 -988 -828 -20 268 740 -543 -997 -754 -968 387 -852 -177 -212 -147 354 -590 559 -432 577 -935 919 -175 981 440 -544 -677 -232 -29 43 560 -452 120 526 -151 -350 -84 -482 -535 -706 -404 -572 -24 25 625 387 -730 298 874\n237 -676 -344 -767 234 243 371 454 613 -412 974 -519 683 -455 580 -918 604 948 -595 -971 502 -303 -609 -369 -927 -396 -666 897 348 183 -561 -901 -250 439 685 -966 -873 167 924 746 901 800 121 9 -17 344 -376 341 637 -589 888 827 -89 -88\n-453 545 -166 408 -740 866 995 673 199 -588 689 496 -368 -47 -728 246 474 -977 890 -762 220 547 -779 427 -821 234 -581 465 -606 58 -126 653 176 -442 -18 808 637 -711 557 601 151 167 53 -640 125 -996 250 -86 -990 -976 -446 464 937 617 579\n-953 899 135 -846 -385 -119 -996 427 -761 -156 -74 197 506 960 -543 171 -391 27 752 249 -821 -554 738 -451 -617 678 519 278 -683 591 275 -854 -762 -409 445 -549 649 958 -520 -493 -223 -726 935 -436 485 378 -811 -122 -877 -284 -417 -912 382 533 -771 562\n-352 -220 -693 849 -76 161 107 918 -185 -776 599 -676 -366 892 829 966 -850 -651 -100 -425 -993 -303 839 627 348 262 112 -211 -324 -19 90 590 485 774 -777 -539 -313 -718 -770 796 -628 920 -940 -805 922 -395 -76 553 -974 -897 169 127 -380 380 -713 273 270\n-136 819 975 52 42 460 839 450 274 130 716 -707 243 -706 588 288 956 -673 892 -858 678 -827 -71 -148 -271 -878 -476 -851 544 -51 -423 -344 -120 -785 676 783 623 -989 421 881 -949 -79 -380 710 -9 479 -992 720 768 -74 -355 -792 -655 516 659 857 578 171\n477 -299 964 771 206 -943 823 -156 330 -580 -712 -52 356 -102 33 523 -413 -817 129 -505 -323 609 946 417 98 313 500 -582 216 49 -849 754 101 667 -929 229 734 802 361 281 780 -201 -744 -996 -433 401 302 -107 437 -756 916 -416 -880 -325 -762 -612 295 -68 689\n883 -22 221 -887 347 -81 715 954 -669 640 -998 -679 -870 275 34 -595 -554 888 73 -902 21 395 705 -734 522 773 -579 549 463 -311 -180 117 -561 -772 946 281 452 -138 -204 -647 -383 310 -448 -316 31 470 523 266 71 -947 -624 -182 925 93 655 753 611 972 -871 937\n293 -862 17 646 -849 -841 576 628 605 263 -855 -330 -844 -964 124 588 -352 427 -56 28 -793 710 -445 12 657 570 -532 -398 689 963 -133 -383 562 909 839 -210 -387 867 248 284 373 -136 -725 -39 553 -983 175 326 -316 615 -746 537 714 407 636 -611 -702 -730 800 700 123\n899 477 964 -16 670 887 725 -51 -647 -124 -465 -646 -187 -19 937 938 -641 940 351 869 908 -303 -709 -19 599 -576 -186 964 44 -414 -416 813 -164 -412 505 308 -500 -959 278 817 -471 160 826 -823 -336 339 -33 -25 71 -564 -733 964 585 793 -548 -68 -350 -490 -694 -203 -851 43\n453 -815 -261 -391 926 310 -117 466 937 403 211 577 753 -497 -624 707 -925 -138 71 466 839 762 334 344 -169 -980 -171 -739 45 -25 -751 -331 159 205 -521 729 66 -202 -291 603 841 427 119 -613 73 23 -682 724 944 -676 -817 607 -15 88 248 435 899 -770 -689 -171 362 -295 -588\n-756 211 -638 833 919 924 -387 274 -824 -210 139 -118 -368 -304 459 261 -691 909 -379 136 221 781 -202 -175 -569 781 78 177 -856 747 -776 -884 829 775 683 482 -70 -348 -373 279 195 -762 321 34 -865 692 567 -617 667 964 540 566 -549 458 -222 -27 -19 -740 611 414 -77 -155 804 242\n-235 671 719 15 -703 -438 743 -166 -55 297 -715 -983 499 282 131 272 276 -242 403 -986 222 -596 949 -998 -990 -224 -595 -84 -344 460 745 -923 677 -623 559 -70 336 -881 892 454 994 -270 876 -824 -891 -153 968 917 903 598 61 932 238 -835 -744 631 -271 -578 573 484 622 -452 -623 319 -532\n-971 -181 -374 140 -54 -959 -941 193 -36 469 767 -869 925 927 -285 592 -554 898 672 987 440 -316 -18 -372 951 -246 -177 -125 226 -933 -936 -676 416 648 -588 -413 821 -813 -22 673 -924 969 -54 -487 -793 -115 -527 670 921 828 -505 -265 -916 243 -412 479 769 121 -453 -745 -238 210 824 713 984 -274\n502 -663 -323 357 944 -155 804 815 782 -16 542 -247 -600 -256 296 295 -431 -467 113 -25 -615 335 940 377 -827 -619 -416 -772 -491 -618 836 265 -984 -172 -393 609 -905 -596 537 -24 -757 -947 936 475 -889 -297 -498 278 -32 -790 -305 957 717 -471 -816 756 129 -346 -723 583 -560 362 732 7 -19 -718 860\n-967 981 -675 -676 -48 -789 12 550 21 631 -282 -872 284 671 -621 -845 293 331 678 879 -976 -257 255 579 761 -657 -37 86 -776 -670 -300 836 -247 551 -136 -130 -225 469 934 -300 397 387 240 416 352 564 431 976 120 384 678 -946 480 -747 148 -616 281 349 -224 971 724 -98 868 96 -82 -836 -443 536\n7 707 672 863 -363 -785 -999 -734 -947 -562 541 793 -393 438 707 401 -50 -195 -924 -252 -305 -3 676 113 -160 -558 347 357 -286 -413 -776 -663 743 -478 861 666 -191 357 -984 234 -510 -6 -336 -597 954 -540 225 -737 -206 448 -433 -124 -414 232 817 897 442 603 -515 492 356 -10 -35 -51 -393 419 -84 -103 -991\n-541 580 532 -706 -165 -463 756 -610 -175 971 -358 -96 138 927 134 567 -597 -366 -637 928 941 -590 527 90 -50 -840 -302 -244 805 -963 -501 -631 578 -733 29 631 -527 -322 -43 -822 -687 968 -804 -298 -263 -759 -958 -718 270 -155 209 226 921 -972 -352 193 451 472 -428 -122 -4 203 571 -953 171 -61 -752 195 325 -615\n-729 -389 -889 518 -762 141 14 -617 -723 408 -6 -552 786 -200 -88 -968 197 975 -118 -156 212 192 -785 171 366 236 -895 732 -628 -787 714 -260 117 -987 -187 207 738 -295 -355 -999 -327 653 146 -277 -898 -360 193 -109 -330 -226 41 -498 -85 448 -409 485 298 -843 655 -935 237 -556 -131 -397 -931 742 -584 898 322 410 -789\n529 -781 753 701 -770 -174 272 945 -144 722 964 129 -48 638 -73 157 -535 -68 67 498 -357 336 -822 -72 -383 -140 -819 -672 -261 273 -196 -801 -823 -939 -520 40 -189 277 750 258 963 -839 -54 755 -20 -11 -558 -147 218 995 -751 720 447 820 -767 -68 207 -623 -249 360 159 529 965 3 942 502 -366 954 591 432 660 -873\n-975 -45 -846 -67 656 -764 -662 -473 627 -636 -979 -189 740 -506 964 -171 -422 -335 902 729 -135 686 502 -77 598 998 48 635 -28 928 118 -546 -362 -776 54 -914 -672 -698 -510 -67 -643 -923 -270 670 -933 821 251 475 -284 -76 112 59 850 -6 557 -834 -297 164 -415 686 -359 -949 -225 47 181 250 -859 -960 -371 768 -697 -272 -142\n328 -244 601 -743 -83 -490 -370 390 511 -105 -617 -617 -639 801 -156 595 -228 -861 -888 565 753 810 619 -190 -536 -57 30 -529 -134 -284 -520 358 -538 -491 -686 416 560 -314 -38 -854 938 -206 -865 19 -649 438 -25 393 -252 -362 328 993 632 935 -208 -534 459 -981 -306 -953 491 -802 -340 -134 989 -570 926 933 -822 257 -956 -681 -125 383\n-840 -408 185 203 -515 998 176 39 -847 453 -51 390 -910 -130 -18 -40 -921 833 189 -251 647 175 -435 -7 -42 477 860 -771 -644 17 -853 -732 707 -784 -263 361 206 -910 -705 -672 813 -243 619 -49 950 -477 -63 -614 638 -417 165 902 723 -144 13 -298 -660 1 -651 -858 284 135 -263 -915 430 290 -460 709 -126 135 -499 528 940 997 -786\n923 707 711 -617 951 229 337 -720 -284 81 264 -697 -908 409 -263 -956 -932 120 345 -218 -496 392 491 785 576 134 376 -655 687 -429 -455 962 -860 609 -505 538 -664 -884 412 52 788 818 -468 567 730 904 -801 -998 608 63 -896 576 -776 61 -223 313 822 535 840 -463 890 -847 57 -255 973 -195 -276 772 260 -27 -593 652 242 936 579 -910\n-788 973 -818 935 -106 216 648 570 -25 311 390 629 -164 534 -670 941 248 536 469 106 -684 356 -976 614 466 875 -796 910 -265 344 -901 316 -830 -831 -236 -790 -409 -408 995 -631 519 -577 851 -112 -458 -507 439 577 -92 976 -4 -760 -397 -776 805 -251 -267 -695 -33 311 456 859 -425 -157 -737 456 300 854 896 108 -57 -262 649 -917 -37 -95 -607\n682 -467 -378 -956 137 -862 1000 -207 280 254 -982 870 155 138 -2 -879 202 -736 -573 184 196 -569 -455 -468 587 -927 -405 -810 385 811 150 375 -725 765 -590 867 88 -325 -105 380 301 344 420 -283 -280 442 770 -17 2 208 980 654 165 -924 -378 -239 758 -253 16 -2 -174 760 -252 -1000 353 -935 -571 611 -694 667 -910 386 970 -174 -894 -856 -297 -116\n-922 823 -207 -770 566 -573 541 437 79 371 -743 -892 -767 -41 -686 -545 -518 -682 905 147 -673 -453 673 456 408 -633 875 -766 -613 -944 -788 -247 -965 952 -985 -67 413 -710 -92 -3 565 683 -372 80 634 993 161 828 -208 908 -177 505 906 978 -524 665 325 -591 -489 883 730 386 763 -382 409 -785 -983 703 899 -941 -742 -482 -616 547 319 -633 761 47 -917\n-917 772 877 -92 -585 121 235 -589 199 -24 -871 -719 869 -244 -902 275 -673 621 -11 -950 705 561 -418 -10 48 -499 347 684 -543 -683 -897 205 716 173 -132 -133 934 -911 681 579 -758 -849 -324 -507 -933 244 189 -923 -988 750 -823 275 -113 91 -263 -93 -88 534 999 984 618 -843 -827 -942 495 -598 52 311 -100 81 -289 -515 -735 297 731 360 -862 -872 -313 -97\n-915 -468 220 -244 979 339 437 -781 717 756 -54 386 898 296 301 579 -526 -477 -868 -240 -68 -477 752 -957 -988 516 503 -997 522 501 650 892 241 -640 86 466 -511 309 621 543 -648 -902 -835 964 127 -98 -440 -890 988 -743 345 638 -570 0 -740 576 517 -434 -265 -552 439 -392 -832 -410 -546 282 -727 -717 -291 -838 -737 901 -11 -851 -833 -303 -82 300 -944 401 651\n981 455 -723 -422 249 725 -195 -914 -135 -298 630 -110 854 365 951 -21 2 -184 992 713 218 -633 -278 78 -849 989 473 -337 972 -73 -393 360 724 -242 -85 338 -834 665 865 -686 484 208 385 -341 -202 390 -670 -645 -121 -724 282 352 949 -31 843 352 5 201 82 537 555 340 -710 294 178 85 696 454 -195 633 293 -926 -852 -411 -540 313 -843 428 496 -601 933 747\n-248 -737 986 135 503 824 -735 906 223 -507 846 -506 -581 912 686 795 -333 -549 -627 209 -967 -480 245 714 -494 195 804 695 -382 213 -166 855 -97 862 114 963 -650 790 -856 -264 -498 -730 792 -378 -634 954 -750 777 789 -362 -766 -992 439 -912 812 980 -918 -567 -235 436 -726 176 913 -246 -854 -654 276 -418 440 827 512 -143 -572 385 502 -15 -86 -559 528 454 -79 102 911\n675 265 -505 547 317 -348 -63 227 -70 -553 -49 155 -865 -203 -306 -428 -848 -770 792 891 964 421 -864 -762 875 -752 -323 833 -220 833 712 78 885 676 -260 -197 -814 -415 -606 -470 485 -472 483 -798 216 77 -334 257 867 -410 -178 463 -719 -199 -394 -581 -383 963 -753 134 240 -800 119 571 -654 240 101 -412 581 158 -722 172 441 313 995 -648 -254 115 -197 742 -53 -209 341 65\n-429 -200 -346 623 568 55 15 59 849 604 -246 377 -204 -66 140 -431 24 -445 840 -195 -830 3 994 -440 8 -56 -572 -407 -353 512 48 -809 -881 -446 925 -423 -888 933 129 -110 154 531 -168 -357 6 -860 698 66 -430 864 -889 -759 -926 208 266 437 814 -495 646 -464 -747 838 -74 -9 -252 -896 840 173 -329 -594 16 566 234 376 -654 671 -225 -354 -101 57 -193 81 910 445 -413\n-58 882 248 -493 646 339 -549 82 260 240 -731 -190 -600 607 -547 -308 694 385 681 698 -562 73 -81 938 -353 -852 -825 -149 107 829 540 -826 -373 -811 917 965 -881 174 374 -519 677 533 490 186 297 -789 -381 -343 -580 227 487 687 926 568 2 -645 -257 -870 -286 -649 750 -753 -197 -669 -911 -179 23 -409 585 601 -503 829 392 -367 -231 292 553 -579 26 -923 -385 814 -110 874 -52 170\n-310 924 942 -187 617 487 725 324 -330 588 -436 -311 803 -674 609 847 170 -463 115 -353 -117 73 -162 -215 -812 496 717 -301 456 -539 -473 999 -89 -431 657 444 -513 -31 -350 -3 732 500 -310 -13 147 -363 661 921 -103 -954 964 -35 263 5 725 635 775 -513 -434 716 -597 184 586 -46 -253 -752 707 -447 586 -959 55 -12 736 -341 -486 189 605 -475 122 -385 340 830 460 -744 996 -903 693\n81 -391 657 414 -21 -391 307 -43 719 439 -50 -682 952 826 -524 -630 -201 586 -313 488 51 380 -479 274 503 -684 393 533 -528 824 890 128 16 -324 -357 916 -113 -394 629 377 -245 -619 -306 -876 -269 -221 -420 -64 715 341 -765 -531 -388 -668 -312 310 -63 801 -732 -483 -154 -853 -550 323 115 112 -888 133 -883 -419 -522 490 309 127 532 -839 265 -326 188 998 -202 -783 -12 726 -812 980 -379 -675\n-947 922 -975 155 891 22 -617 -524 -168 -790 766 533 629 -619 713 846 404 384 545 875 207 -605 667 707 -104 -412 662 -74 -618 495 444 324 -233 -33 -740 -406 402 161 -179 693 405 423 -668 -9 -338 507 -275 -99 849 16 -153 115 494 482 917 120 -365 982 -1000 149 -927 707 813 214 777 379 -397 -612 -544 933 428 -18 851 356 576 -213 -261 115 -564 18 -771 -956 583 -861 -658 -870 -634 -798 -576\n82 -216 -122 -576 102 917 -187 -440 757 -286 -503 412 360 -601 263 -32 772 -712 608 663 -981 300 -534 -83 -354 929 612 251 194 978 826 -547 732 820 -999 -121 822 475 -158 377 -146 -716 288 906 -876 -539 -642 339 591 -706 547 517 -309 301 421 63 155 -909 -399 -1 -818 -758 764 -307 -74 948 818 161 665 736 929 270 584 38 533 -140 565 -127 -2 323 -113 -550 -898 -333 256 956 962 -404 -940 -690\n-416 648 260 186 -299 -104 -181 39 28 279 -916 482 -392 -939 13 -273 -590 -524 673 423 -182 65 -107 -358 -819 760 496 -691 -923 -768 -993 -145 442 -462 249 361 -773 -406 -278 999 741 518 -809 27 321 -647 -634 139 507 -765 99 -568 -639 -513 997 789 -905 724 -151 -57 662 466 799 -974 463 -705 627 855 -164 104 100 -243 472 -554 -247 -787 -586 533 22 -911 -186 -98 149 -247 75 296 742 839 561 769 -588\n965 -486 -430 -609 -845 342 -179 -474 -715 931 521 576 -718 141 -84 -808 -583 -860 766 -482 427 -272 -478 785 768 314 -23 -171 775 704 384 -65 15 -659 -396 -99 608 -821 304 -260 -200 818 -279 -73 -432 77 -944 -412 -456 -341 999 -453 30 -947 -579 625 390 -660 -201 116 607 54 -660 -174 266 -244 406 -402 -223 484 -791 713 -921 713 365 89 -356 13 282 678 34 -963 960 -43 -191 -999 208 944 -933 -680 811 614\n-622 548 -307 -852 422 277 594 -90 -911 166 286 548 335 734 891 153 -432 -912 -717 -149 853 -755 -839 754 -294 -813 -230 -327 -225 -672 -158 -507 -836 -471 -224 -378 718 329 -432 420 -998 548 564 5 -691 -90 -481 367 431 -150 37 156 -497 162 893 98 -306 -366 -723 -602 21 -657 -494 79 -929 -254 203 624 918 -757 -488 866 4 355 353 499 275 173 253 132 353 250 800 299 -985 -429 228 308 -223 771 -817 -635 -155\n251 194 853 -766 -645 -128 -815 321 258 -612 -855 614 718 -755 100 38 362 876 11 488 -354 108 639 -47 -836 19 -142 -10 -568 -781 -529 -182 -156 81 -548 824 -81 -39 -5 -246 517 942 -690 -616 -824 115 -462 -66 222 953 -282 -982 806 780 -807 410 538 -98 -624 401 861 399 274 -958 822 -879 672 37 403 -71 -601 -423 -932 697 -433 897 -326 -884 196 -169 405 -172 126 -840 -103 -84 -366 10 -805 294 -348 -895 704 -982\n986 -851 788 -949 463 106 -817 -484 -602 -319 872 -39 283 -236 563 -315 114 127 469 631 -737 -841 499 898 -707 -89 546 391 -375 235 -986 653 -528 304 253 -610 -69 -707 41 745 -350 -511 787 823 -23 632 599 538 -11 -248 878 269 315 294 -405 -614 -847 801 -95 172 397 -52 254 161 261 -798 636 -563 -661 891 161 -83 -533 -47 -417 151 -674 176 946 -327 -826 168 -999 -569 -378 873 -425 -674 -142 898 496 398 -781 437 -713\n-319 532 -930 258 271 107 -778 138 -382 -179 -442 -63 -403 -836 -897 -828 371 -322 -634 -882 590 683 235 235 942 -295 -48 -556 609 -493 -74 -611 634 122 -333 351 755 810 -355 -31 713 -663 320 428 -409 481 154 -744 -809 165 -129 409 -4 149 753 778 740 649 -754 -213 -873 827 667 238 -280 -476 -719 -950 -471 -821 547 -938 349 299 -214 -456 -652 421 96 -422 -23 -42 738 964 -317 -169 -171 -188 -493 300 -408 464 -942 901 948 -82\n924 -110 734 -603 -979 104 -657 228 -47 644 -965 -320 863 287 -270 927 -149 -966 -449 -222 -533 696 -103 -649 313 -75 -666 321 287 -389 -918 922 -494 -977 -624 -659 -566 -374 486 -316 -766 -33 677 -865 909 -462 -109 496 -783 28 430 754 944 865 422 819 507 447 347 113 -522 993 -580 145 16 -613 -909 -263 755 949 -546 -944 185 -480 851 116 -957 -213 -561 -112 -237 230 23 697 -512 -384 -101 -961 -281 446 37 498 80 -761 341 895 277\n100 294 345 752 427 761 -627 -926 210 -771 735 -394 806 -729 -891 454 -415 -491 -677 262 -614 -142 249 -138 156 -657 43 321 700 254 879 -603 937 -71 -167 973 -427 -51 -928 458 602 -984 -990 -284 521 314 573 -462 698 600 -747 202 -236 857 87 -869 -530 734 -782 -789 -122 -399 214 -234 327 -526 -226 750 -943 -407 -2 -832 914 948 868 -728 -985 -478 -902 547 826 -462 13 30 -501 485 -401 0 -63 209 403 542 -564 857 -576 -947 -641 937\n648 -807 707 -702 -603 322 -977 -713 139 959 530 -114 -87 290 -115 -903 36 250 494 -636 -763 -776 760 -701 -118 887 193 522 -563 212 -224 857 -159 -804 -501 -298 -73 -686 462 -167 561 237 -541 425 647 859 448 583 660 -858 -192 -854 862 -158 800 -931 -155 -403 -880 -866 -412 -528 -22 304 -355 -567 -424 473 -352 -176 420 -87 -223 -648 355 191 -662 -373 -260 -170 131 775 -342 518 -265 -829 573 112 390 811 -651 -740 -380 350 -980 881 -741 360 230\n309 30 -189 -260 387 -663 -670 -74 264 434 -751 -352 -793 -399 992 -585 -810 530 813 254 553 -482 -558 167 -503 -321 -361 616 720 788 211 -89 943 -54 -485 926 -354 700 -23 -963 -240 782 -338 711 -388 -872 -581 -390 -87 -676 647 -330 49 -859 -811 -986 476 319 -584 -868 486 -759 -995 227 -865 -324 -543 133 -388 -775 -119 709 -178 -359 81 124 475 -324 -532 -74 461 -400 837 309 -214 -926 531 -509 854 501 -960 -406 -627 538 543 -60 680 909 442 -825","out":"46007","points":25}]},{"id":"ORI-25","title":"0/1 背包","stage":"S10","difficulty":3,"tags":["动态规划","一维优化"],"summary":"容量必须倒着枚举，否则同一件物品会被拿多次。","statement":"有 $n$ 件物品和一个容量为 $W$ 的背包。第 $i$ 件物品重量 $w_i$、价值 $v_i$，每件最多拿一次。求能装下的最大总价值。","input":"第一行两个整数 $n, W$。\n接下来 $n$ 行，每行两个整数 $w_i, v_i$。","output":"一行一个整数。","samples":[{"in":"4 10\n5 10\n4 40\n6 30\n3 50","out":"90","note":"选第 2、4 件，重量 7，价值 90"},{"in":"1 1\n2 5","out":"0","note":"装不下"}],"limits":"$1 \\le n \\le 100$，$1 \\le W \\le 1000$，$w_i \\le W$，$v_i \\le 1000$","hint":"`for (j = W; j >= w[i]; j--) dp[j] = max(dp[j], dp[j-w[i]] + v[i]);`","solution":"二维写法：`dp[i][j]` 表示前 $i$ 件物品、容量 $j$ 的最大价值。\n\n$dp[i][j] = \\max(dp[i-1][j],\\ dp[i-1][j-w_i] + v_i)$\n\n含义是“不拿第 $i$ 件”和“拿第 $i$ 件”取较大值。\n\n压成一维后，容量**必须从大到小枚举**。原因是：如果从小到大，`dp[j-w_i]` 可能已经被这一轮更新过，相当于第 $i$ 件被拿了多次，那就变成完全背包了。\n\n倒序枚举保证 `dp[j-w_i]` 还是上一轮（没拿第 $i$ 件）的值。\n\n复杂度 $O(nW)$，$100 \\times 1000 = 10^5$。","code":"#include <cstdio>\n#include <algorithm>\nusing namespace std;\n\nint dp[1005];\n\nint main() {\n    int n, W;\n    scanf(\"%d%d\", &n, &W);\n    for (int i = 1; i <= n; i++) {\n        int w, v;\n        scanf(\"%d%d\", &w, &v);\n        for (int j = W; j >= w; j--)\n            dp[j] = max(dp[j], dp[j - w] + v);\n    }\n    printf(\"%d\\n\", dp[W]);\n    return 0;\n}","cases":[{"name":"样例 1","in":"4 10\n5 10\n4 40\n6 30\n3 50","out":"90","points":25},{"name":"装不下","in":"1 1\n2 5","out":"0","points":25},{"name":"n = 20, W = 100","in":"20 100\n11 734\n30 469\n5 713\n10 582\n19 55\n11 554\n17 18\n30 663\n1 76\n12 63\n2 512\n8 327\n5 972\n17 226\n19 104\n15 518\n15 691\n24 771\n2 904\n21 459","out":"6951","points":25},{"name":"n = 100, W = 1000","in":"100 1000\n4 575\n54 881\n25 627\n57 639\n13 51\n20 710\n42 71\n25 366\n45 388\n2 464\n55 645\n19 872\n21 502\n2 41\n28 965\n40 993\n21 844\n50 241\n46 514\n51 401\n50 330\n37 527\n15 363\n58 405\n59 347\n18 360\n39 953\n3 310\n50 818\n20 93\n35 939\n58 344\n12 330\n22 419\n30 101\n22 142\n3 319\n45 395\n54 315\n10 797\n8 324\n42 20\n53 584\n5 468\n56 305\n33 377\n58 135\n49 558\n56 15\n30 339\n18 575\n7 445\n8 442\n25 837\n6 118\n40 786\n1 310\n19 687\n29 859\n47 377\n42 645\n45 986\n32 127\n51 574\n26 398\n53 68\n44 891\n41 283\n27 140\n32 16\n41 229\n38 506\n6 811\n54 748\n11 863\n28 454\n16 534\n9 655\n30 756\n12 221\n10 491\n52 811\n9 766\n37 20\n25 868\n12 737\n46 370\n36 980\n22 849\n54 729\n28 449\n22 510\n51 686\n14 757\n25 126\n25 220\n12 826\n32 916\n46 685\n24 413","out":"32763","points":25}]},{"id":"ORI-26","title":"最长上升子序列","stage":"S10","difficulty":3,"tags":["动态规划","子序列"],"summary":"dp[i] 表示以 i 结尾的最长长度，往前找更小的接上。","statement":"给定长度为 $n$ 的序列，求最长严格上升子序列的长度。子序列不要求连续。","input":"第一行一个整数 $n$。\n第二行 $n$ 个整数。","output":"一行一个整数。","samples":[{"in":"6\n1 3 2 4 5 2","out":"4","note":"1 3 4 5"},{"in":"3\n3 2 1","out":"1"}],"limits":"$1 \\le n \\le 1000$，$|a_i| \\le 10^9$","hint":"`dp[i] = max(dp[j]) + 1`，其中 `j < i` 且 `a[j] < a[i]`。","solution":"定义 `dp[i]` 为“以第 $i$ 个数结尾的最长上升子序列长度”。\n\n转移：往前找所有比 $a_i$ 小的 $a_j$，取最大的 `dp[j]` 再加一。\n\n$dp[i] = 1 + \\max_{j < i,\\ a_j < a_i} dp[j]$\n\n如果前面没有比它小的，`dp[i] = 1`（自己单独成序列）。\n\n答案是所有 `dp[i]` 的最大值，不是 `dp[n]`——最长序列不一定以最后一个数结尾。\n\n复杂度 $O(n^2)$，$n = 1000$ 够用。$n = 10^5$ 时要换贪心 + 二分（`lower_bound` 维护 tails 数组），那是提高组内容。\n\n注意是**严格**上升，比较用 `<`；如果题目说“不下降”，就要改成 `<=`。","code":"#include <cstdio>\n#include <algorithm>\nusing namespace std;\n\nint a[1005], dp[1005];\n\nint main() {\n    int n;\n    scanf(\"%d\", &n);\n    for (int i = 1; i <= n; i++) scanf(\"%d\", &a[i]);\n    int ans = 0;\n    for (int i = 1; i <= n; i++) {\n        dp[i] = 1;\n        for (int j = 1; j < i; j++)\n            if (a[j] < a[i]) dp[i] = max(dp[i], dp[j] + 1);\n        ans = max(ans, dp[i]);\n    }\n    printf(\"%d\\n\", ans);\n    return 0;\n}","cases":[{"name":"样例 1","in":"6\n1 3 2 4 5 2","out":"4","points":25},{"name":"严格下降","in":"3\n3 2 1","out":"1","points":25},{"name":"n = 50 随机","in":"50\n-217 232 350 -366 -112 325 587 196 -501 160 545 -472 30 411 807 442 -821 -868 -2 -538 162 -516 -875 442 38 698 -909 424 421 944 -85 678 339 -744 684 301 -459 171 -220 304 -977 -769 -601 582 50 20 903 668 -531 -128","out":"8","points":25},{"name":"n = 1000 随机","in":"1000\n32 -306 -418 -70 -487 -550 -634 -318 -914 957 321 666 -510 -557 721 465 -566 -836 565 678 -916 -66 -16 -999 101 -205 418 92 761 734 307 355 -824 839 -389 324 177 816 -81 789 -153 -741 -564 -685 279 -410 631 326 -440 72 818 397 524 794 465 919 306 53 502 782 -774 -988 409 251 31 71 -626 -330 -969 824 -707 -835 -833 44 900 -4 -484 570 799 714 301 523 -309 -216 907 749 579 831 950 895 199 -857 928 -968 -480 637 -524 218 -473 877 777 -83 -881 365 125 680 376 719 221 990 986 908 -821 -324 109 -798 -180 -182 470 996 248 518 -59 -856 272 -522 419 -2 676 -233 259 761 889 695 -943 349 -924 -809 61 402 -810 610 -14 -405 -2 344 522 920 -367 179 314 77 -300 -225 688 -347 -550 191 915 224 -928 861 -712 43 -372 -89 799 -517 -338 259 681 869 -993 352 -377 870 841 998 917 -889 -502 166 320 -856 86 175 -68 447 433 169 -154 610 391 -706 -136 -648 38 479 66 540 801 -780 -507 848 32 291 755 231 74 -237 808 -140 -655 269 725 -327 -535 -117 -302 209 972 -436 -915 -141 638 524 770 -777 -61 -536 614 700 695 69 289 -24 407 -342 -735 583 344 423 -757 -850 -112 -869 -201 -454 -819 -279 540 527 601 -313 -465 79 100 -340 317 96 -65 92 227 -455 826 -547 -614 796 56 842 75 238 579 415 801 880 622 -444 -156 -949 -144 -833 -456 -102 635 -996 -872 787 -654 -530 350 317 -588 -258 724 -930 -42 681 -361 756 686 -615 -869 915 -13 836 -410 845 -179 503 -809 884 -605 354 329 -278 169 -862 832 901 -774 376 244 141 536 -49 -50 -328 137 -287 430 209 -218 -10 -583 -263 59 434 -747 754 544 -916 205 143 984 73 -959 309 81 867 641 751 872 458 906 -274 254 411 -214 154 690 -833 -327 419 613 513 944 -766 568 -380 961 219 627 573 -721 338 -911 -230 364 871 -970 124 -418 69 -305 -550 772 -862 295 972 143 -274 223 321 -187 -449 227 -34 754 -655 -434 456 -584 760 690 394 841 -621 -541 -451 -496 -471 -546 2 -284 -4 -611 747 -187 351 -832 -363 961 6 626 -898 -172 680 -546 519 922 -588 -613 662 855 -201 135 132 -655 -411 -876 168 208 -690 -424 748 132 -923 -71 -607 -472 -761 167 569 213 -986 -933 99 -775 -216 908 -504 553 185 648 -387 -958 671 -859 -475 -717 -308 395 -959 747 147 -603 -234 952 -734 -430 96 950 -410 -639 86 -96 -818 2 556 45 -250 980 -619 -214 -183 243 345 -725 611 675 471 -827 821 863 243 -74 879 701 -386 -673 -80 852 -785 640 -907 -393 661 69 -656 -841 371 857 371 -157 -189 -213 -128 -648 -457 383 764 479 -981 -433 514 -599 499 -917 -751 -949 11 -558 -195 591 768 693 -655 538 924 775 741 -446 101 763 344 -546 -421 758 -683 -566 -446 725 179 -922 -620 -953 714 165 -807 84 -87 -205 -173 513 -908 -112 426 734 -150 571 -339 119 -980 -517 958 -605 -726 -450 638 -73 528 229 380 191 -187 -219 -82 226 -226 590 367 -672 426 59 -909 785 -642 124 -481 -82 17 903 -184 231 238 521 811 921 -327 -353 92 -442 -718 -241 -324 205 529 675 -848 -251 451 -608 717 -255 -748 753 989 -465 -413 962 -967 936 -839 -488 487 -729 852 -474 183 32 958 -954 205 943 770 327 757 -282 -905 629 -239 292 -94 572 -405 796 -237 564 -140 -927 168 344 -389 4 505 -840 930 -569 -271 637 256 -42 -549 827 396 407 -418 517 593 -784 186 -707 578 563 -289 -594 -990 474 235 -35 -798 739 899 496 -450 875 -824 -612 555 935 143 -727 868 456 384 -151 -759 -695 -282 -806 -190 716 384 -899 592 -702 -159 459 -372 -699 -150 -792 -329 905 980 -77 804 827 211 518 930 34 -227 138 510 -185 -109 759 472 25 585 -494 691 -237 176 -735 948 -730 679 -431 771 335 698 327 -927 972 -979 -586 984 676 547 -348 -220 -985 703 -788 334 856 -985 -23 976 -15 992 881 -826 -564 -44 -220 949 -721 -989 -139 415 -842 -227 -866 377 -627 -963 37 -644 764 -967 678 984 197 -576 -238 145 931 -295 -289 798 -366 -841 -974 855 346 25 -579 52 157 34 -260 -805 -108 979 -772 -296 -423 449 -860 846 967 422 260 579 -76 836 330 405 -78 816 -54 -864 453 711 -65 984 632 587 -256 -127 767 -652 892 403 -818 -879 -15 333 77 84 358 29 692 -627 -153 757 578 241 744 233 244 107 452 351 954 676 -123 469 -33 -244 -911 183 4 960 283 -18 211 -84 564 698 402 177 -400 -857 875 453 -333 -134 568 -651 111 -598 844 247 776 -48 680 -508 -595 -127 -447 -449 575 908 795 -718 161 538 688 -18 -97 391 -891 366 -940 81 -13 132 730 414 336 279 821 346 -805 809 248 611 205 -998 -646 -583 128 -103 101 130 96 -865 57 -672 855 847 725 158 -209 -303 -785 389 27 790 828 -940 355 -449 543 150 -691 273 -18 151 -865 457 841 978 -46 625 350 92 897 -254 781 268 -513 944 -470 -95 -933 625 820 -728 527 710 532 623 -871 95","out":"55","points":25}]}]}]};
+const KEY = 'cspj_exam_v1';
+const DURATION = 210 * 60;      // 3.5 小时
+const CODE_TEMPLATE = `#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+    // 在这里写你的代码
+    return 0;
+}
+`;
+
+/* ---------------- 存储 ---------------- */
+const store = {
+  load() { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } },
+  save(o) { try { localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) {} },
+};
+let DB = store.load();
+function pstate(id) {
+  DB[id] = DB[id] || { startedAt: 0, endsAt: 0, submitted: false, usedAt: 0, code: {}, outs: {}, res: {}, viewed: {}, cur: 0 };
+  return DB[id];
+}
+
+/* ---------------- 状态 ---------------- */
+let paper = null, cur = 0, tab = 'test', timer = null, saveTimer = null;
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const pad = (n) => String(n).padStart(2, '0');
+
+/* ---------------- 轻量排版：$公式$ ```代码``` **粗体** ---------------- */
+const MATH = [['\\times', '×'], ['\\div', '÷'], ['\\le', '≤'], ['\\ge', '≥'], ['\\neq', '≠'], ['\\sim', '~'],
+  ['\\in', '∈'], ['\\cdot', '·'], ['\\infty', '∞'], ['\\sum', 'Σ'], ['\\lfloor', '⌊'], ['\\rfloor', '⌋'],
+  ['\\lceil', '⌈'], ['\\rceil', '⌉'], ['\\to', '→'], ['\\mid', '|']];
+function fracFix(s) {
+  let out = s, guard = 0;
+  while (out.includes('\\frac{') && guard++ < 20) {
+    out = out.replace(/\\frac\{([^{}]*)\}\{([^{}]*)\}/g, '($1)/($2)');
+  }
+  return out;
+}
+function math(s) {
+  let t = fracFix(s);
+  MATH.forEach(([a, b]) => { t = t.split(a).join(b); });
+  return '<span class="m">' + esc(t) + '</span>';
+}
+function inline(s) {
+  const parts = String(s).split(/(\$\$?[^$]*\$\$?|`[^`]*`|\*\*[^*]+\*\*)/g);
+  return parts.map((p) => {
+    if (!p) return '';
+    if (p.startsWith('$')) return math(p.replace(/^\$\$?|\$\$?$/g, ''));
+    if (p.startsWith('`') && p.endsWith('`')) return '<code>' + esc(p.slice(1, -1)) + '</code>';
+    if (p.startsWith('**') && p.endsWith('**')) return '<b>' + esc(p.slice(2, -2)) + '</b>';
+    return esc(p);
+  }).join('');
+}
+function prose(s) {
+  const lines = String(s || '').split('\n');
+  let html = '', buf = [], list = null;
+  const flushP = () => { if (buf.length) { html += '<p>' + inline(buf.join(' ')) + '</p>'; buf = []; } };
+  const flushL = () => { if (list) { html += '<ul>' + list.map((x) => '<li>' + inline(x) + '</li>').join('') + '</ul>'; list = null; } };
+  for (let i = 0; i < lines.length; i++) {
+    let ln = lines[i];
+    if (ln.trim().startsWith('```')) {
+      flushP(); flushL();
+      const code = []; i++;
+      while (i < lines.length && !lines[i].trim().startsWith('```')) { code.push(lines[i]); i++; }
+      html += '<pre>' + esc(code.join('\n')) + '</pre>';
+      continue;
+    }
+    if (!ln.trim()) { flushP(); flushL(); continue; }
+    if (/^\s*[-*]\s+/.test(ln)) { flushP(); (list = list || []).push(ln.replace(/^\s*[-*]\s+/, '')); continue; }
+    if (/^\s*\d+\.\s+/.test(ln)) { flushP(); (list = list || []).push(ln.replace(/^\s*\d+\.\s+/, '')); continue; }
+    flushL(); buf.push(ln.trim());
+  }
+  flushP(); flushL();
+  return html;
+}
+
+/* ---------------- 首页 ---------------- */
+function bestOf(id) { const st = DB[id]; return st && st.submitted ? st.lastScore : null; }
+function renderHome() {
+  document.body.classList.remove('on-exam');
+  $('home').hidden = false; $('exam').hidden = true;
+  $('papers').innerHTML = DATA.papers.map((p) => `<button data-paper="${p.id}">${p.id} 卷</button>`).join('');
+  $('cards').innerHTML = DATA.papers.map((p) => {
+    const best = bestOf(p.id);
+    return `<div class="pcard">
+      <div class="lvl">${esc(p.level)} · 4 题 · 400 分 · 210 分钟</div>
+      <h3>${esc(p.name)}</h3>
+      <p>${esc(p.note)}</p>
+      <ol>${p.problems.map((q) => `<li><b>${esc(q.title)}</b> · ${esc(q.stage)}</li>`).join('')}</ol>
+      <div class="row"><button class="primary" data-start="${p.id}">开始考试</button><span class="best">${best == null ? '还没考过' : '最好成绩 ' + best + ' 分'}</span></div>
+    </div>`;
+  }).join('');
+  $('clock').textContent = '不计时'; $('clock').className = 'clock';
+}
+document.addEventListener('click', (e) => {
+  const t = e.target.closest('[data-start]');
+  if (t) return startPaper(t.dataset.start);
+  const b = e.target.closest('[data-paper]');
+  if (b) { const id = b.dataset.paper; if (DB[id] && DB[id].startedAt) return enterPaper(id); return startPaper(id); }
+});
+function startPaper(id) {
+  const st = pstate(id);
+  if (!st.startedAt || st.submitted) {
+    if (st.submitted && !confirm('这一卷已经交过卷，重新开始会清空这次记录，确定？')) return;
+    st.startedAt = Date.now(); st.endsAt = Date.now() + DURATION * 1000;
+    st.submitted = false; st.usedAt = 0; st.code = {}; st.outs = {}; st.res = {}; st.viewed = {}; st.cur = 0;
+    store.save(DB);
+  }
+  enterPaper(id);
+}
+function enterPaper(id) {
+  paper = DATA.papers.find((p) => p.id === id);
+  cur = pstate(id).cur || 0;
+  document.body.classList.add('on-exam');
+  $('home').hidden = true; $('exam').hidden = false;
+  window.scrollTo(0, 0);
+  renderPnav(); renderStmt(); loadCode(); renderTab();
+  $('papers').innerHTML = DATA.papers.map((p) => `<button data-paper="${p.id}" class="${p.id === id ? 'on' : ''}">${p.id} 卷</button>`).join('');
+  startClock();
+}
+
+/* ---------------- 计时 ---------------- */
+function startClock() {
+  clearInterval(timer);
+  const tick = () => {
+    const st = pstate(paper.id);
+    if (st.submitted) { $('clock').textContent = '已交卷'; $('clock').className = 'clock done'; return; }
+    const left = Math.max(0, Math.floor((st.endsAt - Date.now()) / 1000));
+    $('clock').textContent = pad(Math.floor(left / 3600)) + ':' + pad(Math.floor(left % 3600 / 60)) + ':' + pad(left % 60);
+    $('clock').className = 'clock' + (left <= 600 ? ' low' : '');
+    if (left <= 0) { clearInterval(timer); submit(true); }
+  };
+  tick(); timer = setInterval(tick, 1000);
+}
+
+/* ---------------- 题号栏 ---------------- */
+function probState(q) {
+  const st = pstate(paper.id), r = st.res[q.id] || {};
+  const n = Object.values(r).filter((x) => x === 'AC').length;
+  if (!n) return '';
+  return n === 4 ? 'ac' : 'part';
+}
+function renderPnav() {
+  $('pnav').innerHTML = paper.problems.map((q, i) => `<div class="cell ${i === cur ? 'on' : ''}" data-q="${i}"><b>${i + 1}</b><span>${esc(q.title.slice(0, 5))}</span><div class="led ${probState(q)}"></div></div>`).join('')
+    + `<div class="cell" data-act="report" style="border-style:dashed"><b>∑</b><span>成绩单</span></div>`;
+}
+$('pnav').addEventListener('click', (e) => {
+  const c = e.target.closest('[data-q]'); if (c) { switchQ(+c.dataset.q); return; }
+  if (e.target.closest('[data-act="report"]')) showReport();
+});
+function switchQ(i) {
+  if (!paper) return;
+  cur = i; const st = pstate(paper.id); st.cur = i; store.save(DB);
+  renderPnav(); renderStmt(); loadCode(); renderTab();
+  if (window.innerWidth <= 1180) window.scrollTo(0, 0);
+}
+
+/* ---------------- 题面 ---------------- */
+function renderStmt() {
+  const q = paper.problems[cur];
+  const d = q.difficulty;
+  $('stmt').innerHTML = `
+    <h2>${cur + 1}. ${esc(q.title)}</h2>
+    <div class="meta"><span class="chip">${esc(q.stage)}</span><span class="chip d${d}">难度 ${'★'.repeat(d)}</span>${q.tags.map((t) => `<span class="chip">${esc(t)}</span>`).join('')}<span class="chip">4 个测试点 × 25 分</span><span class="chip">时限 1.0s / 128MB</span></div>
+    <div class="prose">${prose(q.statement)}</div>
+    <h4>输入格式</h4><div class="prose">${prose(q.input)}</div>
+    <h4>输出格式</h4><div class="prose">${prose(q.output)}</div>
+    <h4>样例</h4>
+    ${q.samples.map((s, i) => `<div class="io" style="margin-bottom:10px">
+        <div class="box"><div class="cap">输入 #${i + 1}${s.note ? ' · ' + esc(s.note) : ''}</div>${esc(s.in)}</div>
+        <div class="box"><div class="cap">输出 #${i + 1}</div>${esc(s.out)}</div></div>`).join('')}
+    <h4>数据范围</h4><div class="prose">${prose(q.limits)}</div>
+    <h4>提示</h4><div class="prose">${prose(q.hint)}</div>
+    <div class="tip">判分说明：本站没有后端评测机。你在本机编译运行后，把程序的<b>完整输出</b>粘进右侧对应的测试点，系统逐字符比对（忽略行末空格和末尾空行）。想让程序吃输入文件，最省事的写法：<code style="font-family:var(--mono)">g++ -O2 -std=c++17 -o sol sol.cpp &amp;&amp; ./sol &lt; in.txt</code></div>`;
+}
+
+/* ---------------- 代码编辑 ---------------- */
+function loadCode() {
+  const st = pstate(paper.id), q = paper.problems[cur];
+  const code = st.code[q.id] != null ? st.code[q.id] : CODE_TEMPLATE;
+  $('edName').textContent = q.id.toLowerCase().replace('ori-', 'sol') + '.cpp';
+  $('code').value = code;
+  syncLn();
+  $('saveState').textContent = '已保存';
+}
+function syncLn() {
+  const n = $('code').value.split('\n').length;
+  $('ln').textContent = Array.from({ length: Math.max(n, 1) }, (_, i) => i + 1).join('\n');
+}
+$('code').addEventListener('scroll', () => { $('ln').scrollTop = $('code').scrollTop; });
+$('code').addEventListener('input', () => {
+  syncLn();
+  $('saveState').textContent = '编辑中…';
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(persistCode, 500);
+});
+$('code').addEventListener('keydown', (e) => {
+  if (e.key === 'Tab') {
+    e.preventDefault();
+    const t = e.target, s = t.selectionStart, en = t.selectionEnd;
+    t.value = t.value.slice(0, s) + '    ' + t.value.slice(en);
+    t.selectionStart = t.selectionEnd = s + 4;
+    t.dispatchEvent(new Event('input'));
+  }
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); persistCode(); }
+});
+function persistCode() {
+  if (!paper) return;
+  const st = pstate(paper.id), q = paper.problems[cur];
+  st.code[q.id] = $('code').value;
+  store.save(DB);
+  $('saveState').textContent = '已保存 ' + new Date().toLocaleTimeString('zh-CN', { hour12: false });
+}
+
+/* ---------------- 自测面板 ---------------- */
+function loadOut(qid, i) { const st = pstate(paper.id); return (st.outs[qid] || {})[i] || ''; }
+function loadRes(qid, i) { const st = pstate(paper.id); return (st.res[qid] || {})[i] || ''; }
+function renderTab() {
+  document.querySelectorAll('.tabs button').forEach((b) => b.classList.toggle('on', b.dataset.tab === tab));
+  const q = paper.problems[cur];
+  if (tab === 'test') return renderTests(q);
+  if (tab === 'lint') return renderLint(q);
+  return renderSolution(q);
+}
+document.querySelectorAll('.tabs button').forEach((b) => b.addEventListener('click', () => { tab = b.dataset.tab; renderTab(); }));
+
+function renderTests(q) {
+  $('tabBody').innerHTML = `<div style="font-size:12.5px;color:var(--fg2);margin-bottom:10px">4 个测试点，每个 25 分。点「输入」看这组数据，在本地跑完把输出粘回来比对。</div>` +
+    q.cases.map((c, i) => {
+      const r = loadRes(q.id, i);
+      const cls = r === 'AC' ? 'ac' : r === 'WA' ? 'wa' : '';
+      return `<div class="case" data-case="${i}">
+        <div class="ch"><b>测试点 #${i + 1}</b><span class="pts">${c.points} 分</span><span class="sp"></span><span class="verdict ${cls}">${r === 'AC' ? 'AC 通过' : r === 'WA' ? 'WA 未通过' : '待测'}</span></div>
+        <div style="font-size:12px;color:var(--fg3)">${esc(c.name)}</div>
+        <div class="row"><button data-tin="${i}">显示输入</button><button data-copy="${i}">复制输入</button><button data-peek="${i}" class="ghost">查看期望输出</button></div>
+        <div class="tin" id="tin-${i}">${esc(c.in.length > 4000 ? c.in.slice(0, 4000) + '\n…（共 ' + c.in.length + ' 字符，点「复制输入」拿全文）' : c.in)}</div>
+        <textarea id="out-${i}" placeholder="把程序在这一组输入下的输出粘到这里">${esc(loadOut(q.id, i))}</textarea>
+        <div class="row"><button class="primary" data-judge="${i}">比对这组</button><span class="hintline" id="msg-${i}"></span></div>
+      </div>`;
+    }).join('');
+}
+$('tabBody').addEventListener('click', (e) => {
+  const q = paper.problems[cur], st = pstate(paper.id);
+  const tin = e.target.closest('[data-tin]');
+  if (tin) { const box = $('tin-' + tin.dataset.tin); box.style.display = box.style.display === 'block' ? 'none' : 'block'; return; }
+  const cp = e.target.closest('[data-copy]');
+  if (cp) {
+    const i = +cp.dataset.copy;
+    navigator.clipboard.writeText(q.cases[i].in).then(() => { cp.textContent = '已复制'; setTimeout(() => (cp.textContent = '复制输入'), 1200); })
+      .catch(() => alert('浏览器不允许自动复制，请点「显示输入」手动选择'));
+    return;
+  }
+  const pk = e.target.closest('[data-peek]');
+  if (pk) {
+    const i = +pk.dataset.peek;
+    if (!st.submitted && !confirm('看期望输出等于提前知道答案，成绩单上会记为「看过答案」。确定要看？')) return;
+    st.viewed[q.id] = st.viewed[q.id] || {}; st.viewed[q.id][i] = 1; store.save(DB);
+    showSheet('测试点 #' + (i + 1) + ' 期望输出', `<pre style="white-space:pre-wrap;font-family:var(--mono);font-size:12px;background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:12px;max-height:60vh;overflow:auto">${esc(q.cases[i].out.length > 6000 ? q.cases[i].out.slice(0, 6000) + '\n…（已截断）' : q.cases[i].out)}</pre>`);
+    return;
+  }
+  const jd = e.target.closest('[data-judge]');
+  if (jd) { judge(q, +jd.dataset.judge); return; }
+});
+function norm(s) { return String(s || '').replace(/\r/g, '').replace(/[ \t]+$/gm, '').replace(/\n+$/, ''); }
+function judge(q, i) {
+  const st = pstate(paper.id);
+  const mine = $('out-' + i).value;
+  st.outs[q.id] = st.outs[q.id] || {}; st.outs[q.id][i] = mine;
+  const want = norm(q.cases[i].out), got = norm(mine);
+  const ok = got === want;
+  st.res[q.id] = st.res[q.id] || {}; st.res[q.id][i] = ok ? 'AC' : 'WA';
+  store.save(DB);
+  const msg = $('msg-' + i), vd = document.querySelector(`.case[data-case="${i}"] .verdict`);
+  if (ok) { msg.textContent = '通过，+' + q.cases[i].points + ' 分'; msg.style.color = 'var(--ok)'; vd.textContent = 'AC 通过'; vd.className = 'verdict ac'; }
+  else {
+    const a = got.split('\n'), b = want.split('\n');
+    let d = 0; while (d < Math.max(a.length, b.length) && a[d] === b[d]) d++;
+    const lenHint = a.length !== b.length ? `（你的输出 ${a.length} 行，期望 ${b.length} 行）` : '';
+    msg.textContent = `第 ${d + 1} 行不一致${lenHint}`;
+    msg.style.color = 'var(--bad)'; vd.textContent = 'WA 未通过'; vd.className = 'verdict wa';
+  }
+  renderPnav();
+}
+
+/* ---------------- 代码体检 ---------------- */
+const RULES = [
+  { re: /\bvoid\s+main\s*\(/, lv: 'err', t: 'main 的返回类型写成了 void', d: '有些编译器能过，但标准要求 int main。改成 int main() 并在末尾 return 0;。' },
+  { re: /freopen\s*\(/, lv: 'warn', t: '代码里有 freopen 文件重定向', d: '本卷不需要读写文件，freopen 会让程序读不到标准输入，自测全 WA。交卷前删掉。' },
+  { re: /\bgets\s*\(/, lv: 'err', t: '用了 gets()', d: 'C++14 起已移除，且缓冲区溢出风险。改用 getline(cin, s)。' },
+  { re: /\bscanf\s*\([^)]*%lld[^)]*\)\s*\);?[\s\S]{0,200}\bcin\s*>>/, lv: 'info', t: 'scanf 和 cin 混用', d: '如果关了 sync_with_stdio，两者缓冲不同步，读入顺序会乱。全用 cin 或全用 scanf。' },
+  { re: /for\s*\([^;]*;[^;]*<=\s*n\s*;/, lv: 'info', t: '循环上界是 i <= n', d: '确认数组是否开到 n+1。开到 n 的话 lastIndex 会越界，本地可能不报错，评测机上炸。' },
+  { re: /int\s+\w*\s*\[\s*(?:[1-9]\d{0,2})\s*\]/, lv: 'warn', t: '数组容量看起来很小（小于 1000）', d: '对照数据范围再确认一遍容量。这类越界在本地往往"能跑"，交上去才 RE。' },
+  { re: /int\s+\w+\s*\[\s*100005\s*\]\s*;/, lv: 'info', t: '大数组写在 main 里', d: '1e5 的 int 数组约 400KB，放栈上可能爆栈。移到 main 外面做全局变量。' },
+  { re: /endl/, lv: 'warn', t: '用了 endl', d: 'endl 每次都 flush，10^5 行输出会慢好几倍。换成 "\n"。' },
+  { re: /printf\s*\(\s*"%\.?\d*lf/, lv: 'info', t: 'printf 输出浮点数', d: '配 double 用 %f 或 %lf 都可以（printf 里 %lf 等同 %f），但 scanf 读 double 必须用 %lf。' },
+  { re: /printf\s*\(\s*"%d"[^;]*\b(long\s+long|ll)\b/, lv: 'err', t: 'long long 用了 %d 输出', d: '会输出错误的值。改用 %lld 或 cout。' },
+  { re: /\/\s*\d+\s*;?/, lv: 'info', t: '出现了整数除法', d: '确认这里要的就是整除。要小数的话把被除数写成浮点，比如 *9.0/5。' },
+  { re: /\bwhile\s*\(\s*(?:cin|scanf)/, lv: 'info', t: '多组数据用 while 读入', d: '每轮记得把计数器、vis、vector 清空，否则第二组数据就错。' },
+  { re: /memset\s*\([^,]+,\s*0x3f/, lv: 'info', t: 'memset 0x3f 初始化', d: 'int 数组会得到 1061109567，做加法不会溢出；但如果后面要加很大的值，注意别超 int。' },
+  { re: /#include\s*<bits\/stdc\+\+\.h>/, lv: 'ok', t: '用了万能头 bits/stdc++.h', d: '本机 g++ 没问题；如果考场上用别的编译器，换成具体头文件更稳。' },
+  { re: /ios::sync_with_stdio\s*\(\s*false\s*\)/, lv: 'ok', t: '已关闭同步、加速 IO', d: '大输入输出时这一步很关键。' },
+  { re: /using namespace std\s*;/, lv: 'ok', t: 'using namespace std', d: '练习题里没问题，注意别和自定义的 count、time、next 撞名。' },
+  { re: /return\s+0\s*;/, lv: 'ok', t: 'main 末尾有 return 0', d: '好习惯。' },
+  { re: /\bdouble\b[\s\S]{0,80}==/, lv: 'warn', t: '浮点数直接用 == 比较', d: '浮点有误差，判断相等要写 fabs(a-b) < 1e-8。' },
+  { re: /sqrt\s*\(/, lv: 'info', t: '用了 sqrt', d: '整数开方建议 sqrt(x) 之后再用 (int) 截断，并检查 (r+1)^2 是否还 <= x。' },
+  { re: /sort\s*\([^)]*\)\s*;/, lv: 'info', t: '用了 sort', d: '自定义比较函数必须满足严格弱序：相等时返回 false，别写 >=。' },
+  { re: /for\s*\([^)]*\)\s*\{?[\s\S]{0,200}for\s*\([^)]*\)/, lv: 'info', t: '双重循环', d: '算一下 n^2：n = 1e5 时 1e10 次，必超时。' },
+  { re: /int\s+\w+\s*=\s*1\s*;[\s\S]{0,120}\bwhile\s*\(\s*n\s*\)/, lv: 'warn', t: '疑似累乘没开 long long', d: '阶乘 13! 就超 int 了。累乘变量一律 long long。' },
+  { re: /char\s+\w+\s*\[\s*\d+\s*\]/, lv: 'info', t: '用了 char 数组存字符串', d: '长度按题目上限 +5 开，读入用 scanf("%s") 或 cin >> 都行，别用 gets。' },
+  { re: /getline\s*\(\s*cin\s*,\s*\w+\s*\)/, lv: 'info', t: '用了 getline', d: '如果前面用 cin >> 读过数字，缓冲区里还留着换行，要先 getchar() 或 cin.ignore()。' },
+  { re: /\bqueue\s*</, lv: 'info', t: '用了 queue', d: 'BFS 记得判重入队前就标记 vis，别等出队才标，否则会重复入队导致 TLE/MLE。' },
+  { re: /\bdp\s*\[/, lv: 'info', t: '用了一维 dp', d: '0/1 背包的容量要倒序枚举；完全背包才正序。搞反了就是"物品无限拿"。' },
+  { re: /\bvector\s*</, lv: 'info', t: '用了 vector', d: '多组数据记得 clear()，否则数据会累加。' },
+  { re: /ios::sync_with_stdio\s*\(\s*false\s*\)[\s\S]{0,200}printf\s*\(/, lv: 'warn', t: '关了同步却还在用 printf', d: '输出顺序会乱：cin/cout 和 printf 的缓冲互不相干。统一用一种。' },
+  { re: /return\s+0\s*;\s*\}\s*\S/, lv: 'warn', t: 'main 结束后还有代码', d: 'return 0 之后写的东西不会执行，检查是不是括号位置错了。' },
+];
+function runLint(code) {
+  if (!code.trim()) return [{ lv: 'err', t: '编辑器是空的', d: '先把代码写进去再体检。' }];
+  const hits = [];
+  RULES.forEach((r) => { if (r.re.test(code)) hits.push({ lv: r.lv, t: r.t, d: r.d }); });
+  const hasMain = /\bint\s+main\s*\(/.test(code) || /\bvoid\s+main\s*\(/.test(code);
+  if (!hasMain) hits.unshift({ lv: 'err', t: '没找到 main 函数', d: 'C++ 程序必须有 int main()。' });
+  const brace = (code.match(/\{/g) || []).length - (code.match(/\}/g) || []).length;
+  if (brace !== 0) hits.unshift({ lv: 'err', t: `花括号不配对（差 ${brace} 个）`, d: '少了或多了 }，编译会直接报错。' });
+  const paren = (code.match(/\(/g) || []).length - (code.match(/\)/g) || []).length;
+  if (paren !== 0) hits.unshift({ lv: 'err', t: `圆括号不配对（差 ${paren} 个）`, d: '检查这一行的括号。' });
+  if (!/#include/.test(code)) hits.unshift({ lv: 'err', t: '一个头文件都没有', d: '至少要有 #include <iostream> 或 <bits/stdc++.h>。' });
+  const bad = hits.filter((h) => h.lv === 'err').length, warn = hits.filter((h) => h.lv === 'warn').length;
+  return [{ lv: bad ? 'err' : warn ? 'warn' : 'ok', t: bad ? `体检结果：${bad} 个必须改、${warn} 个建议改` : warn ? `体检结果：${warn} 个建议改` : '体检结果：没发现明显问题', d: '这是按常见错误写的规则，不是编译器。真正的编译还是要在本机跑一遍。' }].concat(hits);
+}
+function renderLint() {
+  const res = runLint($('code').value);
+  const icon = { err: '✕', warn: '!', info: 'i', ok: '✓' };
+  $('tabBody').innerHTML = `<div style="display:flex;gap:8px;margin-bottom:10px"><button class="primary" id="btnRunLint">重新体检</button><span style="font-size:12px;color:var(--fg3);align-self:center">28 条规则，查括号、返回类型、越界、浮点、背包方向等常见坑</span></div>
+    <div class="lint">${res.map((r) => `<div class="li ${r.lv}"><span class="ic">${icon[r.lv] || 'i'}</span><div class="tx"><b>${esc(r.t)}</b><span>${esc(r.d)}</span></div></div>`).join('')}</div>`;
+  $('btnRunLint').addEventListener('click', () => { persistCode(); renderLint(); });
+}
+
+/* ---------------- 赛后讲评 ---------------- */
+function renderSolution(q) {
+  const st = pstate(paper.id);
+  if (!st.submitted) {
+    $('tabBody').innerHTML = `<div class="locked">讲评在交卷后解锁。<br>现在看等于提前看答案，考完再看才有意义。</div>`;
+    return;
+  }
+  $('tabBody').innerHTML = `<div class="sol"><h5>官方思路</h5><div class="prose">${prose(q.solution)}</div><h5>参考程序</h5><pre>${esc(q.code)}</pre>
+    <div class="tip">这段是标程。如果你的做法和它不一样但能过，那更好——一题多解本来就是练出来的。</div></div>`;
+}
+
+/* ---------------- 交卷与成绩单 ---------------- */
+function scoreOf(id) {
+  const st = DB[id] || {}, p = DATA.papers.find((x) => x.id === id);
+  if (!p) return 0;
+  let s = 0;
+  p.problems.forEach((q) => {
+    const r = st.res && st.res[q.id] ? st.res[q.id] : {};
+    Object.values(r).forEach((v) => { if (v === 'AC') s += q.cases[0].points; });
+  });
+  return s;
+}
+function gradeOf(s) {
+  if (s >= 300) return '一等水平';
+  if (s >= 240) return '二等水平';
+  if (s >= 180) return '三等水平';
+  if (s >= 100) return '刚过入门';
+  return '需要系统补基础';
+}
+function submit(auto) {
+  if (!paper) { alert('先选一卷开始。'); return; }
+  const st = pstate(paper.id);
+  if (st.submitted) return showReport();
+  const left = Math.max(0, Math.floor((st.endsAt - Date.now()) / 1000));
+  const unanswered = paper.problems.reduce((a, q) => a + (4 - Object.values(st.res[q.id] || {}).filter((x) => x === 'AC').length), 0);
+  if (!auto && !confirm(`还有 ${unanswered} 个测试点没通过，确定交卷？交卷后不能再改分。`)) return;
+  persistCode();
+  st.submitted = true;
+  st.submitAt = Date.now();
+  st.usedAt = Math.min(DURATION, Math.round((DURATION * 1000 - (st.endsAt - Date.now())) / 1000));
+  st.leftAtSubmit = left;
+  st.lastScore = scoreOf(paper.id);
+  store.save(DB);
+  clearInterval(timer);
+  $('clock').textContent = '已交卷'; $('clock').className = 'clock done';
+  renderPnav();
+  showReport();
+  if (auto) alert('时间到，已自动交卷。');
+}
+function fmtDur(sec) { return Math.floor(sec / 60) + ' 分 ' + (sec % 60) + ' 秒'; }
+function showReport() {
+  if (!paper) return;
+  const st = pstate(paper.id);
+  const total = scoreOf(paper.id);
+  const used = st.submitted ? st.usedAt : DURATION - Math.max(0, Math.floor((st.endsAt - Date.now()) / 1000));
+  const rows = paper.problems.map((q, i) => {
+    const r = st.res[q.id] || {}, v = st.viewed[q.id] || {};
+    const pass = Object.values(r).filter((x) => x === 'AC').length;
+    const peek = Object.keys(v).length;
+    return `<tr><td>${i + 1}</td><td>${esc(q.title)}</td><td>${pass} / 4</td><td><b style="color:${pass === 4 ? 'var(--ok)' : pass ? 'var(--warn)' : 'var(--bad)'}">${pass * 25}</b></td><td>${pass === 4 ? 'AC' : pass ? '部分分' : '未通过'}${peek ? ` · 看过 ${peek} 组答案` : ''}</td></tr>`;
+  }).join('');
+  const weak = paper.problems.filter((q) => Object.values(st.res[q.id] || {}).filter((x) => x === 'AC').length < 4);
+  $('mTitle').textContent = st.submitted ? '成绩单 · ' + paper.name : '当前进度 · ' + paper.name;
+  $('mBody').innerHTML = `
+    <div class="big"><span class="score">${total}</span><span class="of">/ 400 分</span><span class="grade">${gradeOf(total)}</span></div>
+    <div style="font-size:12.5px;color:var(--fg2)">用时 ${fmtDur(used)}${st.submitted ? '' : '（还在考试中）'}${st.submitted && st.leftAtSubmit > 0 ? ' · 提前 ' + fmtDur(st.leftAtSubmit) + ' 交卷' : ''}</div>
+    <table class="rep"><thead><tr><th>#</th><th>题目</th><th>通过点</th><th>得分</th><th>状态</th></tr></thead><tbody>${rows}</tbody></table>
+    <div class="tip">${weak.length === 0 ? '全部通过。这一卷的题可以拿去给别人讲了——能讲清楚比做出来更难。' : '没吃满的题：' + weak.map((q) => esc(q.title)).join('、') + '。建议回题库把对应题解读一遍，再自己重写一次，而不是对着标程抄。'}</div>
+    <div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap">
+      <button class="primary" id="mPrint">打印 / 存 PDF</button>
+      <button id="mAgain">重做这一卷</button>
+      <button id="mBank">去题库找这些题</button>
+    </div>`;
+  $('mask').classList.add('on');
+  $('mPrint').onclick = () => window.print();
+  $('mAgain').onclick = () => { $('mask').classList.remove('on'); if (confirm('清空本卷记录并重新计时？')) startPaper(paper.id); };
+  $('mBank').onclick = () => window.open('../bank/', '_blank');
+}
+function showSheet(title, html) { $('mTitle').textContent = title; $('mBody').innerHTML = html; $('mask').classList.add('on'); }
+$('mClose').onclick = () => $('mask').classList.remove('on');
+$('mask').addEventListener('click', (e) => { if (e.target === $('mask')) $('mask').classList.remove('on'); });
+
+/* ---------------- 顶栏按钮 ---------------- */
+$('btnSubmit').onclick = () => submit(false);
+$('btnBack').onclick = () => { persistCode(); renderHome(); clearInterval(timer); };
+$('btnTheme').onclick = () => {
+  const cur2 = document.documentElement.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+  document.documentElement.setAttribute('data-theme', cur2);
+  try { localStorage.setItem(KEY + '_theme', cur2); } catch (e) {}
+};
+try { const th = localStorage.getItem(KEY + '_theme'); if (th) document.documentElement.setAttribute('data-theme', th); } catch (e) {}
+window.addEventListener('beforeunload', () => { if (paper) persistCode(); });
+
+/* ---------------- 启动 ---------------- */
+renderHome();
+(function restore() {
+  const running = DATA.papers.find((p) => DB[p.id] && DB[p.id].startedAt && !DB[p.id].submitted);
+  if (running) { const left = Math.floor((DB[running.id].endsAt - Date.now()) / 1000); if (left > 0) enterPaper(running.id); }
+})();
+</script>
+</body>
+</html>
