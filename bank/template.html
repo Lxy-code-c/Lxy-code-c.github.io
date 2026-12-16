@@ -787,8 +787,12 @@ window.BANK_DATA = __BANK_DATA__;
       }
       body += section("数据范围", '<div class="prose">' + prose(p.limits) + "</div>");
       body += section("提示", '<div class="prose hint">' + prose(p.hint) + "</div>");
-      body += section("题解", '<details class="box" open><summary>展开思路</summary><div class="prose">' + prose(p.solution) + "</div></details>");
-      body += section("参考代码（C++）",
+      if (EDITORIALS[p.id]) {
+        body += editorialHTML(EDITORIALS[p.id]);
+      } else {
+        body += section("题解", '<details class="box" open><summary>展开思路</summary><div class="prose">' + prose(p.solution) + "</div></details>");
+      }
+      body += section("标准答案（C++）",
         '<div class="code-wrap"><div class="bar"><span>main.cpp</span><button class="btn" type="button" id="copyCode" style="height:26px;padding:0 10px">复制</button></div><pre id="codeBlock">' + esc(p.code) + "</pre></div>");
     } else {
       body += section("题目概览",
