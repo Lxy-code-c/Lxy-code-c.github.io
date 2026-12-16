@@ -176,7 +176,7 @@
 </head>
 <body>
 <header class="topbar">
-  <div class="brand"><span class="dot"></span>CSP-J 模拟考场<span class="tag">3 卷 · 12 题 · 48 个测试点</span></div>
+  <div class="brand"><span class="dot"></span>CSP-J 模拟考场<span class="tag" id="brandTag">— 卷 · — 题</span></div>
   <div class="papers" id="papers"></div>
   <div class="sp"></div>
   <a class="tag" href="../bank/" title="原创题库">题库 ↗</a>
@@ -412,7 +412,7 @@ function renderStmt() {
         <div class="box"><div class="cap">输出 #${i + 1}</div>${esc(s.out)}</div></div>`).join('')}
     <h4>数据范围</h4><div class="prose">${prose(q.limits)}</div>
     <h4>提示</h4><div class="prose">${prose(q.hint)}</div>
-    <div class="tip">判分说明：右侧「提交评测」把代码送到在线评测机（Judge0 CE · GCC 14.1 · C++17，连不上自动换 Wandbox · g++ 13.2），对 4 个测试点并行编译运行、逐字符比对输出，和洛谷一样按点给分（每点 25 分）。编译错误原样回显；超过 2 秒 CPU 时限判 TLE；非零退出判 RE 并给信号含义。「手动比对」是不依赖网络的兜底：本机 <code style="font-family:var(--mono)">g++ -O2 -std=c++17 -o sol sol.cpp &amp;&amp; ./sol &lt; in.txt</code>，把输出粘回来。</div>`;
+    <div class="tip">判分说明：右侧「提交评测」把代码送到在线评测机（Judge0 CE · GCC 14.1 · C++17，连不上自动换 Wandbox · g++ 13.2），对 4 个测试点并行编译运行、逐字符比对输出，和洛谷一样按点给分（每点 25 分）。编译错误原样回显；超过本题时限（${q.tl}.0 秒）判 TLE；非零退出判 RE 并给信号含义。「手动比对」是不依赖网络的兜底：本机 <code style="font-family:var(--mono)">g++ -O2 -std=c++17 -o sol sol.cpp &amp;&amp; ./sol &lt; in.txt</code>，把输出粘回来。</div>`;
   $('stmt').scrollTop = 0;
 }
 
@@ -866,7 +866,12 @@ $('mask').addEventListener('click', (e) => { if (e.target === $('mask')) $('mask
 
 /* ---------------- 顶栏按钮 ---------------- */
 $('btnSubmit').onclick = () => submit(false);
-$('btnBack').onclick = () => { persistCode(); renderHome(); clearInterval(timer); };
+$('btnBack').onclick = () => { persistCode(); function initBrand() {
+  const n = DATA.papers.reduce((a, p) => a + p.problems.length, 0);
+  $('brandTag').textContent = DATA.papers.length + ' 卷 · ' + n + ' 题 · ' + n * 4 + ' 个测试点';
+}
+initBrand();
+renderHome(); clearInterval(timer); };
 $('btnTheme').onclick = () => {
   const cur2 = document.documentElement.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
   document.documentElement.setAttribute('data-theme', cur2);
