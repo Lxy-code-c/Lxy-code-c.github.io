@@ -131,6 +131,88 @@ export function cases(pid) {
         { name: 'n = 100, W = 1000', in: mk(100, 1000, 60) },
       ];
     }
+    case 'ORI-28': {
+      const mk = (n, m, p1) => {
+        const rows = [];
+        for (let i = 0; i < n; i++) {
+          let row = '';
+          for (let j = 0; j < m; j++) row += R() < p1 ? '1' : '0';
+          rows.push(row);
+        }
+        return n + ' ' + m + '\n' + rows.join('\n');
+      };
+      const full = Array.from({ length: 100 }, () => '1'.repeat(100)).join('\n');
+      return [
+        { name: '样例 · 3 × 5', in: '3 5\n11000\n11010\n00011' },
+        { name: '1 × 1 全是陆地', in: '1 1\n1' },
+        { name: '100 × 100 全连通', in: '100 100\n' + full },
+        { name: '300 × 300 随机（约 35% 陆地）', in: mk(300, 300, 0.35) },
+      ];
+    }
+    case 'ORI-29': {
+      const chain = (n) => {
+        const rows = [];
+        for (let i = 1; i < n; i++) rows.push(i + ' ' + (i + 1));
+        return n + ' ' + (n - 1) + '\n' + rows.join('\n');
+      };
+      const rand = (n, extra) => {
+        const rows = [];
+        for (let i = 2; i <= n; i++) rows.push(int(1, i - 1) + ' ' + i);          // 先保证连通
+        for (let k = 0; k < extra; k++) {
+          const u = int(1, n), v = int(1, n);
+          if (u !== v) rows.push(u + ' ' + v);
+        }
+        return n + ' ' + rows.length + '\n' + rows.join('\n');
+      };
+      return [
+        { name: '样例 1 · 一条链', in: '5 4\n1 2\n2 3\n3 4\n4 5' },
+        { name: '样例 2 · 不连通', in: '4 2\n1 2\n3 4' },
+        { name: 'n = 1000 一条链', in: chain(1000) },
+        { name: 'n = 20000，约 4 万条边', in: rand(20000, 20000) },
+      ];
+    }
+    case 'ORI-30': {
+      const mk = (n, ops) => {
+        const lines = [];
+        for (let k = 0; k < ops; k++) {
+          const op = R() < 0.6 ? 1 : 2;
+          lines.push(op + ' ' + int(1, n) + ' ' + int(1, n));
+        }
+        return n + ' ' + ops + '\n' + lines.join('\n');
+      };
+      return [
+        { name: '样例', in: '4 6\n1 1 2\n2 1 2\n2 1 3\n1 3 4\n1 2 3\n2 2 4' },
+        { name: '一次询问', in: '2 1\n2 1 2' },
+        { name: 'n = 1000，3000 次操作', in: mk(1000, 3000) },
+        { name: 'n = 30000，30000 次操作', in: mk(30000, 30000) },
+      ];
+    }
+    case 'ORI-31': {
+      const fromOrder = (order) => {
+        // 按给定插入顺序构造二叉搜索树，再分别求前序 / 中序
+        const l = new Array(order.length + 1).fill(0), r = new Array(order.length + 1).fill(0), val = new Array(order.length + 1).fill(0);
+        let cnt = 0;
+        const ins = (node, x) => {
+          if (x < val[node]) { if (l[node]) ins(l[node], x); else { l[node] = ++cnt; val[cnt] = x; } }
+          else { if (r[node]) ins(r[node], x); else { r[node] = ++cnt; val[cnt] = x; } }
+        };
+        cnt = 1; val[1] = order[0];
+        for (let i = 1; i < order.length; i++) ins(1, order[i]);
+        const pre = [], ino = [];
+        const walk = (u) => { if (!u) return; pre.push(val[u]); walk(l[u]); ino.push(val[u]); walk(r[u]); };
+        walk(1);
+        return order.length + '\n' + pre.join(' ') + '\n' + ino.join(' ');
+      };
+      const chain = Array.from({ length: 200 }, (_, i) => i + 1).reverse();  // 退化成链，最坏 O(n^2)
+      const perm = Array.from({ length: 1000 }, (_, i) => i + 1);
+      for (let i = perm.length - 1; i > 0; i--) { const j = int(0, i); const t = perm[i]; perm[i] = perm[j]; perm[j] = t; }
+      return [
+        { name: '样例 · n = 3', in: '3\n1 2 3\n2 1 3' },
+        { name: '只有一个节点', in: '1\n1\n1' },
+        { name: 'n = 200 退化成链', in: fromOrder(chain.map((x) => x)) },
+        { name: 'n = 1000 随机树', in: fromOrder(perm) },
+      ];
+    }
     case 'ORI-26': {
       const mk = (n) => n + '\n' + Array.from({ length: n }, () => int(-1000, 1000)).join(' ');
       return [

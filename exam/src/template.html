@@ -402,7 +402,7 @@ function renderStmt() {
   const d = q.difficulty;
   $('stmt').innerHTML = `
     <h2>${cur + 1}. ${esc(q.title)}</h2>
-    <div class="meta"><span class="chip">${esc(q.stage)}</span><span class="chip d${d}">难度 ${'★'.repeat(d)}</span>${q.tags.map((t) => `<span class="chip">${esc(t)}</span>`).join('')}<span class="chip">4 个测试点 × 25 分</span><span class="chip">时限 1.0s / 128MB</span></div>
+    <div class="meta"><span class="chip">${esc(q.stage)}</span><span class="chip d${d}">难度 ${'★'.repeat(d)}</span>${q.tags.map((t) => `<span class="chip">${esc(t)}</span>`).join('')}<span class="chip">4 个测试点 × 25 分</span><span class="chip">时限 ${q.tl}.0s / ${Math.round(q.ml / 1024)}MB</span></div>
     <div class="prose">${prose(q.statement)}</div>
     <h4>输入格式</h4><div class="prose">${prose(q.input)}</div>
     <h4>输出格式</h4><div class="prose">${prose(q.output)}</div>
@@ -539,7 +539,7 @@ const JUDGE = {
   timeout: 45000,
 };
 function firstLine(s) { return String(s || '').trim().split('\n').filter(Boolean).pop() || ''; }
-async function runJudge0(code, stdin) {
+async function runJudge0(code, stdin, tl, ml) {
   const ctl = new AbortController();
   const to = setTimeout(() => ctl.abort(), JUDGE.timeout);
   const t0 = performance.now();
@@ -550,7 +550,7 @@ async function runJudge0(code, stdin) {
       signal: ctl.signal,
       body: JSON.stringify({
         language_id: JUDGE.j0.lang, source_code: code, stdin,
-        compiler_options: '-O2 -std=c++17', cpu_time_limit: 2, wall_time_limit: 8,
+        compiler_options: '-O2 -std=c++17', cpu_time_limit: tl, wall_time_limit: tl * 4, memory_limit: ml,
       }),
     });
     const ms = Math.round(performance.now() - t0);
@@ -560,8 +560,9 @@ async function runJudge0(code, stdin) {
     const time = j.time ? Math.round(parseFloat(j.time) * 1000) : null;
     const mem = j.memory || null;
     if (/Compilation Error/i.test(desc)) return { v: 'CE', msg: (j.compile_output || '编译失败').trim(), ms };
-    if (/Time Limit/i.test(desc)) return { v: 'TLE', msg: '运行超过 2 秒（评测机 CPU 时限）', ms, time, mem };
+    if (/Time Limit/i.test(desc)) return { v: 'TLE', msg: '运行超过 ' + tl + ' 秒（本题时限）', ms, time, mem };
     if (/Accepted/i.test(desc)) return { v: 'OK', out: j.stdout || '', err: j.stderr || '', ms, time, mem };
+    if (/Memory|memory/i.test(desc)) return { v: 'RE', msg: desc + '（内存超限）', ms, time, mem };
     if (/Runtime Error|Exec Format/i.test(desc)) return { v: 'RE', msg: desc + (j.stderr ? '（' + firstLine(j.stderr) + '）' : ''), ms, time, mem, out: j.stdout || '' };
     return { v: 'ERR', msg: desc || '评测机返回未知状态', code: 'STATUS', ms };
   } catch (e) {
@@ -595,8 +596,10 @@ async function runWandbox(code, stdin) {
     return { v: 'ERR', msg: '连不上 Wandbox：' + ((e && e.message) || '网络错误'), code: 'NET' };
   } finally { clearTimeout(to); }
 }
-async function execRemote(code, stdin) {
-  const a = await runJudge0(code, stdin);
+async function execRemote(code, stdin, q) {
+  const tl = Math.min(10, Math.max(1, q.tl || 1));
+  const ml = q.ml || 131072;
+  const a = await runJudge0(code, stdin, tl, ml);
   if (a.v !== 'ERR') return a;
   const b = await runWandbox(code, stdin);
   b.fallback = true;
@@ -662,7 +665,7 @@ function renderSubmit(q) {
     ${last && last.status === 'CE' ? '<pre class="errbox" style="margin-top:10px">' + esc(last.ce) + '</pre>' : ''}
     ${waLines.length ? '<div class="hintline" style="margin-top:8px">' + waLines.join('；') + '</div>' : ''}
     ${reLines.length ? '<div class="hintline" style="margin-top:6px">' + reLines.map(esc).join('<br>') + '</div>' : ''}
-    <div class="tip">评测机主用 ${JUDGE.j0.label}，连不上自动换 ${JUDGE.wb.label}。单点 CPU 时限 2 秒、内存 128MB 级别，和洛谷入门题一个量级。公共评测机会限流，连续失败就切「手动比对」，成绩照样算进成绩单。</div>
+    <div class="tip">评测机主用 ${JUDGE.j0.label}，连不上自动换 ${JUDGE.wb.label}。本题时限 ${q.tl}.0 秒、内存 ${Math.round(q.ml / 1024)}MB，超时判 TLE。公共评测机会限流，连续失败就切「手动比对」，成绩照样算进成绩单。</div>
     <h5 style="margin:14px 0 4px;font-size:12.5px;color:var(--fg2)">提交记录（${subs.length}）</h5>
     ${subs.length ? '<table class="subs"><thead><tr><th>时间</th><th>结果</th><th>通过</th><th>得分</th><th>总耗时</th></tr></thead><tbody>' + subs.map((x, i) => `<tr class="row" data-sub="${i}"><td>${new Date(x.at).toLocaleTimeString('zh-CN', { hour12: false })}</td><td><span class="stb ${subStatusClass(x.status)}">${x.status === 'run' ? '评测中' : x.status}</span></td><td>${x.pts.filter((p) => p && p.v === 'AC').length}/4</td><td>${x.score}</td><td>${x.status === 'run' ? '—' : (x.ms / 1000).toFixed(1) + 's'}</td></tr>`).join('') + '</tbody></table>' : '<div style="font-size:12px;color:var(--fg3)">第一次提交会出现在这里。</div>'}`;
 }
@@ -683,7 +686,7 @@ async function submitCode(q) {
   const t0 = performance.now();
   await Promise.all(q.cases.map(async (c, i) => {
     log.pts[i] = { v: 'run' };
-    const r = await execRemote(code, c.in);
+    const r = await execRemote(code, c.in, q);
     log.pts[i] = r;
     if (r.v === 'OK') {
       if (norm(r.out) === norm(c.out)) { log.pts[i] = { v: 'AC', ms: r.ms, time: r.time, mem: r.mem }; st.res[q.id][i] = 'AC'; log.score += c.points; }
