@@ -118,6 +118,24 @@
   .sol h5{margin:14px 0 6px;font-size:13px;color:var(--fg2)}
   .sol pre{background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:12px;font-family:var(--mono);font-size:12px;line-height:1.55;overflow:auto;max-height:320px}
   .locked{text-align:center;color:var(--fg3);padding:26px 10px;font-size:13px}
+  .jhead{display:flex;align-items:center;gap:12px;margin-bottom:8px}
+  .jbig{min-width:74px;height:52px;border-radius:10px;display:grid;place-items:center;font-weight:800;font-size:15px;border:2px solid var(--line2);color:var(--fg3);line-height:1.1;text-align:center}
+  .jbig.ac{border-color:var(--ok);color:var(--ok)} .jbig.part{border-color:var(--warn);color:var(--warn)}
+  .jbig.wa{border-color:var(--bad);color:var(--bad)} .jbig.run{border-color:var(--acc2);color:var(--acc2)}
+  .ptrow{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 4px}
+  .pt{font-family:var(--mono);font-size:11px;border:1px solid var(--line2);border-radius:6px;padding:3px 8px;color:var(--fg3)}
+  .pt.ac{color:var(--ok);border-color:var(--ok)} .pt.wa{color:var(--bad);border-color:var(--bad)}
+  .pt.re,.pt.tle,.pt.ce,.pt.err{color:var(--warn);border-color:var(--warn)} .pt.run{color:var(--acc2);border-color:var(--acc2)}
+  .prog{height:4px;background:var(--line);border-radius:99px;overflow:hidden;margin:8px 0 12px}
+  .prog i{display:block;height:100%;width:0;background:var(--acc);transition:width .25s}
+  table.subs{width:100%;border-collapse:collapse;font-size:12px;margin-top:6px}
+  table.subs th,table.subs td{border-bottom:1px solid var(--line);padding:6px 4px;text-align:left;white-space:nowrap}
+  table.subs th{color:var(--fg3);font-weight:500}
+  table.subs tr.row{cursor:pointer}
+  table.subs tr.row:hover td{background:rgba(127,127,127,.07)}
+  .stb{font-weight:700;font-size:11px;letter-spacing:.3px}
+  .stb.ac{color:var(--ok)} .stb.wa{color:var(--bad)} .stb.ce{color:var(--warn)} .stb.re{color:var(--warn)} .stb.tle{color:var(--warn)} .stb.run{color:var(--acc2)}
+  pre.errbox{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px;font-family:var(--mono);font-size:11.5px;white-space:pre-wrap;max-height:220px;overflow:auto;color:var(--fg2)}
   /* 弹层 */
   .mask{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;z-index:60;padding:16px}
   .mask.on{display:flex}
@@ -173,11 +191,12 @@
     <div class="hero">
       <h1>像真赛一样考一次</h1>
       <p>3.5 小时、4 道题、400 分。题面、样例、数据点、时限都按 CSP-J 第二轮的节奏排，交卷后出成绩单和讲评。</p>
-      <p style="color:var(--fg3);font-size:13px">和洛谷的区别：这里不接在线评测机，判分靠「输出比对」——你把程序在本机跑出来的结果粘进来，系统逐字符比对每个测试点。好处是不用等队列、不怕评测机排队，坏处是你得自己会跑。</p>
+      <p style="color:var(--fg3);font-size:13px">判分方式和洛谷一样：点「提交评测」，代码送到在线编译机（g++ 13.2.0 / C++17）真的跑起来，对着 4 个测试点逐点判 AC / WA / TLE / RE / CE，按通过的测试点给分。评测机是公共的，偶尔排队，等不及可以切到「手动比对」在本机跑。</p>
       <div class="facts">
         <span class="fact">210 分钟倒计时，到点自动交卷</span>
         <span class="fact">12 道原创题，48 个测试点</span>
         <span class="fact">每题 4 点 × 25 分</span>
+        <span class="fact">真机评测：编译运行后按点判 AC/WA/TLE/RE/CE</span>
         <span class="fact">代码自动存本地，关掉再开还在</span>
         <span class="fact">28 条代码体检规则</span>
       </div>
@@ -195,12 +214,13 @@
     <article class="stmt" id="stmt"></article>
     <section class="work">
       <div class="editor">
-        <div class="ed-head"><span class="name" id="edName">sol.cpp</span><span class="sp"></span><span class="tag" id="saveState">已保存</span></div>
+        <div class="ed-head"><span class="name" id="edName">sol.cpp</span><span class="sp"></span><button id="btnJudgeTop" class="primary" style="padding:4px 10px;font-size:12px">提交评测</button><span class="tag" id="saveState">已保存</span></div>
         <div class="ed-body"><pre id="ln">1</pre><textarea id="code" spellcheck="false" autocomplete="off" autocapitalize="off"></textarea></div>
       </div>
       <div class="judge">
         <div class="tabs">
-          <button data-tab="test" class="on">自测评测</button>
+          <button data-tab="submit" class="on">提交评测</button>
+          <button data-tab="test">手动比对</button>
           <button data-tab="lint">代码体检</button>
           <button data-tab="sol">赛后讲评</button>
         </div>
@@ -239,7 +259,7 @@ function pstate(id) {
 }
 
 /* ---------------- 状态 ---------------- */
-let paper = null, cur = 0, tab = 'test', timer = null, saveTimer = null;
+let paper = null, cur = 0, tab = 'submit', timer = null, saveTimer = null, judging = false;
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -391,7 +411,7 @@ function renderStmt() {
         <div class="box"><div class="cap">输出 #${i + 1}</div>${esc(s.out)}</div></div>`).join('')}
     <h4>数据范围</h4><div class="prose">${prose(q.limits)}</div>
     <h4>提示</h4><div class="prose">${prose(q.hint)}</div>
-    <div class="tip">判分说明：本站没有后端评测机。你在本机编译运行后，把程序的<b>完整输出</b>粘进右侧对应的测试点，系统逐字符比对（忽略行末空格和末尾空行）。想让程序吃输入文件，最省事的写法：<code style="font-family:var(--mono)">g++ -O2 -std=c++17 -o sol sol.cpp &amp;&amp; ./sol &lt; in.txt</code></div>`;
+    <div class="tip">判分说明：右侧「提交评测」把代码送到在线评测机（Judge0 CE · GCC 14.1 · C++17，连不上自动换 Wandbox · g++ 13.2），对 4 个测试点并行编译运行、逐字符比对输出，和洛谷一样按点给分（每点 25 分）。编译错误原样回显；超过 2 秒 CPU 时限判 TLE；非零退出判 RE 并给信号含义。「手动比对」是不依赖网络的兜底：本机 <code style="font-family:var(--mono)">g++ -O2 -std=c++17 -o sol sol.cpp &amp;&amp; ./sol &lt; in.txt</code>，把输出粘回来。</div>`;
   $('stmt').scrollTop = 0;
 }
 
@@ -415,7 +435,13 @@ $('code').addEventListener('input', () => {
   clearTimeout(saveTimer);
   saveTimer = setTimeout(persistCode, 500);
 });
+$('btnJudgeTop').addEventListener('click', () => {
+  if (!paper) return;
+  tab = 'submit'; renderTab();
+  setTimeout(() => submitCode(paper.problems[cur]), 60);
+});
 $('code').addEventListener('keydown', (e) => {
+  if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); tab = 'submit'; renderTab(); submitCode(paper.problems[cur]); return; }
   if (e.key === 'Tab') {
     e.preventDefault();
     const t = e.target, s = t.selectionStart, en = t.selectionEnd;
@@ -440,6 +466,7 @@ function renderTab() {
   document.querySelectorAll('.tabs button').forEach((b) => b.classList.toggle('on', b.dataset.tab === tab));
   $('tabBody').scrollTop = 0;
   const q = paper.problems[cur];
+  if (tab === 'submit') return renderSubmit(q);
   if (tab === 'test') return renderTests(q);
   if (tab === 'lint') return renderLint(q);
   return renderSolution(q);
@@ -447,7 +474,7 @@ function renderTab() {
 document.querySelectorAll('.tabs button').forEach((b) => b.addEventListener('click', () => { tab = b.dataset.tab; renderTab(); }));
 
 function renderTests(q) {
-  $('tabBody').innerHTML = `<div style="font-size:12.5px;color:var(--fg2);margin-bottom:10px">4 个测试点，每个 25 分。点「输入」看这组数据，在本地跑完把输出粘回来比对。</div>` +
+  $('tabBody').innerHTML = `<div style="font-size:12.5px;color:var(--fg2);margin-bottom:10px">不联网的兜底判分：点「输入」拿数据，本机跑完把输出粘回来逐字符比对。评测机排队或限流时用这个，成绩同样记入成绩单。</div>` +
     q.cases.map((c, i) => {
       const r = loadRes(q.id, i);
       const cls = r === 'AC' ? 'ac' : r === 'WA' ? 'wa' : '';
@@ -503,6 +530,198 @@ function judge(q, i) {
   }
   renderPnav();
 }
+
+/* ---------------- 在线评测（Judge0 CE 主 + Wandbox 备） ---------------- */
+const JUDGE = {
+  j0: { api: 'https://ce.judge0.com/submissions?base64_encoded=false&wait=true', lang: 105, label: 'Judge0 CE · GCC 14.1 · C++17' },
+  wb: { api: 'https://wandbox.org/api/compile.json', compiler: 'gcc-13.2.0', label: 'Wandbox · g++ 13.2' },
+  timeout: 45000,
+};
+function firstLine(s) { return String(s || '').trim().split('\n').filter(Boolean).pop() || ''; }
+async function runJudge0(code, stdin) {
+  const ctl = new AbortController();
+  const to = setTimeout(() => ctl.abort(), JUDGE.timeout);
+  const t0 = performance.now();
+  try {
+    const res = await fetch(JUDGE.j0.api, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      signal: ctl.signal,
+      body: JSON.stringify({
+        language_id: JUDGE.j0.lang, source_code: code, stdin,
+        compiler_options: '-O2 -std=c++17', cpu_time_limit: 2, wall_time_limit: 8,
+      }),
+    });
+    const ms = Math.round(performance.now() - t0);
+    if (!res.ok) return { v: 'ERR', msg: 'Judge0 返回 HTTP ' + res.status, code: res.status === 429 ? '429' : 'HTTP', ms };
+    const j = await res.json();
+    const desc = (j.status && j.status.description) || '';
+    const time = j.time ? Math.round(parseFloat(j.time) * 1000) : null;
+    const mem = j.memory || null;
+    if (/Compilation Error/i.test(desc)) return { v: 'CE', msg: (j.compile_output || '编译失败').trim(), ms };
+    if (/Time Limit/i.test(desc)) return { v: 'TLE', msg: '运行超过 2 秒（评测机 CPU 时限）', ms, time, mem };
+    if (/Accepted/i.test(desc)) return { v: 'OK', out: j.stdout || '', err: j.stderr || '', ms, time, mem };
+    if (/Runtime Error|Exec Format/i.test(desc)) return { v: 'RE', msg: desc + (j.stderr ? '（' + firstLine(j.stderr) + '）' : ''), ms, time, mem, out: j.stdout || '' };
+    return { v: 'ERR', msg: desc || '评测机返回未知状态', code: 'STATUS', ms };
+  } catch (e) {
+    if (e && e.name === 'AbortError') return { v: 'ERR', msg: '评测机 45 秒没有响应', code: 'NET' };
+    return { v: 'ERR', msg: '连不上 Judge0：' + ((e && e.message) || '网络错误'), code: 'NET' };
+  } finally { clearTimeout(to); }
+}
+async function runWandbox(code, stdin) {
+  const ctl = new AbortController();
+  const to = setTimeout(() => ctl.abort(), 30000);
+  const t0 = performance.now();
+  try {
+    const res = await fetch(JUDGE.wb.api, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      signal: ctl.signal,
+      body: JSON.stringify({ compiler: JUDGE.wb.compiler, code, stdin, 'compiler-option-raw': '-std=c++17' }),
+    });
+    const ms = Math.round(performance.now() - t0);
+    const txt = await res.text();
+    let j = null;
+    try { j = JSON.parse(txt); } catch (e) {}
+    if (!j) return { v: 'ERR', msg: 'Wandbox 返回无法解析（HTTP ' + res.status + '）', code: 'HTTP', ms };
+    if (String(j.status) === '1') return { v: 'CE', msg: (j.compiler_error || j.compiler_message || '编译失败').trim(), ms };
+    const st = Number(j.status);
+    if (st >= 128) return { v: 'RE', msg: '运行异常（退出码 ' + st + '）', ms, out: j.program_output || '' };
+    if (st !== 0) return { v: 'RE', msg: '运行失败（status ' + j.status + '）', ms, out: j.program_output || '' };
+    return { v: 'OK', out: j.program_output || '', err: j.program_error || '', ms };
+  } catch (e) {
+    if (e && e.name === 'AbortError') return { v: 'ERR', msg: 'Wandbox 30 秒没有响应', code: 'NET' };
+    return { v: 'ERR', msg: '连不上 Wandbox：' + ((e && e.message) || '网络错误'), code: 'NET' };
+  } finally { clearTimeout(to); }
+}
+async function execRemote(code, stdin) {
+  const a = await runJudge0(code, stdin);
+  if (a.v !== 'ERR') return a;
+  const b = await runWandbox(code, stdin);
+  b.fallback = true;
+  return b;
+}
+function firstDiff(got, want) {
+  const a = got.split('\n'), b = want.split('\n');
+  let i = 0;
+  while (i < Math.max(a.length, b.length) && a[i] === b[i]) i++;
+  return { line: i + 1, gotLines: a.length, wantLines: b.length };
+}
+const VLABEL = { AC: 'AC', WA: 'WA', TLE: 'TLE', RE: 'RE', CE: 'CE', ERR: 'ERR', run: '评测中' };
+function ptChip(p, i) {
+  if (!p) return '<span class="pt">#' + (i + 1) + ' 待测</span>';
+  const cls = p.v === 'AC' ? 'ac' : p.v === 'WA' ? 'wa' : p.v === 'run' ? 'run' : p.v === '-' ? '' : 're';
+  const tail = p.v === 'AC' || p.v === 'WA' ? ' ' + (p.time != null ? p.time + 'ms' : Math.round(p.ms) + 'ms') : '';
+  return '<span class="pt ' + cls + '">#' + (i + 1) + ' ' + (VLABEL[p.v] || p.v) + tail + '</span>';
+}
+function subStatusClass(st) {
+  if (st === 'AC') return 'ac';
+  if (st === 'CE') return 'ce';
+  if (st === 'TLE') return 'tle';
+  if (st === 'RE') return 're';
+  if (st === 'ERR') return 're';
+  return 'wa';
+}
+
+function renderSubmit(q) {
+  const st = pstate(paper.id);
+  const subs = (st.subs && st.subs[q.id]) || [];
+  const last = subs[0];
+  let bigCls = '', bigTxt = '—', head = '还没提交过', desc = '写完代码点「提交评测」，4 个测试点在评测机上并行运行，通过一个拿 25 分。';
+  if (last) {
+    if (last.status === 'run') {
+      const done = last.pts.filter((p) => p && p.v && p.v !== 'run').length;
+      bigCls = 'run'; bigTxt = done + '/4';
+      head = '正在评测…'; desc = '评测机并行跑 4 个测试点，一般 5—8 秒出结果。';
+    } else if (last.status === 'CE') {
+      bigCls = 'wa'; bigTxt = 'CE'; head = '编译错误'; desc = '代码没编译过，得 0 分。下面是编译器原话，从第一条 error 看起。';
+    } else if (last.status === 'ERR') {
+      bigCls = 'wa'; bigTxt = '—'; head = '评测机连不上'; desc = '两个公共评测机都没响应。可以稍等重试，或切到「手动比对」在本机跑，成绩一样算。';
+    } else {
+      const pass = last.pts.filter((p) => p && p.v === 'AC').length;
+      bigCls = last.score === 100 ? 'ac' : last.score ? 'part' : 'wa';
+      bigTxt = last.score + '';
+      head = pass + '/4 通过 · ' + last.score + ' 分';
+      desc = '排队 + 编译 + 运行一共 ' + (last.ms / 1000).toFixed(1) + ' 秒，判定 ' + last.status + '。';
+    }
+  }
+  const doneN = last ? last.pts.filter((p) => p && p.v && p.v !== 'run').length : 0;
+  const prog = last && last.status === 'run' ? (doneN / 4) * 100 : last ? 100 : 0;
+  const waLines = last && last.status !== 'CE' ? last.pts.map((p, i) => p && p.v === 'WA' ? '#' + (i + 1) + ' 第 ' + p.line.line + ' 行开始不一致（你 ' + p.line.gotLines + ' 行 / 期望 ' + p.line.wantLines + ' 行）' : '').filter(Boolean) : [];
+  const reLines = last ? last.pts.map((p, i) => p && (p.v === 'RE' || p.v === 'TLE' || p.v === 'ERR') ? '#' + (i + 1) + ' ' + (p.msg || '') : '').filter(Boolean) : [];
+  $('tabBody').innerHTML = `
+    <div class="jhead">
+      <div class="jbig ${bigCls}">${bigTxt}</div>
+      <div><div style="font-weight:600">${esc(head)}</div><div style="font-size:12px;color:var(--fg2)">${esc(desc)}</div></div>
+      <div style="flex:1"></div>
+      <button class="primary" data-submit="1" ${judging || st.submitted ? 'disabled' : ''}>提交评测</button>
+    </div>
+    <div class="prog"><i style="width:${prog}%"></i></div>
+    <div class="ptrow">${q.cases.map((c, i) => ptChip(last && last.pts[i], i)).join('')}</div>
+    ${last && last.status === 'CE' ? '<pre class="errbox" style="margin-top:10px">' + esc(last.ce) + '</pre>' : ''}
+    ${waLines.length ? '<div class="hintline" style="margin-top:8px">' + waLines.join('；') + '</div>' : ''}
+    ${reLines.length ? '<div class="hintline" style="margin-top:6px">' + reLines.map(esc).join('<br>') + '</div>' : ''}
+    <div class="tip">评测机主用 ${JUDGE.j0.label}，连不上自动换 ${JUDGE.wb.label}。单点 CPU 时限 2 秒、内存 128MB 级别，和洛谷入门题一个量级。公共评测机会限流，连续失败就切「手动比对」，成绩照样算进成绩单。</div>
+    <h5 style="margin:14px 0 4px;font-size:12.5px;color:var(--fg2)">提交记录（${subs.length}）</h5>
+    ${subs.length ? '<table class="subs"><thead><tr><th>时间</th><th>结果</th><th>通过</th><th>得分</th><th>总耗时</th></tr></thead><tbody>' + subs.map((x, i) => `<tr class="row" data-sub="${i}"><td>${new Date(x.at).toLocaleTimeString('zh-CN', { hour12: false })}</td><td><span class="stb ${subStatusClass(x.status)}">${x.status === 'run' ? '评测中' : x.status}</span></td><td>${x.pts.filter((p) => p && p.v === 'AC').length}/4</td><td>${x.score}</td><td>${x.status === 'run' ? '—' : (x.ms / 1000).toFixed(1) + 's'}</td></tr>`).join('') + '</tbody></table>' : '<div style="font-size:12px;color:var(--fg3)">第一次提交会出现在这里。</div>'}`;
+}
+async function submitCode(q) {
+  if (judging) return;
+  const st = pstate(paper.id);
+  if (st.submitted) { alert('已经交卷了，本卷不能再提交。'); return; }
+  const code = $('code').value;
+  if (!code.trim()) { alert('编辑器是空的，先写代码。'); return; }
+  persistCode();
+  judging = true;
+  const log = { at: Date.now(), status: 'run', score: 0, ms: 0, ce: '', pts: [] };
+  st.subs = st.subs || {}; st.subs[q.id] = st.subs[q.id] || [];
+  st.subs[q.id].unshift(log);
+  st.res[q.id] = st.res[q.id] || {};
+  store.save(DB);
+  renderSubmit(q);
+  const t0 = performance.now();
+  await Promise.all(q.cases.map(async (c, i) => {
+    log.pts[i] = { v: 'run' };
+    const r = await execRemote(code, c.in);
+    log.pts[i] = r;
+    if (r.v === 'OK') {
+      if (norm(r.out) === norm(c.out)) { log.pts[i] = { v: 'AC', ms: r.ms, time: r.time, mem: r.mem }; st.res[q.id][i] = 'AC'; log.score += c.points; }
+      else { log.pts[i] = { v: 'WA', ms: r.ms, time: r.time, mem: r.mem, line: firstDiff(norm(r.out), norm(c.out)) }; st.res[q.id][i] = 'WA'; }
+    } else if (r.v === 'CE') {
+      log.ce = r.msg;
+    } else {
+      st.res[q.id][i] = 'WA';
+    }
+    store.save(DB); renderSubmit(q); renderPnav();
+  }));
+  log.ms = Math.round(performance.now() - t0);
+  const vs = log.pts.map((p) => p.v);
+  log.status = vs.includes('CE') ? 'CE'
+    : vs.every((v) => v === 'AC') ? 'AC'
+    : vs.includes('ERR') ? 'ERR'
+    : vs.includes('TLE') ? 'TLE'
+    : vs.includes('RE') ? 'RE' : 'WA';
+  if (log.status === 'CE') { log.score = 0; }
+  judging = false;
+  store.save(DB); renderSubmit(q); renderPnav();
+}
+function showSubmission(q, idx) {
+  const st = pstate(paper.id);
+  const log = ((st.subs && st.subs[q.id]) || [])[idx];
+  if (!log) return;
+  const rows = log.pts.map((p, i) => `<tr><td>#${i + 1}</td><td><span class="stb ${p.v === 'AC' ? 'ac' : p.v === 'WA' ? 'wa' : 're'}">${VLABEL[p.v] || p.v}</span></td><td>${p.time != null ? p.time + 'ms' : p.ms ? Math.round(p.ms) + 'ms' : '—'}</td><td>${p.mem ? (p.mem / 1024).toFixed(1) + 'MB' : '—'}</td><td>${p.v === 'WA' ? '第 ' + p.line.line + ' 行起不一致' : p.v === 'RE' || p.v === 'TLE' || p.v === 'ERR' ? esc(p.msg || '') : p.v === 'AC' ? '输出一致' : '—'}</td></tr>`).join('');
+  showSheet('提交详情 · ' + q.title, `
+    <div style="font-size:12.5px;color:var(--fg2);margin-bottom:10px">${new Date(log.at).toLocaleString('zh-CN', { hour12: false })} · 判定 <b style="color:var(--${log.status === 'AC' ? 'ok' : 'bad'})">${log.status}</b> · ${log.score} 分 · 总耗时 ${(log.ms / 1000).toFixed(1)}s</div>
+    <table class="subs"><thead><tr><th>测试点</th><th>结果</th><th>运行时间</th><th>内存</th><th>说明</th></tr></thead><tbody>${rows}</tbody></table>
+    ${log.ce ? '<div style="margin-top:12px;font-size:12px;color:var(--fg2)">编译输出</div><pre class="errbox" style="margin-top:6px">' + esc(log.ce) + '</pre>' : ''}
+    <div class="tip">运行时间由评测机给出；总耗时含排队与编译，所以比单点时间长。</div>`);
+}
+$('tabBody').addEventListener('click', (e) => {
+  const q = paper.problems[cur];
+  if (e.target.closest('[data-submit]')) { submitCode(q); return; }
+  const sub = e.target.closest('[data-sub]');
+  if (sub) { showSubmission(q, +sub.dataset.sub); return; }
+});
 
 /* ---------------- 代码体检 ---------------- */
 const RULES = [
@@ -604,6 +823,7 @@ function submit(auto) {
   clearInterval(timer);
   $('clock').textContent = '已交卷'; $('clock').className = 'clock done';
   renderPnav();
+  if (!$('exam').hidden) renderTab();
   showReport();
   if (auto) alert('时间到，已自动交卷。');
 }
