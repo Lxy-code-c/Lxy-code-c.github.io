@@ -4,12 +4,13 @@ import path from 'path';
 import { execSync } from 'child_process';
 import { ORIGINAL_A } from '../bank/original-a.mjs';
 import { ORIGINAL_B } from '../bank/original-b.mjs';
+import { ORIGINAL_C } from '../bank/original-c.mjs';
 import { cases } from '../exam/gen-cases.mjs';
 
 const ROOT = path.resolve('.');
 const TMP = '/tmp/exam-build';
 fs.mkdirSync(TMP, { recursive: true });
-const ALL = [...ORIGINAL_A, ...ORIGINAL_B];
+const ALL = [...ORIGINAL_A, ...ORIGINAL_B, ...ORIGINAL_C];
 const norm = (s) => s.replace(/\r/g, '').replace(/[ \t]+$/gm, '').replace(/\n+$/, '');
 
 export const PAPERS = [
@@ -27,6 +28,11 @@ export const PAPERS = [
     id: 'C', name: '模拟卷 C · 决赛模拟', level: 'S8–S10',
     note: 'BFS、动规。这卷的时间分配最像真赛：前两题必须 40 分钟内解决。',
     problems: ['ORI-22', 'ORI-24', 'ORI-25', 'ORI-26'],
+  },
+  {
+    id: 'D', name: '模拟卷 D · 图论与树', level: 'S8–S11',
+    note: '网格搜索、无权图最短路、并查集、二叉树重建。这一卷考的是"能不能把模型建对"，代码本身很短。',
+    problems: ['ORI-28', 'ORI-29', 'ORI-30', 'ORI-31'],
   },
 ];
 
@@ -66,6 +72,7 @@ console.log(report.join('\n'));
 // 渲染页面
 const tpl = fs.readFileSync('exam/template.html', 'utf8');
 const data = {
+  casesUrl: 'testdata/testdata.json?v=' + Date.now().toString(36),
   papers: PAPERS.map((p) => ({
     id: p.id, name: p.name, level: p.level, note: p.note,
     problems: p.problems.map((pid) => {
@@ -74,13 +81,18 @@ const data = {
         id: o.id, title: o.title, stage: o.stage, difficulty: o.difficulty, tags: o.tags,
         summary: o.summary, statement: o.statement, input: o.input, output: o.output,
         samples: o.samples, limits: o.limits, hint: o.hint, solution: o.solution, code: o.code,
-        cases: testdata[pid],
+        tl: o.tl || 1, ml: o.ml || 131072,
+        caseCount: testdata[pid].length,
+        caseNames: testdata[pid].map((c) => c.name),
+        casePoints: testdata[pid][0].points,
       };
     }),
   })),
 };
 const outDir = process.argv[2] || 'dist-exam';
 fs.mkdirSync(outDir, { recursive: true });
+fs.mkdirSync(path.join(outDir, 'testdata'), { recursive: true });
+fs.writeFileSync(path.join(outDir, 'testdata', 'testdata.json'), JSON.stringify(testdata));
 const html = tpl.replace('/*__DATA__*/', JSON.stringify(data));
 fs.writeFileSync(path.join(outDir, 'index.html'), html);
-console.log(`模拟考试页已生成：${outDir}/index.html（${(html.length / 1024).toFixed(0)} KB，3 卷 12 题 48 个测试点）`);
+console.log(`模拟考试页已生成：${outDir}/index.html（${(html.length / 1024).toFixed(0)} KB，${PAPERS.length} 卷 ${PAPERS.length * 4} 题 ${PAPERS.length * 16} 个测试点）`);

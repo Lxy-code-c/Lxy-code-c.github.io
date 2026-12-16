@@ -249,6 +249,16 @@ int main() {
 `;
 
 /* ---------------- 存储 ---------------- */
+const CASES = {};
+let casesLoading = null;
+function ensureCases() {
+  if (casesLoading) return casesLoading;
+  casesLoading = fetch(DATA.casesUrl).then((r) => r.json()).then((j) => { Object.assign(CASES, j); return CASES; })
+    .catch((e) => { casesLoading = null; throw e; });
+  return casesLoading;
+}
+const caseOf = (q, i) => (CASES[q.id] || [])[i];
+
 const store = {
   load() { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } },
   save(o) { try { localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) {} },
@@ -475,8 +485,14 @@ function renderTab() {
 document.querySelectorAll('.tabs button').forEach((b) => b.addEventListener('click', () => { tab = b.dataset.tab; renderTab(); }));
 
 function renderTests(q) {
+  if (!CASES[q.id]) {
+    $('tabBody').innerHTML = '<div class="locked">正在加载本题测试数据…</div>';
+    ensureCases().then(() => { if (tab === 'test') renderTests(q); })
+      .catch(() => { $('tabBody').innerHTML = '<div class="locked">测试数据加载失败，检查网络后重新点开这个标签。</div>'; });
+    return;
+  }
   $('tabBody').innerHTML = `<div style="font-size:12.5px;color:var(--fg2);margin-bottom:10px">不联网的兜底判分：点「输入」拿数据，本机跑完把输出粘回来逐字符比对。评测机排队或限流时用这个，成绩同样记入成绩单。</div>` +
-    q.cases.map((c, i) => {
+    CASES[q.id].map((c, i) => {
       const r = loadRes(q.id, i);
       const cls = r === 'AC' ? 'ac' : r === 'WA' ? 'wa' : '';
       return `<div class="case" data-case="${i}">
@@ -496,7 +512,7 @@ $('tabBody').addEventListener('click', (e) => {
   const cp = e.target.closest('[data-copy]');
   if (cp) {
     const i = +cp.dataset.copy;
-    navigator.clipboard.writeText(q.cases[i].in).then(() => { cp.textContent = '已复制'; setTimeout(() => (cp.textContent = '复制输入'), 1200); })
+    navigator.clipboard.writeText(caseOf(q, i).in).then(() => { cp.textContent = '已复制'; setTimeout(() => (cp.textContent = '复制输入'), 1200); })
       .catch(() => alert('浏览器不允许自动复制，请点「显示输入」手动选择'));
     return;
   }
@@ -505,7 +521,8 @@ $('tabBody').addEventListener('click', (e) => {
     const i = +pk.dataset.peek;
     if (!st.submitted && !confirm('看期望输出等于提前知道答案，成绩单上会记为「看过答案」。确定要看？')) return;
     st.viewed[q.id] = st.viewed[q.id] || {}; st.viewed[q.id][i] = 1; store.save(DB);
-    showSheet('测试点 #' + (i + 1) + ' 期望输出', `<pre style="white-space:pre-wrap;font-family:var(--mono);font-size:12px;background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:12px;max-height:60vh;overflow:auto">${esc(q.cases[i].out.length > 6000 ? q.cases[i].out.slice(0, 6000) + '\n…（已截断）' : q.cases[i].out)}</pre>`);
+    const cc = caseOf(q, i);
+    showSheet('测试点 #' + (i + 1) + ' 期望输出', `<pre style="white-space:pre-wrap;font-family:var(--mono);font-size:12px;background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:12px;max-height:60vh;overflow:auto">${esc(cc.out.length > 6000 ? cc.out.slice(0, 6000) + '\n…（已截断）' : cc.out)}</pre>`);
     return;
   }
   const jd = e.target.closest('[data-judge]');
@@ -516,12 +533,12 @@ function judge(q, i) {
   const st = pstate(paper.id);
   const mine = $('out-' + i).value;
   st.outs[q.id] = st.outs[q.id] || {}; st.outs[q.id][i] = mine;
-  const want = norm(q.cases[i].out), got = norm(mine);
+  const want = norm(caseOf(q, i).out), got = norm(mine);
   const ok = got === want;
   st.res[q.id] = st.res[q.id] || {}; st.res[q.id][i] = ok ? 'AC' : 'WA';
   store.save(DB);
   const msg = $('msg-' + i), vd = document.querySelector(`.case[data-case="${i}"] .verdict`);
-  if (ok) { msg.textContent = '通过，+' + q.cases[i].points + ' 分'; msg.style.color = 'var(--ok)'; vd.textContent = 'AC 通过'; vd.className = 'verdict ac'; }
+  if (ok) { msg.textContent = '通过，+' + q.casePoints + ' 分'; msg.style.color = 'var(--ok)'; vd.textContent = 'AC 通过'; vd.className = 'verdict ac'; }
   else {
     const a = got.split('\n'), b = want.split('\n');
     let d = 0; while (d < Math.max(a.length, b.length) && a[d] === b[d]) d++;
@@ -596,6 +613,20 @@ async function runWandbox(code, stdin) {
     return { v: 'ERR', msg: '连不上 Wandbox：' + ((e && e.message) || '网络错误'), code: 'NET' };
   } finally { clearTimeout(to); }
 }
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+async function pool(items, limit, worker) {
+  let next = 0;
+  const run = async () => { while (next < items.length) { const i = next++; await worker(items[i], i); } };
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, run));
+}
+async function execPoint(code, stdin, q) {
+  for (let k = 0; k < 3; k++) {
+    const r = await execRemote(code, stdin, q);
+    const throttled = r.v === 'ERR' && (r.code === '429' || r.code === 'NET' || r.code === 'HTTP' || r.code === 'STATUS');
+    if (!throttled || k === 2) return r;
+    await sleep(900 * (k + 1) + Math.random() * 400);
+  }
+}
 async function execRemote(code, stdin, q) {
   const tl = Math.min(10, Math.max(1, q.tl || 1));
   const ml = q.ml || 131072;
@@ -661,7 +692,7 @@ function renderSubmit(q) {
       <button class="primary" data-submit="1" ${judging || st.submitted ? 'disabled' : ''}>提交评测</button>
     </div>
     <div class="prog"><i style="width:${prog}%"></i></div>
-    <div class="ptrow">${q.cases.map((c, i) => ptChip(last && last.pts[i], i)).join('')}</div>
+    <div class="ptrow">${Array.from({ length: q.caseCount }, (_, i) => ptChip(last && last.pts[i], i)).join('')}</div>
     ${last && last.status === 'CE' ? '<pre class="errbox" style="margin-top:10px">' + esc(last.ce) + '</pre>' : ''}
     ${waLines.length ? '<div class="hintline" style="margin-top:8px">' + waLines.join('；') + '</div>' : ''}
     ${reLines.length ? '<div class="hintline" style="margin-top:6px">' + reLines.map(esc).join('<br>') + '</div>' : ''}
@@ -676,6 +707,11 @@ async function submitCode(q) {
   const code = $('code').value;
   if (!code.trim()) { alert('编辑器是空的，先写代码。'); return; }
   persistCode();
+  if (!CASES[q.id]) {
+    tab = 'submit'; $('tabBody').innerHTML = '<div class="locked">正在加载测试数据…</div>';
+    try { await ensureCases(); } catch (e) { $('tabBody').innerHTML = '<div class="locked">测试数据加载失败，检查网络后重试。</div>'; return; }
+    renderTab();
+  }
   judging = true;
   const log = { at: Date.now(), status: 'run', score: 0, ms: 0, ce: '', pts: [] };
   st.subs = st.subs || {}; st.subs[q.id] = st.subs[q.id] || [];
@@ -684,12 +720,15 @@ async function submitCode(q) {
   store.save(DB);
   renderSubmit(q);
   const t0 = performance.now();
-  await Promise.all(q.cases.map(async (c, i) => {
-    log.pts[i] = { v: 'run' };
-    const r = await execRemote(code, c.in, q);
+  const cs = CASES[q.id];
+  cs.forEach((_, i) => { log.pts[i] = { v: '-' }; });
+  await pool(cs, 2, async (c, i) => {
+    log.pts[i] = { v: 'run' }; renderSubmit(q);
+    await sleep(i * 260);
+    const r = await execPoint(code, c.in, q);
     log.pts[i] = r;
     if (r.v === 'OK') {
-      if (norm(r.out) === norm(c.out)) { log.pts[i] = { v: 'AC', ms: r.ms, time: r.time, mem: r.mem }; st.res[q.id][i] = 'AC'; log.score += c.points; }
+      if (norm(r.out) === norm(c.out)) { log.pts[i] = { v: 'AC', ms: r.ms, time: r.time, mem: r.mem }; st.res[q.id][i] = 'AC'; log.score += q.casePoints; }
       else { log.pts[i] = { v: 'WA', ms: r.ms, time: r.time, mem: r.mem, line: firstDiff(norm(r.out), norm(c.out)) }; st.res[q.id][i] = 'WA'; }
     } else if (r.v === 'CE') {
       log.ce = r.msg;
@@ -697,7 +736,7 @@ async function submitCode(q) {
       st.res[q.id][i] = 'WA';
     }
     store.save(DB); renderSubmit(q); renderPnav();
-  }));
+  });
   log.ms = Math.round(performance.now() - t0);
   const vs = log.pts.map((p) => p.v);
   log.status = vs.includes('CE') ? 'CE'
@@ -799,7 +838,7 @@ function scoreOf(id) {
   let s = 0;
   p.problems.forEach((q) => {
     const r = st.res && st.res[q.id] ? st.res[q.id] : {};
-    Object.values(r).forEach((v) => { if (v === 'AC') s += q.cases[0].points; });
+    Object.values(r).forEach((v) => { if (v === 'AC') s += q.casePoints; });
   });
   return s;
 }
@@ -866,12 +905,7 @@ $('mask').addEventListener('click', (e) => { if (e.target === $('mask')) $('mask
 
 /* ---------------- 顶栏按钮 ---------------- */
 $('btnSubmit').onclick = () => submit(false);
-$('btnBack').onclick = () => { persistCode(); function initBrand() {
-  const n = DATA.papers.reduce((a, p) => a + p.problems.length, 0);
-  $('brandTag').textContent = DATA.papers.length + ' 卷 · ' + n + ' 题 · ' + n * 4 + ' 个测试点';
-}
-initBrand();
-renderHome(); clearInterval(timer); };
+$('btnBack').onclick = () => { persistCode(); renderHome(); clearInterval(timer); };
 $('btnTheme').onclick = () => {
   const cur2 = document.documentElement.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
   document.documentElement.setAttribute('data-theme', cur2);
@@ -881,6 +915,10 @@ try { const th = localStorage.getItem(KEY + '_theme'); if (th) document.document
 window.addEventListener('beforeunload', () => { if (paper) persistCode(); });
 
 /* ---------------- 启动 ---------------- */
+(function initBrand() {
+  const n = DATA.papers.reduce((a, p) => a + p.problems.length, 0);
+  $('brandTag').textContent = DATA.papers.length + ' 卷 · ' + n + ' 题 · ' + n * 4 + ' 个测试点';
+})();
 renderHome();
 (function restore() {
   const running = DATA.papers.find((p) => DB[p.id] && DB[p.id].startedAt && !DB[p.id].submitted);
