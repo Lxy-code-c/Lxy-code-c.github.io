@@ -143,6 +143,22 @@
     "GEN-0089",
     "GEN-0090"
    ]
+  },
+  {
+   "at": "2026-12-17T22:45:15.801Z",
+   "seed": 103703261,
+   "ids": [
+    "GEN-0091",
+    "GEN-0092",
+    "GEN-0093",
+    "GEN-0094",
+    "GEN-0095",
+    "GEN-0096",
+    "GEN-0097",
+    "GEN-0098",
+    "GEN-0099",
+    "GEN-0100"
+   ]
   }
  ],
  "items": [
@@ -1270,8 +1286,133 @@
    ],
    "title": "7 个点 5 条边有几个连通块",
    "summary": "无向图求连通块个数。"
+  },
+  {
+   "id": "GEN-0091",
+   "family": "rangeSum",
+   "stage": "S5",
+   "difficulty": 2,
+   "tags": [
+    "前缀和",
+    "区间查询"
+   ],
+   "title": "区间和查询（7 个数，4 次询问）",
+   "summary": "给定数组，多次询问区间 [l, r] 的和。"
+  },
+  {
+   "id": "GEN-0092",
+   "family": "gridPath",
+   "stage": "S9",
+   "difficulty": 2,
+   "tags": [
+    "BFS",
+    "网格",
+    "最短路"
+   ],
+   "title": "4×5 迷宫最短路",
+   "summary": "0 可走 1 是墙，四方向移动，求左上到右下最少步数。"
+  },
+  {
+   "id": "GEN-0093",
+   "family": "maxSubarray",
+   "stage": "S6",
+   "difficulty": 2,
+   "tags": [
+    "动态规划",
+    "贪心",
+    "分治"
+   ],
+   "title": "最大子段和（6 个数）",
+   "summary": "求和最大的连续子段。"
+  },
+  {
+   "id": "GEN-0094",
+   "family": "unionCount",
+   "stage": "S10",
+   "difficulty": 2,
+   "tags": [
+    "并查集",
+    "连通块",
+    "图"
+   ],
+   "title": "6 个点 1 条边有几个连通块",
+   "summary": "无向图求连通块个数。"
+  },
+  {
+   "id": "GEN-0095",
+   "family": "primeCount",
+   "stage": "S7",
+   "difficulty": 2,
+   "tags": [
+    "质数",
+    "筛法",
+    "数论"
+   ],
+   "title": "1 到 61 有几个质数",
+   "summary": "统计 1 到 n 之间质数的个数。"
+  },
+  {
+   "id": "GEN-0096",
+   "family": "diffArray",
+   "stage": "S5",
+   "difficulty": 2,
+   "tags": [
+    "差分",
+    "区间修改"
+   ],
+   "title": "5 个数的 3 次区间加",
+   "summary": "多次区间加，最后输出整个数组。"
+  },
+  {
+   "id": "GEN-0097",
+   "family": "baseConv",
+   "stage": "S3",
+   "difficulty": 1,
+   "tags": [
+    "进制",
+    "字符串"
+   ],
+   "title": "十进制转 16 进制",
+   "summary": "把十进制整数转换成 k 进制表示。"
+  },
+  {
+   "id": "GEN-0098",
+   "family": "binSearch",
+   "stage": "S4",
+   "difficulty": 2,
+   "tags": [
+    "二分",
+    "查找"
+   ],
+   "title": "在 8 个有序数里找第一个不小于 x 的位置",
+   "summary": "有序数组中找第一个大于等于 x 的下标。"
+  },
+  {
+   "id": "GEN-0099",
+   "family": "greedyMeet",
+   "stage": "S11",
+   "difficulty": 3,
+   "tags": [
+    "贪心",
+    "区间",
+    "排序"
+   ],
+   "title": "4 个会议最多能参加几个",
+   "summary": "区间选点：选出最多互不重叠的区间。"
+  },
+  {
+   "id": "GEN-0100",
+   "family": "vowelCount",
+   "stage": "S2",
+   "difficulty": 1,
+   "tags": [
+    "字符串",
+    "计数"
+   ],
+   "title": "「peach…」等 3 个单词里的元音",
+   "summary": "统计「peach grape apple」里 aeiou 的个数。"
   }
  ],
- "next": 91,
- "updatedAt": "2026-12-17T18:58:02.381Z"
+ "next": 101,
+ "updatedAt": "2026-12-17T22:45:15.801Z"
 }
