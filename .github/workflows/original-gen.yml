@@ -1,0 +1,55 @@
+name: Generate original problems
+
+# 每小时生成 10 道原创题（10 个题族轮转，参数随机），只提交数据文件。
+# 页面通过 bank/data/generated/manifest.json 按需加载，所以这里不需要重建 index.html。
+on:
+  schedule:
+    # 每小时的第 8 分钟（避开整点的目录同步，减少 push 冲突）
+    - cron: '8 * * * *'
+  workflow_dispatch:
+    inputs:
+      count:
+        description: '本次生成多少道（默认 10）'
+        required: false
+        default: '10'
+      seed:
+        description: '随机种子（留空则用当前时间）'
+        required: false
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: original-gen
+  cancel-in-progress: false
+
+jobs:
+  gen:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+
+      - name: Generate a batch of 10
+        working-directory: bank
+        run: |
+          if [ -n "${{ inputs.seed }}" ]; then
+            node gen-batch.mjs --count "${{ inputs.count || '10' }}" --seed "${{ inputs.seed }}"
+          else
+            node gen-batch.mjs --count "${{ inputs.count || '10' }}"
+          fi
+
+      - name: Commit generated problems
+        run: |
+          if git diff --quiet -- bank/data/generated; then
+            echo 'no change'
+            exit 0
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add bank/data/generated
+          git commit -m "chore: generate original problems batch ($(date -u +%Y-%m-%dT%HZ))"
+          git push
