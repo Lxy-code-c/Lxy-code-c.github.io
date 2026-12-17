@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>现场出题 · CSP-J 题库</title>
+<style>
+  :root {
+    --bg: #0f1115; --panel: #171a21; --panel-2: #1e222b; --border: #2a2f3a;
+    --text: #e6e9ef; --muted: #98a1b3; --accent: #7c9cff; --accent-2: #4ade80;
+    --radius: 14px;
+  }
+  @media (prefers-color-scheme: light) {
+    :root { --bg: #f6f7fb; --panel: #ffffff; --panel-2: #f1f3f9; --border: #e2e6ef; --text: #1b1f27; --muted: #5d6879; --accent: #3b5bdb; --accent-2: #0f9d58; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.7 -apple-system, "PingFang SC", "Microsoft YaHei", system-ui, sans-serif; }
+  a { color: inherit; }
+  .wrap { max-width: 900px; margin: 0 auto; padding: 24px 18px 60px; }
+  header.top { display: flex; align-items: center; gap: 12px; margin-bottom: 22px; }
+  .logo { width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; background: linear-gradient(140deg, var(--accent), #a78bfa); color: #fff; font-weight: 700; }
+  .top h1 { font-size: 19px; margin: 0; }
+  .top p { margin: 2px 0 0; font-size: 12.5px; color: var(--muted); }
+  .top .spacer { flex: 1; }
+  .btn { border: 1px solid var(--border); background: var(--panel); color: var(--text); padding: 9px 14px; border-radius: 10px; font-size: 13.5px; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; }
+  .btn:hover { border-color: var(--accent); }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+  .card { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px; }
+  .ask label { font-size: 13px; color: var(--muted); display: block; margin-bottom: 6px; }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  input[type="text"], select { background: var(--panel-2); border: 1px solid var(--border); color: var(--text); border-radius: 10px; padding: 10px 12px; font-size: 14px; outline: none; }
+  input[type="text"] { flex: 1 1 320px; }
+  input[type="text"]:focus, select:focus { border-color: var(--accent); }
+  .chips { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+  .chip { font-size: 12.5px; padding: 5px 11px; border-radius: 999px; border: 1px solid var(--border); background: var(--panel-2); cursor: pointer; color: var(--muted); }
+  .chip:hover { color: var(--text); border-color: var(--accent); }
+  .meta-line { margin-top: 14px; font-size: 12.5px; color: var(--muted); }
+  #out { margin-top: 18px; }
+  .qhead { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 8px; }
+  .badge { font-size: 11.5px; padding: 2px 9px; border-radius: 999px; border: 1px solid var(--border); color: var(--muted); }
+  .badge.stage { color: var(--accent); border-color: currentColor; }
+  .badge.time { color: var(--accent-2); border-color: currentColor; }
+  h2.qtitle { font-size: 20px; margin: 6px 0 14px; }
+  .sec { margin-top: 18px; }
+  .sec h4 { margin: 0 0 8px; font-size: 13px; color: var(--muted); font-weight: 600; letter-spacing: .3px; }
+  .prose p { margin: 0 0 10px; }
+  .prose code { background: var(--panel-2); padding: 1px 5px; border-radius: 5px; font-size: 13px; }
+  .samples { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  @media (max-width: 640px) { .samples { grid-template-columns: 1fr; } }
+  .io { border: 1px solid var(--border); border-radius: 10px; overflow: hidden; background: var(--panel-2); }
+  .io .bar { display: flex; justify-content: space-between; align-items: center; padding: 6px 10px; font-size: 12px; color: var(--muted); border-bottom: 1px solid var(--border); }
+  .io pre { margin: 0; padding: 10px; font-size: 12.5px; white-space: pre-wrap; word-break: break-word; font-family: ui-monospace, Menlo, monospace; }
+  .copy { cursor: pointer; color: var(--accent); background: none; border: none; font-size: 12px; }
+  .ed { border: 1px solid var(--border); border-radius: 12px; padding: 14px; margin-top: 12px; background: var(--panel-2); }
+  .who { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; font-size: 13px; }
+  .who .ava { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: var(--panel); border: 1px solid var(--border); }
+  .who .like { margin-left: auto; color: var(--muted); font-size: 12px; }
+  .vtag { font-size: 11px; border: 1px solid var(--border); border-radius: 999px; padding: 1px 6px; color: var(--muted); }
+  .ed h3 { margin: 0 0 4px; font-size: 14.5px; }
+  .cx { font-size: 12px; color: var(--muted); margin-bottom: 8px; }
+  .voice { margin-top: 10px; padding: 9px 11px; border-radius: 10px; background: var(--panel); border-left: 3px solid var(--accent); font-size: 13px; }
+  .code-wrap { margin-top: 10px; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; background: #0b0d12; }
+  @media (prefers-color-scheme: light) { .code-wrap { background: #0f1218; } }
+  .code-wrap .bar { display: flex; justify-content: space-between; align-items: center; padding: 6px 10px; font-size: 12px; color: #9aa4b8; border-bottom: 1px solid #232734; }
+  .code-wrap pre { margin: 0; padding: 12px; overflow: auto; font-size: 12.5px; line-height: 1.6; color: #e6e9ef; font-family: ui-monospace, Menlo, monospace; }
+  ul.pit { margin: 0; padding-left: 20px; font-size: 13.5px; }
+  ul.pit li { margin: 5px 0; }
+  .hint { font-size: 12.5px; color: var(--muted); }
+  .actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 18px; }
+  .empty { color: var(--muted); font-size: 13.5px; }
+  .fav-item { display: flex; gap: 10px; align-items: baseline; font-size: 13.5px; padding: 6px 0; border-bottom: 1px dashed var(--border); }
+  .fav-item:last-child { border-bottom: 0; }
+  .fav-item .id { color: var(--muted); font-size: 12px; }
+  .toast { position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%) translateY(20px); background: #111; color: #fff; padding: 9px 16px; border-radius: 10px; font-size: 13px; opacity: 0; transition: .22s; pointer-events: none; }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="logo">C</div>
+    <div>
+      <h1>现场出题</h1>
+      <p>说一句你想要什么题，当场生成：题面、样例、三种解法，全部原创</p>
+    </div>
+    <div class="spacer"></div>
+    <a class="btn" href="./">← 题库</a>
+    <a class="btn" href="../exam/">考场</a>
+  </header>
+
+  <section class="card ask">
+    <label for="want">你想练什么？（可留空直接随机）</label>
+    <div class="row">
+      <input id="want" type="text" placeholder="例如：并查集、BFS 走迷宫、二分找下界、最大子段和、进制转换">
+      <select id="diff">
+        <option value="any">难度：随便</option>
+        <option value="1">难度：入门</option>
+        <option value="2">难度：普及-</option>
+        <option value="3">难度：稍难</option>
+      </select>
+      <button class="btn primary" id="go">现场出一道</button>
+    </div>
+    <div class="chips" id="chips"></div>
+    <div class="meta-line" id="stat">还没有生成。点上面的按钮，或在下面点一个标签。</div>
+  </section>
+
+  <div id="out"></div>
+
+  <section class="card sec" id="favBox" hidden>
+    <h4>我这台机器上收藏的（存在浏览器本地，不上传）</h4>
+    <div id="favList"></div>
+    <div class="actions"><button class="btn" id="clearFav">清空收藏</button></div>
+  </section>
+</div>
+<div class="toast" id="toast"></div>
+
+<script type="module">
+import { rnd } from './gen/families-a.mjs';
+import { FAMILIES_A } from './gen/families-a.mjs';
+import { FAMILIES_B } from './gen/families-b.mjs';
+import { enrichApproaches } from './gen/authors.mjs';
+
+const FAMILIES = [...FAMILIES_A, ...FAMILIES_B];
+const $ = (id) => document.getElementById(id);
+
+/* 需求关键词 → 题族。命中就优先用，没命中就按难度随机。 */
+const KEYWORDS = [
+  { re: /并查集|连通|图|集合|合并/, family: 'unionCount' },
+  { re: /bfs|广度|迷宫|网格|最短路|路径/, family: 'gridPath' },
+  { re: /二分|查找|下界|lower|有序/, family: 'binSearch' },
+  { re: /dp|动态规划|最大子段|子段和|连续/, family: 'maxSubarray' },
+  { re: /贪心|区间|会议|安排|不重叠/, family: 'greedyMeet' },
+  { re: /前缀和|区间和|查询和|求和/, family: 'rangeSum' },
+  { re: /差分|区间加|区间修改/, family: 'diffArray' },
+  { re: /质数|素数|筛|数论/, family: 'primeCount' },
+  { re: /进制|转换|二进制|十六进制/, family: 'baseConv' },
+  { re: /字符串|元音|统计字符|计数/, family: 'vowelCount' },
+];
+
+const CHIPS = [
+  ['并查集', '并查集'], ['BFS 迷宫', 'BFS 迷宫'], ['二分', '二分找下界'],
+  ['最大子段和', '最大子段和'], ['贪心', '贪心选区间'], ['前缀和', '前缀和'],
+  ['差分', '区间加差分'], ['质数筛', '质数筛'], ['进制转换', '进制转换'], ['字符串', '字符串统计'],
+];
+
+let serial = 0;
+const HISTORY = [];
+
+function mulberry32(seed) {
+  let a = seed >>> 0;
+  return function () {
+    a |= 0; a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+const SUP = { '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴', '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹' };
+const TEX = [
+  [/\$/g, ''], [/\\times/g, '×'], [/\\cdot/g, '·'], [/\\le(q)?\b/g, '≤'], [/\\ge(q)?\b/g, '≥'],
+  [/\\ne(q)?\b/g, '≠'], [/\\cdots|\\ldots|\\dots/g, '…'], [/\\lfloor/g, '⌊'], [/\\rfloor/g, '⌋'],
+  [/\\lceil/g, '⌈'], [/\\rceil/g, '⌉'], [/\\pm/g, '±'], [/\\infty/g, '∞'], [/\\to/g, '→'],
+  [/\\sum/g, 'Σ'], [/\\sqrt\{([^}]*)\}/g, '√($1)'], [/\\frac\{([^}]*)\}\{([^}]*)\}/g, '($1)/($2)'],
+  [/\\max/g, ' max '], [/\\min/g, ' min '], [/\\log/g, ' log '],
+  [/\\\{/g, '{'], [/\\\}/g, '}'], [/\\[a-zA-Z]+/g, ''],
+];
+
+function esc(s) {
+  return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+/** $...$ 里的 LaTeX 换成 Unicode；10^5 换成上标 */
+function tex(src) {
+  return String(src).replace(/\$([^$]+)\$/g, (_, inner) => {
+    let t = inner;
+    for (const [re, to] of TEX) t = t.replace(re, to);
+    return t.replace(/\^\{?(\d+)\}?/g, (_, d) => d.split('').map((c) => SUP[c] || c).join(''))
+      .replace(/\\[,;:! ]/g, ' ').replace(/\s{2,}/g, ' ').trim();
+  });
+}
+
+function prose(text) {
+  if (!text) return '';
+  return String(text).trim().split(/\n{2,}/).map((p) => {
+    const html = esc(tex(p))
+      .replace(/`([^`]+)`/g, '<code>$1</code>')
+      .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+    return '<p>' + html.replace(/\n/g, '<br>') + '</p>';
+  }).join('');
+}
+
+function pickFamily(want, diff) {
+  let pool = FAMILIES;
+  if (diff !== 'any') pool = pool.filter((f) => String(f.difficulty) === diff);
+  if (!pool.length) pool = FAMILIES;
+  for (const k of KEYWORDS) if (k.re.test(want)) {
+    const hit = pool.find((f) => f.family === k.family);
+    if (hit) return hit;
+    const anyHit = FAMILIES.find((f) => f.family === k.family);
+    if (anyHit) return anyHit;
+  }
+  return pool[Math.floor(Math.random() * pool.length)];
+}
+
+function build(want, diff) {
+  const t0 = performance.now();
+  const fam = pickFamily(want, diff);
+  const seed = Math.floor(Math.random() * 2 ** 31);
+  const rand = mulberry32(seed);
+  const p = fam.params(rand);
+  const approaches = enrichApproaches('LIVE-' + seed, fam.family, fam.approaches(p));
+  const q = {
+    id: 'LIVE-' + String(++serial).padStart(3, '0'),
+    family: fam.family, stage: fam.stage, difficulty: fam.difficulty, tags: fam.tags,
+    title: fam.title(p), summary: typeof fam.summary === 'function' ? fam.summary(p) : fam.summary,
+    statement: fam.statement(p), input: fam.input(p), output: fam.output(p),
+    limits: fam.limits(p), hint: fam.hint(p), samples: fam.samples(p),
+    intro: fam.intro, approaches, pitfalls: fam.pitfalls, variants: fam.variants,
+    seed,
+  };
+  q.ms = Math.max(1, Math.round(performance.now() - t0));
+  return q;
+}
+
+function authorsOf(q) {
+  return q.approaches.filter((a) => a.author).length;
+}
+
+function render(q) {
+  const s = q.samples[0];
+  const html = `
+    <div class="card">
+      <div class="qhead">
+        <span class="badge stage">${esc(q.stage)}</span>
+        <span class="badge">${esc(q.tags.join(' · '))}</span>
+        <span class="badge">${'★'.repeat(q.difficulty || 1)}</span>
+        <span class="badge time">生成耗时 ${q.ms} ms</span>
+        <span class="badge">#${esc(q.id)}</span>
+      </div>
+      <h2 class="qtitle">${esc(tex(q.title))}</h2>
+
+      <div class="sec"><h4>题目描述</h4><div class="prose">${prose(q.statement)}</div></div>
+      <div class="sec"><h4>输入格式</h4><div class="prose">${prose(q.input)}</div></div>
+      <div class="sec"><h4>输出格式</h4><div class="prose">${prose(q.output)}</div></div>
+
+      <div class="sec"><h4>样例</h4>
+        <div class="samples">
+          <div class="io"><div class="bar"><span>样例输入</span><button class="copy" data-copy="${esc(s.in)}">复制</button></div><pre>${esc(s.in)}</pre></div>
+          <div class="io"><div class="bar"><span>样例输出</span><button class="copy" data-copy="${esc(s.out)}">复制</button></div><pre>${esc(s.out)}</pre></div>
+        </div>
+        ${s.note ? '<p class="hint" style="margin-top:8px">' + esc(s.note) + '</p>' : ''}
+      </div>
+
+      <div class="sec"><h4>数据范围</h4><div class="prose">${prose(q.limits)}</div></div>
+      <div class="sec"><h4>提示</h4><div class="prose">${prose(q.hint)}</div></div>
+
+      <div class="sec"><h4>题解导语</h4><div class="prose">${prose(q.intro)}</div></div>
+      ${q.approaches.map((a, i) => `
+        <div class="ed">
+          ${a.author ? `<div class="who"><span class="ava">${esc(a.avatar || '🦉')}</span><span><b>${esc(a.author)}</b></span><span class="vtag">虚拟作者</span>${a.likes ? `<span class="like">👍 ${a.likes}</span>` : ''}</div>` : ''}
+          <h3>${esc(tex(a.name))}</h3>
+          <div class="cx">${esc(tex(a.complexity))}</div>
+          <div class="prose">${prose(a.idea)}</div>
+          ${a.voice ? `<div class="voice">${esc(a.voice)}</div>` : ''}
+          <div class="code-wrap"><div class="bar"><span>代码 ${i + 1}</span><button class="copy" data-copy="${esc(a.code)}">复制代码</button></div><pre>${esc(a.code)}</pre></div>
+        </div>`).join('')}
+
+      <div class="sec"><h4>易错点</h4><ul class="pit">${(q.pitfalls || []).map((x) => '<li>' + esc(x) + '</li>').join('')}</ul></div>
+      ${q.variants ? `<div class="sec"><h4>变式练习</h4><div class="prose">${prose(q.variants)}</div></div>` : ''}
+
+      <p class="hint" style="margin-top:16px">这一题是刚刚在你的浏览器里现算出来的，没有联网请求，也没有预先存好的答案；每次点按钮参数都不一样。题解与代码均为本站原创，署名是虚拟角色。</p>
+
+      <div class="actions">
+        <button class="btn primary" id="again">再来一道同类</button>
+        <button class="btn" id="rand">换一类</button>
+        <button class="btn" id="save">收藏到本机</button>
+      </div>
+    </div>`;
+
+  $('out').innerHTML = html;
+  $('again').onclick = () => run($('want').value + ' ' + q.tags.join(' '), 'any');
+  $('rand').onclick = () => run('', $('diff').value);
+  $('save').onclick = () => saveFav(q);
+  $('out').querySelectorAll('.copy').forEach((b) => {
+    b.onclick = async () => {
+      try { await navigator.clipboard.writeText(b.dataset.copy); toast('已复制'); }
+      catch { toast('浏览器不让复制，手动选中吧'); }
+    };
+  });
+  $('stat').textContent = `第 ${serial} 道 · 题族「${q.family}」· 生成耗时 ${q.ms} ms · 作者 ${authorsOf(q)} 位`;
+}
+
+function run(want, diff) {
+  const q = build(want || '', diff || 'any');
+  HISTORY.unshift(q);
+  if (HISTORY.length > 20) HISTORY.pop();
+  render(q);
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+/* ---------- 本机收藏 ---------- */
+const FAV_KEY = 'cspj-live-favs';
+function favs() { try { return JSON.parse(localStorage.getItem(FAV_KEY) || '[]'); } catch { return []; } }
+function saveFav(q) {
+  const list = favs();
+  list.unshift({ id: q.id, title: q.title, family: q.family, difficulty: q.difficulty, at: Date.now(), q });
+  localStorage.setItem(FAV_KEY, JSON.stringify(list.slice(0, 50)));
+  toast('已收藏到本机');
+  renderFavs();
+}
+function renderFavs() {
+  const list = favs();
+  $('favBox').hidden = !list.length;
+  $('favList').innerHTML = list.map((f, i) => `
+    <div class="fav-item">
+      <span class="id">${esc(f.id)}</span>
+      <span style="flex:1">${esc(f.title)}</span>
+      <button class="btn" data-open="${i}" style="padding:3px 9px;font-size:12px">打开</button>
+    </div>`).join('');
+  $('favList').querySelectorAll('[data-open]').forEach((b) => {
+    b.onclick = () => { const f = favs()[Number(b.dataset.open)]; if (f && f.q) render(f.q); };
+  });
+}
+
+function toast(msg) {
+  const t = $('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(t._tm);
+  t._tm = setTimeout(() => t.classList.remove('show'), 1600);
+}
+
+/* ---------- 初始化 ---------- */
+$('chips').innerHTML = CHIPS.map(([label, ask]) => `<button class="chip" data-ask="${esc(ask)}">${esc(label)}</button>`).join('');
+$('chips').querySelectorAll('[data-ask]').forEach((b) => { b.onclick = () => { $('want').value = b.dataset.ask; run(b.dataset.ask, $('diff').value); }; });
+$('go').onclick = () => run($('want').value, $('diff').value);
+$('want').addEventListener('keydown', (e) => { if (e.key === 'Enter') run($('want').value, $('diff').value); });
+$('clearFav').onclick = () => { localStorage.removeItem(FAV_KEY); renderFavs(); toast('收藏已清空'); };
+renderFavs();
+</script>
+</body>
+</html>
