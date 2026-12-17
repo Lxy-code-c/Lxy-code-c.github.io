@@ -444,11 +444,18 @@ window.BANK_DATA = __BANK_DATA__;
     [/\\\{/g, "{"], [/\\\}/g, "}"], [/\\%/g, "%"], [/\\#/g, "#"], [/\\_/g, "_"],
     [/\\mathrel\{([-+=])\}/g, "$1"], [/\\[a-zA-Z]+/g, ""],
   ];
+  var SUP = { "0": "⁰", "1": "¹", "2": "²", "3": "³", "4": "⁴", "5": "⁵", "6": "⁶", "7": "⁷", "8": "⁸", "9": "⁹" };
+  function supify(t) {
+    // 10^5、10^{18} 这类指数换成上标字符，屏幕上更像公式
+    return t.replace(/\^\{?(\d+)\}?/g, function (_, d) {
+      return d.split("").map(function (c) { return SUP[c] || c; }).join("");
+    });
+  }
   function texify(src) {
     return String(src).replace(/\$([^$]+)\$/g, function (_, inner) {
       var t = inner;
       for (var i = 0; i < TEX.length; i++) t = t.replace(TEX[i][0], TEX[i][1]);
-      return t.replace(/\\[,;:! ]/g, " ").replace(/\s{2,}/g, " ").trim();
+      return supify(t).replace(/\\[,;:! ]/g, " ").replace(/\s{2,}/g, " ").trim();
     });
   }
   function inline(s) {
