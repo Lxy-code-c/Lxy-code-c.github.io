@@ -485,7 +485,7 @@ export const vowelCount = {
     const chosen = rnd.shuffle(rand, words).slice(0, k);
     return { text: chosen.join(' ') };
   },
-  title: (p) => '数一数有多少个元音',
+  title: (p) => { const w = p.text.split(' '); return `「${w[0]}…」等 ${w.length} 个单词里的元音`; },
   summary: '统计字符串里 aeiou 的个数。',
   statement: (p) => `给你一行只含小写字母和空格的字符串，请你统计其中元音字母（a、e、i、o、u）一共出现了多少次。
 
