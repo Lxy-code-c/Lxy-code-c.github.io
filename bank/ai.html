@@ -220,6 +220,7 @@ $('saveKey').onclick = () => saveCfg(false);
 
 /* ---------------- 文本工具 ---------------- */
 const SUP = { 0:'⁰',1:'¹',2:'²',3:'³',4:'⁴',5:'⁵',6:'⁶',7:'⁷',8:'⁸',9:'⁹' };
+const SUB = { i:'ᵢ',j:'ⱼ',k:'ₖ',n:'ₙ',m:'ₘ',x:'ₓ',y:'ᵧ',0:'₀',1:'₁',2:'₂',3:'₃',4:'₄',5:'₅',6:'₆',7:'₇',8:'₈',9:'₉' };
 const TEX = [
   [/\\times/g,'×'],[/\\cdot/g,'·'],[/\\le(q)?\b/g,'≤'],[/\\ge(q)?\b/g,'≥'],[/\\ne(q)?\b/g,'≠'],
   [/\\cdots|\\ldots|\\dots/g,'…'],[/\\lfloor/g,'⌊'],[/\\rfloor/g,'⌋'],[/\\lceil/g,'⌈'],[/\\rceil/g,'⌉'],
@@ -233,6 +234,7 @@ function tex(src) {
     let t = inner;
     for (const [re, to] of TEX) t = t.replace(re, to);
     return t.replace(/\^\{?(\d+)\}?/g, (_, d) => d.split('').map((c) => SUP[c] || c).join(''))
+      .replace(/([A-Za-z0-9])_([A-Za-z0-9])/g, (_, a, b) => a + (SUB[b] || b))
       .replace(/\\[,;:! ]/g, ' ').replace(/\s{2,}/g, ' ').trim();
   });
 }
@@ -473,7 +475,23 @@ const DEMO = {
       name: '思路一：排序后逐个累加（正解）',
       idea: '先想一个特例：只有两个人，处理时间 a 和 b。若 a 先，总等待 a+(a+b)=2a+b；若 b 先，是 2b+a。差值是 a-b，所以让小的先做总等待更小。这个交换论证可以扩展到 n 个人：任何相邻逆序交换都能缩短总时间，因此最优顺序就是从小到大。排完序后维护一个前缀和 cur，第 i 个人的完成时间是 cur += t[i]，累加即可。',
       complexity: '时间 O(n log n)（排序），空间 O(n)',
-      code: '#include <bits/stdc++.h>\nusing namespace std;\nint main(){int n;if(!(cin>>n))return 0;vector<long long>t(n);for(auto&x:t)cin>>x;sort(t.begin(),t.end());long long cur=0,ans=0;for(auto x:t){cur+=x;ans+=cur;}cout<<ans<<"\\n";return 0;}',
+      code: `#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+    int n;
+    if (!(cin >> n)) return 0;
+    vector<long long> t(n);
+    for (auto &x : t) cin >> x;
+    sort(t.begin(), t.end());
+    long long cur = 0, ans = 0;
+    for (auto x : t) {
+        cur += x;      // 当前这位办完的时刻
+        ans += cur;    // 他的等待时间
+    }
+    cout << ans << "\n";
+    return 0;
+}`,
       author: '二分的信徒',
       voice: '我一开始按到达时间排序，样例过了但第 4 个点 WA。后来画了两人的情况才明白：决定总等待的是处理时间，不是到达时间。',
     },
@@ -481,7 +499,22 @@ const DEMO = {
       name: '思路二：用小根堆边取边算（写法不同的等价解）',
       idea: '如果你不想先整体排序，也可以把所有 t_i 压进小根堆，每次取出最小的累加前缀。结果与排序完全一样，只是写法更像"在线处理"，适合之后扩展成"有同学随时插队"的版本。',
       complexity: '时间 O(n log n)，空间 O(n)',
-      code: '#include <bits/stdc++.h>\nusing namespace std;\nint main(){int n;if(!(cin>>n))return 0;priority_queue<long long,vector<long long>,greater<long long>>q;for(int i=0,x;i<n;i++){cin>>x;q.push(x);}long long cur=0,ans=0;while(!q.empty()){cur+=q.top();q.pop();ans+=cur;}cout<<ans<<"\\n";return 0;}',
+      code: `#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+    int n;
+    if (!(cin >> n)) return 0;
+    priority_queue<long long, vector<long long>, greater<long long>> q;
+    for (int i = 0, x; i < n; i++) { cin >> x; q.push(x); }
+    long long cur = 0, ans = 0;
+    while (!q.empty()) {
+        cur += q.top(); q.pop();
+        ans += cur;
+    }
+    cout << ans << "\n";
+    return 0;
+}`,
       author: 'STL重度依赖',
       voice: '堆写起来舒服，就是常数比 sort 大一点。n 到 1e6 的时候我一般还是老实排序。',
     },
@@ -489,7 +522,21 @@ const DEMO = {
       name: '思路三：排序后用等差数列直接算（技巧）',
       idea: '排好序后，第 i 个（从 1 开始）同学的处理时间会被后面每个同学各等一次，也就是被算 n-i+1 遍。于是总等待 = Σ t_i × (n-i+1)。这让代码缩成一行循环，也解释了为什么"小的排前面"更好：小的数乘大的系数。',
       complexity: '时间 O(n log n)，空间 O(n)',
-      code: '#include <bits/stdc++.h>\nusing namespace std;\nint main(){int n;if(!(cin>>n))return 0;vector<long long>t(n);for(auto&x:t)cin>>x;sort(t.begin(),t.end());long long ans=0;for(int i=0;i<n;i++)ans+=t[i]*(n-i);cout<<ans<<"\\n";return 0;}',
+      code: `#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+    int n;
+    if (!(cin >> n)) return 0;
+    vector<long long> t(n);
+    for (auto &x : t) cin >> x;
+    sort(t.begin(), t.end());
+    long long ans = 0;
+    for (int i = 0; i < n; i++)
+        ans += t[i] * (n - i);   // 被后面 n-i 个人各等一次
+    cout << ans << "\n";
+    return 0;
+}`,
       author: '打表出奇迹',
       voice: '这个公式我是打表看出来的：n=3 时总等待 = 3t1+2t2+t3，一眼就看出系数规律。',
     },
