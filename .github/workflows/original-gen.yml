@@ -42,6 +42,10 @@ jobs:
             node gen-batch.mjs --count "${{ inputs.count || '10' }}"
           fi
 
+      - name: Verify every approach against its samples
+        working-directory: bank
+        run: node gen/verify-json.mjs
+
       - name: Commit generated problems
         run: |
           if git diff --quiet -- bank/data/generated; then
