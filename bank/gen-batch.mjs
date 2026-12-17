@@ -81,7 +81,7 @@ for (let k = 0; k < count; k++) {
     difficulty: fam.difficulty,
     tags: fam.tags,
     title: fam.title(p),
-    summary: fam.summary,
+    summary: typeof fam.summary === 'function' ? fam.summary(p) : fam.summary,
     statement: fam.statement(p),
     input: fam.input(p),
     output: fam.output(p),

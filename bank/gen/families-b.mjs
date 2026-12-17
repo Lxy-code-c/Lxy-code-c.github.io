@@ -486,7 +486,7 @@ export const vowelCount = {
     return { text: chosen.join(' ') };
   },
   title: (p) => { const w = p.text.split(' '); return `「${w[0]}…」等 ${w.length} 个单词里的元音`; },
-  summary: '统计字符串里 aeiou 的个数。',
+  summary: (p) => `统计「${p.text.slice(0, 20)}」里 aeiou 的个数。`,
   statement: (p) => `给你一行只含小写字母和空格的字符串，请你统计其中元音字母（a、e、i、o、u）一共出现了多少次。
 
 空格不算，其他字母也不算。用 getline 读整行，因为中间有空格，用 cin 直接读只会读到第一个词。`,
