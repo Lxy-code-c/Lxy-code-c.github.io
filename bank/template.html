@@ -440,7 +440,7 @@ window.BANK_DATA = __BANK_DATA__;
     [/\\alpha/g, "α"], [/\\beta/g, "β"], [/\\gamma/g, "γ"], [/\\theta/g, "θ"],
     [/\\pi/g, "π"], [/\\sum/g, "Σ"], [/\\sqrt\{([^}]*)\}/g, "√($1)"],
     [/\\frac\{([^}]*)\}\{([^}]*)\}/g, "($1)/($2)"],
-    [/\\max/g, "max"], [/\\min/g, "min"], [/\\log/g, "log"],
+    [/\\max/g, " max "], [/\\min/g, " min "], [/\\log/g, " log "],
     [/\\\{/g, "{"], [/\\\}/g, "}"], [/\\%/g, "%"], [/\\#/g, "#"], [/\\_/g, "_"],
     [/\\mathrel\{([-+=])\}/g, "$1"], [/\\[a-zA-Z]+/g, ""],
   ];
@@ -448,7 +448,7 @@ window.BANK_DATA = __BANK_DATA__;
     return String(src).replace(/\$([^$]+)\$/g, function (_, inner) {
       var t = inner;
       for (var i = 0; i < TEX.length; i++) t = t.replace(TEX[i][0], TEX[i][1]);
-      return t.replace(/\\[,;:! ]/g, " ").trim();
+      return t.replace(/\\[,;:! ]/g, " ").replace(/\s{2,}/g, " ").trim();
     });
   }
   function inline(s) {
