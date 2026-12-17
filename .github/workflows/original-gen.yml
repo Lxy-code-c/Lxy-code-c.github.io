@@ -2,10 +2,13 @@ name: Generate original problems
 
 # 每小时生成 10 道原创题（10 个题族轮转，参数随机），只提交数据文件。
 # 页面通过 bank/data/generated/manifest.json 按需加载，所以这里不需要重建 index.html。
+#
+# 关于时间：GitHub 的 schedule 触发常有几分钟到几十分钟的延迟，所以这里不迷信单个整点，
+# 而是每小时排三次（:07 :27 :47），再由脚本里的「距上次批次不足 50 分钟就跳过」兜住，
+# 保证既不会重复生成，也不会因为调度延迟导致整小时漏跑。
 on:
   schedule:
-    # 每小时的第 8 分钟（避开整点的目录同步，减少 push 冲突）
-    - cron: '8 * * * *'
+    - cron: '7,27,47 * * * *'
   workflow_dispatch:
     inputs:
       count:
@@ -33,7 +36,24 @@ jobs:
         with:
           node-version: '22'
 
+      - name: Check last batch age
+        id: gate
+        run: |
+          if [ "${{ github.event_name }}" != "schedule" ]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          node -e '
+            const fs = require("fs");
+            const m = JSON.parse(fs.readFileSync("bank/data/generated/manifest.json", "utf8"));
+            const last = m.updatedAt ? Date.parse(m.updatedAt) : 0;
+            const gap = (Date.now() - last) / 60000;
+            console.log(`距上一批 ${gap.toFixed(1)} 分钟`);
+            fs.appendFileSync(process.env.GITHUB_OUTPUT, gap < 50 ? "run=false\n" : "run=true\n");
+          '
+
       - name: Generate a batch of 10
+        if: steps.gate.outputs.run == 'true'
         working-directory: bank
         run: |
           if [ -n "${{ inputs.seed }}" ]; then
@@ -43,10 +63,12 @@ jobs:
           fi
 
       - name: Verify every approach against its samples
+        if: steps.gate.outputs.run == 'true'
         working-directory: bank
         run: node gen/verify-json.mjs
 
       - name: Commit generated problems
+        if: steps.gate.outputs.run == 'true'
         run: |
           if git diff --quiet -- bank/data/generated; then
             echo 'no change'
