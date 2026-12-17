@@ -1,0 +1,46 @@
+# 题库页数据说明
+
+`/bank/` 是一个纯静态页面，没有任何后端。列表与题解全部来自仓库里的 JSON，页面启动时按需拉取。
+
+## 两条自动流水线
+
+| 流水线 | workflow | 频率 | 产出 |
+| --- | --- | --- | --- |
+| 洛谷目录导入 | `.github/workflows/catalog-sync.yml` | 每小时整点（`0 * * * *`） | `bank/data/catalog.json`，每次追加 100 道 |
+| 原创题生成 | `.github/workflows/original-gen.yml` | 每小时第 8 分钟（`8 * * * *`） | `bank/data/generated/`，每次 10 道 |
+
+两条都在 GitHub Actions 里跑，只提交数据文件，**不重建 `index.html`**：页面靠 `data/generated/manifest.json` 动态合并，所以新题上线不需要重新构建。
+
+原创题流水线在提交前会执行 `bank/gen/verify-json.mjs`，把每道题的每种解法 `g++ -O2 -std=c++17` 编译出来、跑一遍题目自带样例，不一致就整批不提交。
+
+## 目录结构
+
+```
+bank/data/catalog.json            洛谷目录（pid / 名称 / 难度 / 通过数）
+bank/data/generated/manifest.json  自动生成题的列表元数据（列表页只读它）
+bank/data/generated/GEN-0001.json  单题详情：题面 + 样例 + 3 种解法 + 易错点 + 变式
+bank/gen/families-a.mjs            题族 1–5（区间和、进制、网格最短路、质数、最大子段和）
+bank/gen/families-b.mjs            题族 6–10（连通块、差分、二分下界、元音、会议安排）
+bank/gen/authors.mjs               虚拟作者池 + 每个族三解法的第一人称补充
+bank/gen-batch.mjs                 批量生成器
+bank/gen/verify-json.mjs           校验已落盘题目：编译 + 跑样例
+bank/gen/enrich.mjs                给老数据回填作者/点赞/补充文案
+```
+
+## 本地用法
+
+```bash
+cd bank
+node gen-batch.mjs --count 10 --seed 20261217   # 生成一批（写 data/generated/）
+node gen-batch.mjs --dry-run                    # 只打印题目与样例
+node gen/verify-json.mjs                        # 校验全部已生成题
+node gen/enrich.mjs                             # 回填作者字段（老数据用）
+```
+
+## 容量与滚动淘汰
+
+自动题保留最近 **3000 道**（约 12 天份）。超出后生成器会淘汰最老的批次：删掉对应 `GEN-*.json` 并从 manifest 移除，`manifest.archived` 记录累计淘汰数。这样仓库不会无限膨胀，流水线也不会因为到顶而停摆。
+
+## 题解的作者署名
+
+每道自动题的三种解法会分给三位不同昵称的作者，并带一句第一人称的「我踩过的坑」。这些昵称是**虚拟角色**，仅用于呈现不同写作视角，页面上也标注了「虚拟作者」。
