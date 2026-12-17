@@ -111,7 +111,8 @@ if (dryRun) {
 
 await mkdir(genDir, { recursive: true });
 for (const it of made) {
-  await writeFile(join(genDir, `${it.id}.json`), JSON.stringify(it, null, 1) + '\n', 'utf8');
+  // 紧凑格式：详情文件是机器读的，省下约 25% 体积（3000 题时是几 MB）
+  await writeFile(join(genDir, `${it.id}.json`), JSON.stringify(it) + '\n', 'utf8');
 }
 
 manifest.batches.push({ at: batchAt, seed, ids: made.map((x) => x.id) });
