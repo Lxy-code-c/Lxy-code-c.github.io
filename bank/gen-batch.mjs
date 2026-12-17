@@ -12,7 +12,7 @@
  *   - 样例输出由题族内的 JS 参考实现现算，保证与 C++ 标程一致；
  *   - 详情单独落盘，manifest 只存元数据，题库首屏不会被撑大。
  */
-import { mkdir, writeFile, readFile } from 'node:fs/promises';
+import { mkdir, writeFile, readFile, rm } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -26,7 +26,7 @@ const genDir = join(root, 'bank/data/generated');
 const manifestPath = join(genDir, 'manifest.json');
 
 const FAMILIES = [...FAMILIES_A, ...FAMILIES_B];
-const MAX_TOTAL = 2400;           // 上限：约 10 天份，防止仓库无限膨胀
+const MAX_TOTAL = 3000;           // 滚动窗口：最多留 3000 道（约 12 天份），超出后淘汰最老的批次
 
 function arg(name, fallback) {
   const i = process.argv.indexOf(name);
@@ -56,11 +56,6 @@ const seed = Number(arg('--seed', String(Date.now() % 2147483647)));
 const dryRun = has('--dry-run');
 const manifest = await loadManifest();
 const total = manifest.items.length;
-
-if (total + count > MAX_TOTAL && !has('--force')) {
-  console.log(`已达上限 ${MAX_TOTAL} 题（当前 ${total} 题），本次跳过。需要更多请用 --force 或调整 MAX_TOTAL。`);
-  process.exit(0);
-}
 
 const rand = mulberry32(seed);
 // 每批把 10 个题族打乱顺序，避免每天同一时刻都是同一个族开头
@@ -120,14 +115,29 @@ for (const it of made) {
 }
 
 manifest.batches.push({ at: batchAt, seed, ids: made.map((x) => x.id) });
+// manifest 只留列表页要用的最小字段：去掉 source/batchAt/detail 这些可推导的冗余，
+// 让 6000 道题的 manifest 仍能压在小几百 KB，首屏不被拖慢。
 manifest.items.push(...made.map((x) => ({
-  id: x.id, source: 'gen', family: x.family, batchAt, stage: x.stage,
+  id: x.id, family: x.family, stage: x.stage,
   difficulty: x.difficulty, tags: x.tags, title: x.title, summary: x.summary,
-  detail: `${x.id}.json`,
 })));
+// 滚动淘汰：超过上限就把最老的批次删掉（数据文件 + manifest 记录），仓库体积不会无限长
+let dropped = 0;
+while (manifest.items.length > MAX_TOTAL && manifest.batches.length > 1) {
+  const old = manifest.batches.shift();
+  const ids = new Set(old.ids);
+  manifest.items = manifest.items.filter((x) => !ids.has(x.id));
+  for (const id of ids) {
+    const f = join(genDir, `${id}.json`);
+    if (existsSync(f)) await rm(f, { force: true });
+  }
+  dropped += ids.size;
+}
+if (dropped) manifest.archived = (manifest.archived || 0) + dropped;
+
 manifest.next = seq;
 manifest.updatedAt = batchAt;
 await writeFile(manifestPath, JSON.stringify(manifest, null, 1) + '\n', 'utf8');
 
-console.log(`本批 ${made.length} 题已生成（seed=${seed}），累计 ${manifest.items.length} 题`);
+console.log(`本批 ${made.length} 题已生成（seed=${seed}），累计 ${manifest.items.length} 题${dropped ? `（淘汰最老 ${dropped} 题）` : ''}`);
 for (const it of made) console.log(`  ${it.id}  ${it.title}  [${it.family}]`);

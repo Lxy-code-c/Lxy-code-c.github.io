@@ -84,9 +84,7 @@
  "items": [
   {
    "id": "GEN-0001",
-   "source": "gen",
    "family": "unionCount",
-   "batchAt": "2026-12-17T05:15:07.982Z",
    "stage": "S10",
    "difficulty": 2,
    "tags": [
@@ -95,14 +93,11 @@
     "图"
    ],
    "title": "5 个点 4 条边有几个连通块",
-   "summary": "无向图求连通块个数。",
-   "detail": "GEN-0001.json"
+   "summary": "无向图求连通块个数。"
   },
   {
    "id": "GEN-0002",
-   "source": "gen",
    "family": "gridPath",
-   "batchAt": "2026-12-17T05:15:07.982Z",
    "stage": "S9",
    "difficulty": 2,
    "tags": [
@@ -111,14 +106,11 @@
     "最短路"
    ],
    "title": "4×6 迷宫最短路",
-   "summary": "0 可走 1 是墙，四方向移动，求左上到右下最少步数。",
-   "detail": "GEN-0002.json"
+   "summary": "0 可走 1 是墙，四方向移动，求左上到右下最少步数。"
   },
   {
    "id": "GEN-0003",
-   "source": "gen",
    "family": "baseConv",
-   "batchAt": "2026-12-17T05:15:07.982Z",
    "stage": "S3",
    "difficulty": 1,
    "tags": [
@@ -126,14 +118,11 @@
     "字符串"
    ],
    "title": "十进制转 2 进制",
-   "summary": "把十进制整数转换成 k 进制表示。",
-   "detail": "GEN-0003.json"
+   "summary": "把十进制整数转换成 k 进制表示。"
   },
   {
    "id": "GEN-0004",
-   "source": "gen",
    "family": "greedyMeet",
-   "batchAt": "2026-12-17T05:15:07.982Z",
    "stage": "S11",
    "difficulty": 3,
    "tags": [
@@ -142,14 +131,11 @@
     "排序"
    ],
    "title": "6 个会议最多能参加几个",
-   "summary": "区间选点：选出最多互不重叠的区间。",
-   "detail": "GEN-0004.json"
+   "summary": "区间选点：选出最多互不重叠的区间。"
   },
   {
    "id": "GEN-0005",
-   "source": "gen",
    "family": "diffArray",
-   "batchAt": "2026-12-17T05:15:07.982Z",
    "stage": "S5",
    "difficulty": 2,
    "tags": [
@@ -157,14 +143,11 @@
     "区间修改"
    ],
    "title": "6 个数的 3 次区间加",
-   "summary": "多次区间加，最后输出整个数组。",
-   "detail": "GEN-0005.json"
+   "summary": "多次区间加，最后输出整个数组。"
   },
   {
    "id": "GEN-0006",
-   "source": "gen",
    "family": "primeCount",
-   "batchAt": "2026-12-17T05:15:07.982Z",
    "stage": "S7",
    "difficulty": 2,
    "tags": [
@@ -173,14 +156,11 @@
     "数论"
    ],
    "title": "1 到 90 有几个质数",
-   "summary": "统计 1 到 n 之间质数的个数。",
-   "detail": "GEN-0006.json"
+   "summary": "统计 1 到 n 之间质数的个数。"
   },
   {
    "id": "GEN-0007",
-   "source": "gen",
    "family": "binSearch",
-   "batchAt": "2026-12-17T05:15:07.982Z",
    "stage": "S4",
    "difficulty": 2,
    "tags": [
@@ -188,14 +168,11 @@
     "查找"
    ],
    "title": "在 6 个有序数里找第一个不小于 x 的位置",
-   "summary": "有序数组中找第一个大于等于 x 的下标。",
-   "detail": "GEN-0007.json"
+   "summary": "有序数组中找第一个大于等于 x 的下标。"
   },
   {
    "id": "GEN-0008",
-   "source": "gen",
    "family": "maxSubarray",
-   "batchAt": "2026-12-17T05:15:07.982Z",
    "stage": "S6",
    "difficulty": 2,
    "tags": [
@@ -204,14 +181,11 @@
     "分治"
    ],
    "title": "最大子段和（6 个数）",
-   "summary": "求和最大的连续子段。",
-   "detail": "GEN-0008.json"
+   "summary": "求和最大的连续子段。"
   },
   {
    "id": "GEN-0009",
-   "source": "gen",
    "family": "rangeSum",
-   "batchAt": "2026-12-17T05:15:07.982Z",
    "stage": "S5",
    "difficulty": 2,
    "tags": [
@@ -219,14 +193,11 @@
     "区间查询"
    ],
    "title": "区间和查询（7 个数，3 次询问）",
-   "summary": "给定数组，多次询问区间 [l, r] 的和。",
-   "detail": "GEN-0009.json"
+   "summary": "给定数组，多次询问区间 [l, r] 的和。"
   },
   {
    "id": "GEN-0010",
-   "source": "gen",
    "family": "vowelCount",
-   "batchAt": "2026-12-17T05:15:07.982Z",
    "stage": "S2",
    "difficulty": 1,
    "tags": [
@@ -234,14 +205,11 @@
     "计数"
    ],
    "title": "数一数有多少个元音",
-   "summary": "统计字符串里 aeiou 的个数。",
-   "detail": "GEN-0010.json"
+   "summary": "统计字符串里 aeiou 的个数。"
   },
   {
    "id": "GEN-0011",
-   "source": "gen",
    "family": "binSearch",
-   "batchAt": "2026-12-17T05:16:56.990Z",
    "stage": "S4",
    "difficulty": 2,
    "tags": [
@@ -249,14 +217,11 @@
     "查找"
    ],
    "title": "在 6 个有序数里找第一个不小于 x 的位置",
-   "summary": "有序数组中找第一个大于等于 x 的下标。",
-   "detail": "GEN-0011.json"
+   "summary": "有序数组中找第一个大于等于 x 的下标。"
   },
   {
    "id": "GEN-0012",
-   "source": "gen",
    "family": "baseConv",
-   "batchAt": "2026-12-17T05:16:56.990Z",
    "stage": "S3",
    "difficulty": 1,
    "tags": [
@@ -264,14 +229,11 @@
     "字符串"
    ],
    "title": "十进制转 16 进制",
-   "summary": "把十进制整数转换成 k 进制表示。",
-   "detail": "GEN-0012.json"
+   "summary": "把十进制整数转换成 k 进制表示。"
   },
   {
    "id": "GEN-0013",
-   "source": "gen",
    "family": "gridPath",
-   "batchAt": "2026-12-17T05:16:56.990Z",
    "stage": "S9",
    "difficulty": 2,
    "tags": [
@@ -280,14 +242,11 @@
     "最短路"
    ],
    "title": "4×5 迷宫最短路",
-   "summary": "0 可走 1 是墙，四方向移动，求左上到右下最少步数。",
-   "detail": "GEN-0013.json"
+   "summary": "0 可走 1 是墙，四方向移动，求左上到右下最少步数。"
   },
   {
    "id": "GEN-0014",
-   "source": "gen",
    "family": "rangeSum",
-   "batchAt": "2026-12-17T05:16:56.990Z",
    "stage": "S5",
    "difficulty": 2,
    "tags": [
@@ -295,14 +254,11 @@
     "区间查询"
    ],
    "title": "区间和查询（8 个数，4 次询问）",
-   "summary": "给定数组，多次询问区间 [l, r] 的和。",
-   "detail": "GEN-0014.json"
+   "summary": "给定数组，多次询问区间 [l, r] 的和。"
   },
   {
    "id": "GEN-0015",
-   "source": "gen",
    "family": "maxSubarray",
-   "batchAt": "2026-12-17T05:16:56.990Z",
    "stage": "S6",
    "difficulty": 2,
    "tags": [
@@ -311,14 +267,11 @@
     "分治"
    ],
    "title": "最大子段和（7 个数）",
-   "summary": "求和最大的连续子段。",
-   "detail": "GEN-0015.json"
+   "summary": "求和最大的连续子段。"
   },
   {
    "id": "GEN-0016",
-   "source": "gen",
    "family": "vowelCount",
-   "batchAt": "2026-12-17T05:16:56.990Z",
    "stage": "S2",
    "difficulty": 1,
    "tags": [
@@ -326,14 +279,11 @@
     "计数"
    ],
    "title": "数一数有多少个元音",
-   "summary": "统计字符串里 aeiou 的个数。",
-   "detail": "GEN-0016.json"
+   "summary": "统计字符串里 aeiou 的个数。"
   },
   {
    "id": "GEN-0017",
-   "source": "gen",
    "family": "diffArray",
-   "batchAt": "2026-12-17T05:16:56.990Z",
    "stage": "S5",
    "difficulty": 2,
    "tags": [
@@ -341,14 +291,11 @@
     "区间修改"
    ],
    "title": "5 个数的 4 次区间加",
-   "summary": "多次区间加，最后输出整个数组。",
-   "detail": "GEN-0017.json"
+   "summary": "多次区间加，最后输出整个数组。"
   },
   {
    "id": "GEN-0018",
-   "source": "gen",
    "family": "greedyMeet",
-   "batchAt": "2026-12-17T05:16:56.990Z",
    "stage": "S11",
    "difficulty": 3,
    "tags": [
@@ -357,14 +304,11 @@
     "排序"
    ],
    "title": "5 个会议最多能参加几个",
-   "summary": "区间选点：选出最多互不重叠的区间。",
-   "detail": "GEN-0018.json"
+   "summary": "区间选点：选出最多互不重叠的区间。"
   },
   {
    "id": "GEN-0019",
-   "source": "gen",
    "family": "unionCount",
-   "batchAt": "2026-12-17T05:16:56.990Z",
    "stage": "S10",
    "difficulty": 2,
    "tags": [
@@ -373,14 +317,11 @@
     "图"
    ],
    "title": "6 个点 2 条边有几个连通块",
-   "summary": "无向图求连通块个数。",
-   "detail": "GEN-0019.json"
+   "summary": "无向图求连通块个数。"
   },
   {
    "id": "GEN-0020",
-   "source": "gen",
    "family": "primeCount",
-   "batchAt": "2026-12-17T05:16:56.990Z",
    "stage": "S7",
    "difficulty": 2,
    "tags": [
@@ -389,14 +330,11 @@
     "数论"
    ],
    "title": "1 到 113 有几个质数",
-   "summary": "统计 1 到 n 之间质数的个数。",
-   "detail": "GEN-0020.json"
+   "summary": "统计 1 到 n 之间质数的个数。"
   },
   {
    "id": "GEN-0021",
-   "source": "gen",
    "family": "binSearch",
-   "batchAt": "2026-12-17T05:18:29.064Z",
    "stage": "S4",
    "difficulty": 2,
    "tags": [
@@ -404,14 +342,11 @@
     "查找"
    ],
    "title": "在 7 个有序数里找第一个不小于 x 的位置",
-   "summary": "有序数组中找第一个大于等于 x 的下标。",
-   "detail": "GEN-0021.json"
+   "summary": "有序数组中找第一个大于等于 x 的下标。"
   },
   {
    "id": "GEN-0022",
-   "source": "gen",
    "family": "greedyMeet",
-   "batchAt": "2026-12-17T05:18:29.064Z",
    "stage": "S11",
    "difficulty": 3,
    "tags": [
@@ -420,14 +355,11 @@
     "排序"
    ],
    "title": "4 个会议最多能参加几个",
-   "summary": "区间选点：选出最多互不重叠的区间。",
-   "detail": "GEN-0022.json"
+   "summary": "区间选点：选出最多互不重叠的区间。"
   },
   {
    "id": "GEN-0023",
-   "source": "gen",
    "family": "primeCount",
-   "batchAt": "2026-12-17T05:18:29.064Z",
    "stage": "S7",
    "difficulty": 2,
    "tags": [
@@ -436,14 +368,11 @@
     "数论"
    ],
    "title": "1 到 185 有几个质数",
-   "summary": "统计 1 到 n 之间质数的个数。",
-   "detail": "GEN-0023.json"
+   "summary": "统计 1 到 n 之间质数的个数。"
   },
   {
    "id": "GEN-0024",
-   "source": "gen",
    "family": "maxSubarray",
-   "batchAt": "2026-12-17T05:18:29.064Z",
    "stage": "S6",
    "difficulty": 2,
    "tags": [
@@ -452,14 +381,11 @@
     "分治"
    ],
    "title": "最大子段和（8 个数）",
-   "summary": "求和最大的连续子段。",
-   "detail": "GEN-0024.json"
+   "summary": "求和最大的连续子段。"
   },
   {
    "id": "GEN-0025",
-   "source": "gen",
    "family": "unionCount",
-   "batchAt": "2026-12-17T05:18:29.064Z",
    "stage": "S10",
    "difficulty": 2,
    "tags": [
@@ -468,14 +394,11 @@
     "图"
    ],
    "title": "6 个点 2 条边有几个连通块",
-   "summary": "无向图求连通块个数。",
-   "detail": "GEN-0025.json"
+   "summary": "无向图求连通块个数。"
   },
   {
    "id": "GEN-0026",
-   "source": "gen",
    "family": "baseConv",
-   "batchAt": "2026-12-17T05:18:29.064Z",
    "stage": "S3",
    "difficulty": 1,
    "tags": [
@@ -483,14 +406,11 @@
     "字符串"
    ],
    "title": "十进制转 8 进制",
-   "summary": "把十进制整数转换成 k 进制表示。",
-   "detail": "GEN-0026.json"
+   "summary": "把十进制整数转换成 k 进制表示。"
   },
   {
    "id": "GEN-0027",
-   "source": "gen",
    "family": "vowelCount",
-   "batchAt": "2026-12-17T05:18:29.064Z",
    "stage": "S2",
    "difficulty": 1,
    "tags": [
@@ -498,14 +418,11 @@
     "计数"
    ],
    "title": "数一数有多少个元音",
-   "summary": "统计字符串里 aeiou 的个数。",
-   "detail": "GEN-0027.json"
+   "summary": "统计字符串里 aeiou 的个数。"
   },
   {
    "id": "GEN-0028",
-   "source": "gen",
    "family": "gridPath",
-   "batchAt": "2026-12-17T05:18:29.064Z",
    "stage": "S9",
    "difficulty": 2,
    "tags": [
@@ -514,14 +431,11 @@
     "最短路"
    ],
    "title": "6×6 迷宫最短路",
-   "summary": "0 可走 1 是墙，四方向移动，求左上到右下最少步数。",
-   "detail": "GEN-0028.json"
+   "summary": "0 可走 1 是墙，四方向移动，求左上到右下最少步数。"
   },
   {
    "id": "GEN-0029",
-   "source": "gen",
    "family": "rangeSum",
-   "batchAt": "2026-12-17T05:18:29.064Z",
    "stage": "S5",
    "difficulty": 2,
    "tags": [
@@ -529,14 +443,11 @@
     "区间查询"
    ],
    "title": "区间和查询（7 个数，3 次询问）",
-   "summary": "给定数组，多次询问区间 [l, r] 的和。",
-   "detail": "GEN-0029.json"
+   "summary": "给定数组，多次询问区间 [l, r] 的和。"
   },
   {
    "id": "GEN-0030",
-   "source": "gen",
    "family": "diffArray",
-   "batchAt": "2026-12-17T05:18:29.064Z",
    "stage": "S5",
    "difficulty": 2,
    "tags": [
@@ -544,14 +455,11 @@
     "区间修改"
    ],
    "title": "7 个数的 4 次区间加",
-   "summary": "多次区间加，最后输出整个数组。",
-   "detail": "GEN-0030.json"
+   "summary": "多次区间加，最后输出整个数组。"
   },
   {
    "id": "GEN-0031",
-   "source": "gen",
    "family": "gridPath",
-   "batchAt": "2026-12-17T05:18:29.153Z",
    "stage": "S9",
    "difficulty": 2,
    "tags": [
@@ -560,14 +468,11 @@
     "最短路"
    ],
    "title": "5×6 迷宫最短路",
-   "summary": "0 可走 1 是墙，四方向移动，求左上到右下最少步数。",
-   "detail": "GEN-0031.json"
+   "summary": "0 可走 1 是墙，四方向移动，求左上到右下最少步数。"
   },
   {
    "id": "GEN-0032",
-   "source": "gen",
    "family": "baseConv",
-   "batchAt": "2026-12-17T05:18:29.153Z",
    "stage": "S3",
    "difficulty": 1,
    "tags": [
@@ -575,14 +480,11 @@
     "字符串"
    ],
    "title": "十进制转 16 进制",
-   "summary": "把十进制整数转换成 k 进制表示。",
-   "detail": "GEN-0032.json"
+   "summary": "把十进制整数转换成 k 进制表示。"
   },
   {
    "id": "GEN-0033",
-   "source": "gen",
    "family": "unionCount",
-   "batchAt": "2026-12-17T05:18:29.153Z",
    "stage": "S10",
    "difficulty": 2,
    "tags": [
@@ -591,14 +493,11 @@
     "图"
    ],
    "title": "7 个点 2 条边有几个连通块",
-   "summary": "无向图求连通块个数。",
-   "detail": "GEN-0033.json"
+   "summary": "无向图求连通块个数。"
   },
   {
    "id": "GEN-0034",
-   "source": "gen",
    "family": "greedyMeet",
-   "batchAt": "2026-12-17T05:18:29.153Z",
    "stage": "S11",
    "difficulty": 3,
    "tags": [
@@ -607,14 +506,11 @@
     "排序"
    ],
    "title": "5 个会议最多能参加几个",
-   "summary": "区间选点：选出最多互不重叠的区间。",
-   "detail": "GEN-0034.json"
+   "summary": "区间选点：选出最多互不重叠的区间。"
   },
   {
    "id": "GEN-0035",
-   "source": "gen",
    "family": "binSearch",
-   "batchAt": "2026-12-17T05:18:29.153Z",
    "stage": "S4",
    "difficulty": 2,
    "tags": [
@@ -622,14 +518,11 @@
     "查找"
    ],
    "title": "在 8 个有序数里找第一个不小于 x 的位置",
-   "summary": "有序数组中找第一个大于等于 x 的下标。",
-   "detail": "GEN-0035.json"
+   "summary": "有序数组中找第一个大于等于 x 的下标。"
   },
   {
    "id": "GEN-0036",
-   "source": "gen",
    "family": "vowelCount",
-   "batchAt": "2026-12-17T05:18:29.153Z",
    "stage": "S2",
    "difficulty": 1,
    "tags": [
@@ -637,14 +530,11 @@
     "计数"
    ],
    "title": "数一数有多少个元音",
-   "summary": "统计字符串里 aeiou 的个数。",
-   "detail": "GEN-0036.json"
+   "summary": "统计字符串里 aeiou 的个数。"
   },
   {
    "id": "GEN-0037",
-   "source": "gen",
    "family": "primeCount",
-   "batchAt": "2026-12-17T05:18:29.153Z",
    "stage": "S7",
    "difficulty": 2,
    "tags": [
@@ -653,14 +543,11 @@
     "数论"
    ],
    "title": "1 到 51 有几个质数",
-   "summary": "统计 1 到 n 之间质数的个数。",
-   "detail": "GEN-0037.json"
+   "summary": "统计 1 到 n 之间质数的个数。"
   },
   {
    "id": "GEN-0038",
-   "source": "gen",
    "family": "rangeSum",
-   "batchAt": "2026-12-17T05:18:29.153Z",
    "stage": "S5",
    "difficulty": 2,
    "tags": [
@@ -668,14 +555,11 @@
     "区间查询"
    ],
    "title": "区间和查询（7 个数，4 次询问）",
-   "summary": "给定数组，多次询问区间 [l, r] 的和。",
-   "detail": "GEN-0038.json"
+   "summary": "给定数组，多次询问区间 [l, r] 的和。"
   },
   {
    "id": "GEN-0039",
-   "source": "gen",
    "family": "diffArray",
-   "batchAt": "2026-12-17T05:18:29.153Z",
    "stage": "S5",
    "difficulty": 2,
    "tags": [
@@ -683,14 +567,11 @@
     "区间修改"
    ],
    "title": "7 个数的 4 次区间加",
-   "summary": "多次区间加，最后输出整个数组。",
-   "detail": "GEN-0039.json"
+   "summary": "多次区间加，最后输出整个数组。"
   },
   {
    "id": "GEN-0040",
-   "source": "gen",
    "family": "maxSubarray",
-   "batchAt": "2026-12-17T05:18:29.153Z",
    "stage": "S6",
    "difficulty": 2,
    "tags": [
@@ -699,14 +580,11 @@
     "分治"
    ],
    "title": "最大子段和（8 个数）",
-   "summary": "求和最大的连续子段。",
-   "detail": "GEN-0040.json"
+   "summary": "求和最大的连续子段。"
   },
   {
    "id": "GEN-0041",
-   "source": "gen",
    "family": "primeCount",
-   "batchAt": "2026-12-17T05:18:29.243Z",
    "stage": "S7",
    "difficulty": 2,
    "tags": [
@@ -715,14 +593,11 @@
     "数论"
    ],
    "title": "1 到 153 有几个质数",
-   "summary": "统计 1 到 n 之间质数的个数。",
-   "detail": "GEN-0041.json"
+   "summary": "统计 1 到 n 之间质数的个数。"
   },
   {
    "id": "GEN-0042",
-   "source": "gen",
    "family": "maxSubarray",
-   "batchAt": "2026-12-17T05:18:29.243Z",
    "stage": "S6",
    "difficulty": 2,
    "tags": [
@@ -731,14 +606,11 @@
     "分治"
    ],
    "title": "最大子段和（9 个数）",
-   "summary": "求和最大的连续子段。",
-   "detail": "GEN-0042.json"
+   "summary": "求和最大的连续子段。"
   },
   {
    "id": "GEN-0043",
-   "source": "gen",
    "family": "gridPath",
-   "batchAt": "2026-12-17T05:18:29.243Z",
    "stage": "S9",
    "difficulty": 2,
    "tags": [
@@ -747,14 +619,11 @@
     "最短路"
    ],
    "title": "4×6 迷宫最短路",
-   "summary": "0 可走 1 是墙，四方向移动，求左上到右下最少步数。",
-   "detail": "GEN-0043.json"
+   "summary": "0 可走 1 是墙，四方向移动，求左上到右下最少步数。"
   },
   {
    "id": "GEN-0044",
-   "source": "gen",
    "family": "rangeSum",
-   "batchAt": "2026-12-17T05:18:29.243Z",
    "stage": "S5",
    "difficulty": 2,
    "tags": [
@@ -762,14 +631,11 @@
     "区间查询"
    ],
    "title": "区间和查询（7 个数，3 次询问）",
-   "summary": "给定数组，多次询问区间 [l, r] 的和。",
-   "detail": "GEN-0044.json"
+   "summary": "给定数组，多次询问区间 [l, r] 的和。"
   },
   {
    "id": "GEN-0045",
-   "source": "gen",
    "family": "greedyMeet",
-   "batchAt": "2026-12-17T05:18:29.243Z",
    "stage": "S11",
    "difficulty": 3,
    "tags": [
@@ -778,14 +644,11 @@
     "排序"
    ],
    "title": "5 个会议最多能参加几个",
-   "summary": "区间选点：选出最多互不重叠的区间。",
-   "detail": "GEN-0045.json"
+   "summary": "区间选点：选出最多互不重叠的区间。"
   },
   {
    "id": "GEN-0046",
-   "source": "gen",
    "family": "unionCount",
-   "batchAt": "2026-12-17T05:18:29.243Z",
    "stage": "S10",
    "difficulty": 2,
    "tags": [
@@ -794,14 +657,11 @@
     "图"
    ],
    "title": "6 个点 3 条边有几个连通块",
-   "summary": "无向图求连通块个数。",
-   "detail": "GEN-0046.json"
+   "summary": "无向图求连通块个数。"
   },
   {
    "id": "GEN-0047",
-   "source": "gen",
    "family": "diffArray",
-   "batchAt": "2026-12-17T05:18:29.243Z",
    "stage": "S5",
    "difficulty": 2,
    "tags": [
@@ -809,14 +669,11 @@
     "区间修改"
    ],
    "title": "6 个数的 4 次区间加",
-   "summary": "多次区间加，最后输出整个数组。",
-   "detail": "GEN-0047.json"
+   "summary": "多次区间加，最后输出整个数组。"
   },
   {
    "id": "GEN-0048",
-   "source": "gen",
    "family": "baseConv",
-   "batchAt": "2026-12-17T05:18:29.243Z",
    "stage": "S3",
    "difficulty": 1,
    "tags": [
@@ -824,14 +681,11 @@
     "字符串"
    ],
    "title": "十进制转 16 进制",
-   "summary": "把十进制整数转换成 k 进制表示。",
-   "detail": "GEN-0048.json"
+   "summary": "把十进制整数转换成 k 进制表示。"
   },
   {
    "id": "GEN-0049",
-   "source": "gen",
    "family": "vowelCount",
-   "batchAt": "2026-12-17T05:18:29.243Z",
    "stage": "S2",
    "difficulty": 1,
    "tags": [
@@ -839,14 +693,11 @@
     "计数"
    ],
    "title": "数一数有多少个元音",
-   "summary": "统计字符串里 aeiou 的个数。",
-   "detail": "GEN-0049.json"
+   "summary": "统计字符串里 aeiou 的个数。"
   },
   {
    "id": "GEN-0050",
-   "source": "gen",
    "family": "binSearch",
-   "batchAt": "2026-12-17T05:18:29.243Z",
    "stage": "S4",
    "difficulty": 2,
    "tags": [
@@ -854,8 +705,7 @@
     "查找"
    ],
    "title": "在 8 个有序数里找第一个不小于 x 的位置",
-   "summary": "有序数组中找第一个大于等于 x 的下标。",
-   "detail": "GEN-0050.json"
+   "summary": "有序数组中找第一个大于等于 x 的下标。"
   }
  ],
  "next": 51,

@@ -387,7 +387,8 @@ window.BANK_DATA = __BANK_DATA__;
         m.items.forEach(function (it) {
           if (have[it.id]) return;
           ALL.push({ id: it.id, source: "gen", title: it.title, stage: it.stage, difficulty: it.difficulty,
-                     tags: it.tags, summary: it.summary, detail: it.detail, family: it.family, goal: it.summary });
+                     tags: it.tags, summary: it.summary, detail: it.detail || (it.id + ".json"),
+                     family: it.family, goal: it.summary });
         });
         renderStats();
         render();
