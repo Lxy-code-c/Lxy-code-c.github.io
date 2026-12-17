@@ -225,6 +225,12 @@
   .ed-block h3 { margin: 0 0 6px; font-size: 14.5px; }
   .ed-block .cx { font-size: 12px; color: var(--muted); margin-bottom: 6px; }
   .ed-block .note { font-size: 12.5px; color: var(--muted); margin-top: 8px; border-left: 2px solid var(--accent); padding-left: 8px; }
+  .ed-author { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+  .ed-author .ava { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-size: 15px; background: var(--bg); border: 1px solid var(--border); }
+  .ed-author .who { font-size: 13px; font-weight: 600; }
+  .ed-author .like { font-size: 12px; color: var(--muted); margin-left: auto; }
+  .ed-author .vtag { font-size: 11px; padding: 1px 6px; border-radius: 999px; border: 1px solid var(--border); color: var(--muted); }
+  .ed-block .voice { margin-top: 10px; padding: 9px 11px; border-radius: 10px; background: var(--bg); border-left: 3px solid var(--accent); font-size: 13px; line-height: 1.65; color: var(--text); }
   ul.pit { margin: 6px 0 0; padding-left: 20px; font-size: 13.5px; }
   ul.pit li { margin: 4px 0; }
 
@@ -434,6 +440,7 @@ window.BANK_DATA = __BANK_DATA__;
     [/\\pi/g, "π"], [/\\sum/g, "Σ"], [/\\sqrt\{([^}]*)\}/g, "√($1)"],
     [/\\frac\{([^}]*)\}\{([^}]*)\}/g, "($1)/($2)"],
     [/\\max/g, "max"], [/\\min/g, "min"], [/\\log/g, "log"],
+    [/\\\{/g, "{"], [/\\\}/g, "}"], [/\\%/g, "%"], [/\\#/g, "#"], [/\\_/g, "_"],
     [/\\mathrel\{([-+=])\}/g, "$1"], [/\\[a-zA-Z]+/g, ""],
   ];
   function texify(src) {
@@ -626,13 +633,22 @@ window.BANK_DATA = __BANK_DATA__;
   function editorialHTML(ed) {
     var h = section("题解导语", '<div class="prose">' + prose(ed.intro) + "</div>");
     ed.approaches.forEach(function (a, i) {
-      h += '<div class="ed-block"><h3>' + esc(a.name) + '</h3><div class="cx">' + esc(a.complexity) + "</div>" +
+      h += '<div class="ed-block">' +
+        (a.author ? '<div class="ed-author"><span class="ava">' + esc(a.avatar || "🦉") + "</span>" +
+          '<span class="who">' + esc(a.author) + "</span>" +
+          '<span class="vtag">虚拟作者</span>' +
+          (a.likes ? '<span class="like">👍 ' + a.likes + "</span>" : "") + "</div>" : "") +
+        "<h3>" + esc(a.name) + '</h3><div class="cx">' + esc(a.complexity) + "</div>" +
         '<div class="prose">' + prose(a.idea) + "</div>" +
+        (a.voice ? '<div class="voice">' + esc(a.voice) + "</div>" : "") +
         '<div class="code-wrap" style="margin-top:10px"><div class="bar"><span>代码 ' + (i + 1) + "</span></div><pre>" + esc(a.code) + "</pre></div>" +
         (a.note ? '<div class="note">' + esc(a.note) + "</div>" : "") + "</div>";
     });
     h += section("易错点", '<ul class="pit">' + (ed.pitfalls || []).map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul>");
     if (ed.variants) h += section("变式练习", '<div class="prose">' + prose(ed.variants) + "</div>");
+    if (ed.approaches && ed.approaches.some(function (a) { return a.author; })) {
+      h += '<p class="hint-line" style="font-size:12px;color:var(--muted);margin-top:14px">题解与代码均为本站原创；署名作者是为了呈现不同写作视角而设的虚拟角色，不是真人账号。</p>';
+    }
     return h;
   }
 
@@ -833,7 +849,8 @@ window.BANK_DATA = __BANK_DATA__;
     }
     $("mTitle").textContent = p.title;
     var meta = '<span class="badge">' + esc(p.stage) + "</span>" +
-      '<span class="badge ' + (p.source === "original" ? "ori" : "lg") + '">' + (p.source === "original" ? "原创" : "洛谷 " + esc(p.id)) + "</span>" +
+      '<span class="badge ' + (p.source === "luogu" ? "lg" : "ori") + '">' +
+        (p.source === "original" ? "原创" : p.source === "gen" ? "自动生成 " + esc(p.id) : "洛谷 " + esc(p.id)) + "</span>" +
       '<span class="stars">' + stars(p.difficulty) + "</span>" +
       "<span>" + esc(DIFF_NAME[p.difficulty] || "") + "</span>" +
       (p.ac ? '<span class="badge ac">已 AC</span>' : "") +

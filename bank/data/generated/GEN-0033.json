@@ -30,19 +30,31 @@
    "name": "思路一：并查集（正解，在线可加边）",
    "idea": "初始 fa[i] = i，连通块数 cnt = n。每读一条边 (u,v)，如果 find(u) != find(v)，说明这条边把两个不同的块连了起来，合并并 cnt--；否则这条边在同一个块内部，是「多余的边」，不改变答案。\n\n注意 cnt 要在**成功合并时**才减，不能在读边时无脑减——这是本题最常见的错误。\n\n带路径压缩后，十万条边几乎瞬间完成。",
    "complexity": "时间 O((n + m)α(n))，近似线性；空间 O(n)",
-   "code": "#include <bits/stdc++.h>\nusing namespace std;\n\nconst int N = 100005;\nint fa[N];\n\nint find(int x) { return fa[x] == x ? x : fa[x] = find(fa[x]); }\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    int n, m;\n    cin >> n >> m;\n    for (int i = 1; i <= n; i++) fa[i] = i;\n    int cnt = n;                 // 一开始每人一个块\n    while (m--) {\n        int u, v;\n        cin >> u >> v;\n        int a = find(u), b = find(v);\n        if (a != b) {            // 只有在不同块时才真的合并\n            fa[a] = b;\n            cnt--;\n        }\n    }\n    cout << cnt << '\\n';\n    return 0;\n}"
+   "code": "#include <bits/stdc++.h>\nusing namespace std;\n\nconst int N = 100005;\nint fa[N];\n\nint find(int x) { return fa[x] == x ? x : fa[x] = find(fa[x]); }\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    int n, m;\n    cin >> n >> m;\n    for (int i = 1; i <= n; i++) fa[i] = i;\n    int cnt = n;                 // 一开始每人一个块\n    while (m--) {\n        int u, v;\n        cin >> u >> v;\n        int a = find(u), b = find(v);\n        if (a != b) {            // 只有在不同块时才真的合并\n            fa[a] = b;\n            cnt--;\n        }\n    }\n    cout << cnt << '\\n';\n    return 0;\n}",
+   "author": "STL重度依赖",
+   "avatar": "📦",
+   "likes": 31,
+   "voice": "find 一定要路径压缩，不然链状数据直接退化成 O(n)，n = 1e5 就凉。合并时按大小合更稳。"
   },
   {
    "name": "思路二：DFS 染色（离线，适合稀疏图）",
    "idea": "建邻接表，开一个 vis 数组。从每个没访问过的点出发做一次 DFS，把能走到的点全部标记，这一次就把一个连通块走完了，答案加一。\n\n写法上要注意：DFS 的递归深度最多等于点数，十万个点的单链会让系统栈溢出，所以要么开大栈（评测环境不可控），要么用显式栈。这题用递归没问题，但作为习惯，**图上的 DFS 优先用显式栈**。",
    "complexity": "时间 O(n + m)；空间 O(n + m)，递归版有爆栈风险",
-   "code": "#include <bits/stdc++.h>\nusing namespace std;\n\nconst int N = 100005;\nvector<int> adj[N];\nbool vis[N];\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    int n, m;\n    cin >> n >> m;\n    for (int i = 0; i < m; i++) {\n        int u, v;\n        cin >> u >> v;\n        adj[u].push_back(v);\n        adj[v].push_back(u);\n    }\n    int cnt = 0;\n    vector<int> st;\n    for (int s = 1; s <= n; s++) {\n        if (vis[s]) continue;\n        cnt++;\n        st.clear();\n        st.push_back(s);\n        vis[s] = true;\n        while (!st.empty()) {\n            int u = st.back(); st.pop_back();\n            for (int v : adj[u])\n                if (!vis[v]) { vis[v] = true; st.push_back(v); }\n        }\n    }\n    cout << cnt << '\\n';\n    return 0;\n}"
+   "code": "#include <bits/stdc++.h>\nusing namespace std;\n\nconst int N = 100005;\nvector<int> adj[N];\nbool vis[N];\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    int n, m;\n    cin >> n >> m;\n    for (int i = 0; i < m; i++) {\n        int u, v;\n        cin >> u >> v;\n        adj[u].push_back(v);\n        adj[v].push_back(u);\n    }\n    int cnt = 0;\n    vector<int> st;\n    for (int s = 1; s <= n; s++) {\n        if (vis[s]) continue;\n        cnt++;\n        st.clear();\n        st.push_back(s);\n        vis[s] = true;\n        while (!st.empty()) {\n            int u = st.back(); st.pop_back();\n            for (int v : adj[u])\n                if (!vis[v]) { vis[v] = true; st.push_back(v); }\n        }\n    }\n    cout << cnt << '\\n';\n    return 0;\n}",
+   "author": "贪心反例收集者",
+   "avatar": "🦊",
+   "likes": 20,
+   "voice": "DFS 求连通块最好懂：能走就标记，走不动就换下一个没访问的点，最后数几棵树。"
   },
   {
    "name": "思路三：BFS 逐层扩展（顺带能求每个块的大小）",
    "idea": "BFS 和 DFS 的连通性判断完全等价，但 BFS 更容易顺手统计信息：每弹出一个点就让 size 加一，一次 BFS 结束就拿到这个连通块的节点数。\n\n如果题目接着问「最大连通块有几个点」，在这个框架里加一行 ans = max(ans, size) 就行，不用改结构。",
    "complexity": "时间 O(n + m)；空间 O(n + m)",
-   "code": "#include <bits/stdc++.h>\nusing namespace std;\n\nconst int N = 100005;\nvector<int> adj[N];\nbool vis[N];\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    int n, m;\n    cin >> n >> m;\n    for (int i = 0; i < m; i++) {\n        int u, v;\n        cin >> u >> v;\n        adj[u].push_back(v);\n        adj[v].push_back(u);\n    }\n    int cnt = 0, maxSize = 0;\n    queue<int> q;\n    for (int s = 1; s <= n; s++) {\n        if (vis[s]) continue;\n        cnt++;\n        int size = 0;\n        vis[s] = true;\n        q.push(s);\n        while (!q.empty()) {\n            int u = q.front(); q.pop();\n            size++;\n            for (int v : adj[u])\n                if (!vis[v]) { vis[v] = true; q.push(v); }\n        }\n        maxSize = max(maxSize, size);\n    }\n    cout << cnt << '\\n';       // 题目只要块数\n    cerr << \"max block \" << maxSize << '\\n';\n    return 0;\n}"
+   "code": "#include <bits/stdc++.h>\nusing namespace std;\n\nconst int N = 100005;\nvector<int> adj[N];\nbool vis[N];\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    int n, m;\n    cin >> n >> m;\n    for (int i = 0; i < m; i++) {\n        int u, v;\n        cin >> u >> v;\n        adj[u].push_back(v);\n        adj[v].push_back(u);\n    }\n    int cnt = 0, maxSize = 0;\n    queue<int> q;\n    for (int s = 1; s <= n; s++) {\n        if (vis[s]) continue;\n        cnt++;\n        int size = 0;\n        vis[s] = true;\n        q.push(s);\n        while (!q.empty()) {\n            int u = q.front(); q.pop();\n            size++;\n            for (int v : adj[u])\n                if (!vis[v]) { vis[v] = true; q.push(v); }\n        }\n        maxSize = max(maxSize, size);\n    }\n    cout << cnt << '\\n';       // 题目只要块数\n    cerr << \"max block \" << maxSize << '\\n';\n    return 0;\n}",
+   "author": "月考完再刷题",
+   "avatar": "📚",
+   "likes": 7,
+   "voice": "BFS 和 DFS 结论一样，但图很深的时候 BFS 不会爆栈，所以我一般写 BFS。"
   }
  ],
  "pitfalls": [

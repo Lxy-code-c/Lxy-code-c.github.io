@@ -18,6 +18,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { FAMILIES_A } from './gen/families-a.mjs';
 import { FAMILIES_B } from './gen/families-b.mjs';
+import { enrichApproaches } from './gen/authors.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, '..');
@@ -74,7 +75,7 @@ for (let k = 0; k < count; k++) {
   const fam = order[k % order.length];
   const p = fam.params(rand);
   const id = 'GEN-' + String(seq++).padStart(4, '0');
-  const approaches = fam.approaches(p);
+  const approaches = enrichApproaches(id, fam.family, fam.approaches(p));
   const samples = fam.samples(p);
   const item = {
     id,
