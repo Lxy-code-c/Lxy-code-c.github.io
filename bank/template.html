@@ -639,7 +639,7 @@ window.BANK_DATA = __BANK_DATA__;
           '<span class="who">' + esc(a.author) + "</span>" +
           '<span class="vtag">虚拟作者</span>' +
           (a.likes ? '<span class="like">👍 ' + a.likes + "</span>" : "") + "</div>" : "") +
-        "<h3>" + esc(a.name) + '</h3><div class="cx">' + esc(a.complexity) + "</div>" +
+        "<h3>" + esc(texify(a.name)) + '</h3><div class="cx">' + esc(texify(a.complexity)) + "</div>" +
         '<div class="prose">' + prose(a.idea) + "</div>" +
         (a.voice ? '<div class="voice">' + esc(a.voice) + "</div>" : "") +
         '<div class="code-wrap" style="margin-top:10px"><div class="bar"><span>代码 ' + (i + 1) + "</span></div><pre>" + esc(a.code) + "</pre></div>" +
