@@ -86,7 +86,7 @@
 
   .hero h1 { font-size: 30px; margin: 0 0 6px; letter-spacing: -.4px; }
   .hero p { margin: 0; color: var(--muted); font-size: 14px; }
-  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin: 20px 0 24px; }
+  .stats { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; margin: 20px 0 24px; }
   .stat {
     background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius);
     padding: 14px 16px;
@@ -260,6 +260,7 @@
   <section class="stats">
     <div class="stat"><b id="stTotal">—</b><span>收录题目</span></div>
     <div class="stat"><b id="stOri">—</b><span>原创题（含标程）</span></div>
+    <div class="stat"><b id="stGen">—</b><span>自动生成题</span></div>
     <div class="stat"><b id="stLg">—</b><span>洛谷题</span></div>
     <div class="stat"><b id="stEd">—</b><span>原创题解</span></div>
     <div class="stat"><b id="stAc">—</b><span id="stAcLabel">我标记做过</span></div>
@@ -276,6 +277,7 @@
     <div class="seg" id="sourceSeg">
       <button type="button" data-src="all" class="on">全部</button>
       <button type="button" data-src="original">原创</button>
+      <button type="button" data-src="gen">自动生成</button>
       <button type="button" data-src="luogu">洛谷</button>
     </div>
     <select class="select" id="stageSel"></select>
@@ -366,6 +368,27 @@ window.BANK_DATA = __BANK_DATA__;
 (function () {
   "use strict";
   var ALL = window.BANK_DATA.problems || [];
+  var DETAIL_CACHE = {};      // 生成题的题面/题解缓存（按需拉取）
+
+  // 自动生成题：manifest 只有元数据，点开时才拉详情，首屏不受影响
+  function loadGenerated() {
+    fetch("data/generated/manifest.json", { cache: "no-store" })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (m) {
+        if (!m || !m.items || !m.items.length) return;
+        var have = {};
+        ALL.forEach(function (p) { have[p.id] = true; });
+        m.items.forEach(function (it) {
+          if (have[it.id]) return;
+          ALL.push({ id: it.id, source: "gen", title: it.title, stage: it.stage, difficulty: it.difficulty,
+                     tags: it.tags, summary: it.summary, detail: it.detail, family: it.family, goal: it.summary });
+        });
+        renderStats();
+        render();
+        if (!$("viewCatalog").hidden) renderCatalog();
+      })
+      .catch(function () {});
+  }
   var STAGES = window.BANK_DATA.stages || [];
   var LGU = null;
   try { LGU = JSON.parse(localStorage.getItem("cspj-bank-luogu") || "null"); } catch (e) { LGU = null; }
@@ -400,8 +423,28 @@ window.BANK_DATA = __BANK_DATA__;
       return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
     });
   }
+  // 题面里的 $...$ 是 LaTeX 风格记号，页面上换成可读的 Unicode 写法
+  var TEX = [
+    [/\\times/g, "×"], [/\\cdot/g, "·"], [/\\le(q)?\b/g, "≤"], [/\\ge(q)?\b/g, "≥"],
+    [/\\ne(q)?\b/g, "≠"], [/\\lt\b/g, "<"], [/\\gt\b/g, ">"],
+    [/\\cdots|\\ldots|\\dots/g, "…"], [/\\sim/g, "~"], [/\\approx/g, "≈"],
+    [/\\lfloor/g, "⌊"], [/\\rfloor/g, "⌋"], [/\\lceil/g, "⌈"], [/\\rceil/g, "⌉"],
+    [/\\pm/g, "±"], [/\\infty/g, "∞"], [/\\to/g, "→"], [/\\Rightarrow/g, "⇒"],
+    [/\\alpha/g, "α"], [/\\beta/g, "β"], [/\\gamma/g, "γ"], [/\\theta/g, "θ"],
+    [/\\pi/g, "π"], [/\\sum/g, "Σ"], [/\\sqrt\{([^}]*)\}/g, "√($1)"],
+    [/\\frac\{([^}]*)\}\{([^}]*)\}/g, "($1)/($2)"],
+    [/\\max/g, "max"], [/\\min/g, "min"], [/\\log/g, "log"],
+    [/\\mathrel\{([-+=])\}/g, "$1"], [/\\[a-zA-Z]+/g, ""],
+  ];
+  function texify(src) {
+    return String(src).replace(/\$([^$]+)\$/g, function (_, inner) {
+      var t = inner;
+      for (var i = 0; i < TEX.length; i++) t = t.replace(TEX[i][0], TEX[i][1]);
+      return t.replace(/\\[,;:! ]/g, " ").trim();
+    });
+  }
   function inline(s) {
-    return esc(s).replace(/`([^`]+)`/g, "<code>$1</code>").replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+    return esc(texify(s)).replace(/`([^`]+)`/g, "<code>$1</code>").replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
   }
   function prose(text) {
     if (!text) return "";
@@ -483,6 +526,7 @@ window.BANK_DATA = __BANK_DATA__;
     $("stTotal").textContent = list.length;
     $("stEd").textContent = Object.keys(EDITORIALS).length;
     $("stOri").textContent = list.filter(function (p) { return p.source === "original"; }).length;
+    $("stGen").textContent = list.filter(function (p) { return p.source === "gen"; }).length;
     $("stLg").textContent = list.filter(function (p) { return p.source === "luogu"; }).length;
     if (LGU) {
       $("stAc").textContent = Object.keys(lguSet()).length;
@@ -508,7 +552,9 @@ window.BANK_DATA = __BANK_DATA__;
   function card(p) {
     var badges = p.source === "original"
       ? '<span class="badge ori">原创</span>'
-      : '<span class="badge lg">洛谷</span>';
+      : p.source === "gen"
+        ? '<span class="badge ori">自动生成</span>'
+        : '<span class="badge lg">洛谷</span>';
     badges += p.ac ? '<span class="badge ac">已 AC</span>' : "";
     badges += p.done ? '<span class="badge">我做过</span>' : "";
     badges += '<span class="badge">' + esc(p.stage) + "</span>";
@@ -521,7 +567,7 @@ window.BANK_DATA = __BANK_DATA__;
       '<div class="foot"><span class="stars">' + stars(p.difficulty) + "</span>" +
       '<span style="font-size:12px;color:var(--muted)">' + esc(DIFF_NAME[p.difficulty] || "入门") + "</span>" +
       '<span style="flex:1"></span><span style="font-size:12px;color:var(--muted)">' + tags + "</span>" +
-      (p.source === "original" ? "" : '<a class="badge lg" style="margin-left:8px;text-decoration:none" href="https://www.luogu.com.cn/problem/' + esc(p.id) + '" target="_blank" rel="noopener">洛谷 ↗</a>') +
+      (p.source !== "luogu" ? "" : '<a class="badge lg" style="margin-left:8px;text-decoration:none" href="https://www.luogu.com.cn/problem/' + esc(p.id) + '" target="_blank" rel="noopener">洛谷 ↗</a>') +
       "</div></article>";
   }
 
@@ -764,6 +810,27 @@ window.BANK_DATA = __BANK_DATA__;
   function openDetail(id) {
     var p = allProblems().filter(function (x) { return x.id === id; })[0];
     if (!p) return;
+    if (p.source === "gen" && !p.statement) {
+      if (DETAIL_CACHE[id]) { Object.assign(p, DETAIL_CACHE[id]); }
+      else {
+        $("mTitle").textContent = p.title;
+        $("mMeta").innerHTML = '<span class="badge ori">自动生成</span><span class="badge">' + esc(p.stage || "") + "</span>";
+        $("mBody").innerHTML = '<div class="prose"><p>正在加载题面与题解……</p></div>';
+        $("overlay").classList.add("show");
+        document.body.style.overflow = "hidden";
+        fetch("data/generated/" + p.detail, { cache: "no-store" })
+          .then(function (r) { return r.ok ? r.json() : null; })
+          .then(function (d) {
+            if (!d) throw new Error("bad detail");
+            DETAIL_CACHE[id] = d;
+            openDetail(id);
+          })
+          .catch(function () {
+            $("mBody").innerHTML = '<div class="prose"><p>题面加载失败，检查网络后再点一次。</p></div>';
+          });
+        return;
+      }
+    }
     $("mTitle").textContent = p.title;
     var meta = '<span class="badge">' + esc(p.stage) + "</span>" +
       '<span class="badge ' + (p.source === "original" ? "ori" : "lg") + '">' + (p.source === "original" ? "原创" : "洛谷 " + esc(p.id)) + "</span>" +
@@ -774,7 +841,7 @@ window.BANK_DATA = __BANK_DATA__;
     $("mMeta").innerHTML = meta;
 
     var body = "";
-    if (p.source === "original") {
+    if (p.source === "original" || p.source === "gen") {
       body += section("题目描述", '<div class="prose">' + prose(p.statement) + "</div>");
       body += section("输入格式", '<div class="prose">' + prose(p.input) + "</div>");
       body += section("输出格式", '<div class="prose">' + prose(p.output) + "</div>");
@@ -787,8 +854,9 @@ window.BANK_DATA = __BANK_DATA__;
       }
       body += section("数据范围", '<div class="prose">' + prose(p.limits) + "</div>");
       body += section("提示", '<div class="prose hint">' + prose(p.hint) + "</div>");
-      if (EDITORIALS[p.id]) {
-        body += editorialHTML(EDITORIALS[p.id]);
+      var ed = EDITORIALS[p.id] || (p.source === "gen" && p.approaches ? p : null);
+      if (ed) {
+        body += editorialHTML(ed);
       } else {
         body += section("题解", '<details class="box" open><summary>展开思路</summary><div class="prose">' + prose(p.solution) + "</div></details>");
       }
@@ -910,6 +978,7 @@ window.BANK_DATA = __BANK_DATA__;
     updateChip();
     renderStats();
     render();
+    loadGenerated();
   }
 
   boot();

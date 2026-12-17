@@ -1,0 +1,57 @@
+{
+ "id": "GEN-0008",
+ "source": "gen",
+ "family": "maxSubarray",
+ "batchAt": "2026-12-17T05:15:07.982Z",
+ "stage": "S6",
+ "difficulty": 2,
+ "tags": [
+  "动态规划",
+  "贪心",
+  "分治"
+ ],
+ "title": "最大子段和（6 个数）",
+ "summary": "求和最大的连续子段。",
+ "statement": "给你一个长度为 $n$ 的整数数组（可能全是负数），请你找出一个**连续**的子段，使它的和最大，输出这个最大和。\n\n子段至少要包含一个数。如果所有数都是负数，答案就是最大的那个负数。",
+ "input": "第一行一个整数 $n$。\n第二行 $n$ 个整数 $a_1 \\cdots a_n$。",
+ "output": "一行一个整数，表示最大子段和。",
+ "limits": "$1 \\le n \\le 10^6$，$|a_i| \\le 10^4$",
+ "hint": "O(n) 做法：如果「以 i 结尾的最大和」是负数，就从 i 重新开始。",
+ "samples": [
+  {
+   "in": "6\n-13 11 -13 10 21 -5",
+   "out": "31",
+   "note": "取子段 4..5（10 + 21）= 31"
+  }
+ ],
+ "intro": "最大子段和是动态规划的入门第一题，也是「贪心也能过」的少数题之一。它的核心只有一句：如果以 $i-1$ 结尾的最优和是负的，那它对新的一段只有坏处，不如从 $i$ 重新开始。",
+ "approaches": [
+  {
+   "name": "思路一：Kadane 算法（一步步推出来，$O(n)$）",
+   "idea": "记 $f_i$ 为「以第 $i$ 个数结尾的最大子段和」。那么 $f_i = \\max(a_i,\\ f_{i-1} + a_i)$：要么接上前面的，要么从自己重新开始。\n\n答案就是所有 $f_i$ 的最大值——注意不能只取 $f_n$，因为最大子段不一定在末尾结束。\n\n以本题样例为例：f = -13 11 -2 10 31 26，最大 31。\n\n边界：全是负数时，$f_i$ 全部是负数，取最大值依然正确（所以初始 best 要设成 LLONG_MIN 或 a[0]，不能设 0）。",
+   "complexity": "时间 O(n)，一次扫描；空间 O(1)（滚动变量，不需要数组）",
+   "code": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    int n;\n    cin >> n;\n    long long cur = 0, best = LLONG_MIN;\n    for (int i = 0; i < n; i++) {\n        long long x;\n        cin >> x;\n        cur = max(x, cur + x);     // 接上前面，或者从自己重开\n        best = max(best, cur);\n    }\n    cout << best << '\\n';\n    return 0;\n}"
+  },
+  {
+   "name": "思路二：前缀和 + 最小前缀（另一种思想，同样 $O(n)$）",
+   "idea": "区间和 $[l, r] = s_r - s_{l-1}$。要让这个差最大，就是在扫到 $r$ 时，让 $s_{l-1}$ 尽量小。所以在线扫一遍，维护「到目前为止最小的前缀和」，用当前前缀和减它。\n\n这个思路的价值在于：它把「最大子段和」变成了「最大差值」问题（类似股票买卖的最佳时机），换一个角度看同一道题。",
+   "complexity": "时间 O(n)，空间 O(1)（可以边读边算）",
+   "code": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    int n;\n    cin >> n;\n    long long s = 0, minPre = 0, best = LLONG_MIN;\n    for (int i = 0; i < n; i++) {\n        long long x;\n        cin >> x;\n        s += x;                       // 当前前缀和\n        best = max(best, s - minPre); // 减去最小的历史前缀\n        minPre = min(minPre, s);      // 更新最小前缀（含 s = 0 的初值，对应从头开始）\n    }\n    cout << best << '\\n';\n    return 0;\n}"
+  },
+  {
+   "name": "思路三：分治（$O(n\\log n)$，理解「最大子段在左 / 在右 / 跨中点」）",
+   "idea": "把数组从中间切开，最大子段只有三种可能：整段在左边、整段在右边、跨越中点。\n\n- 左边、右边递归求解；\n- 跨中点的情况：从 $mid$ 往左累加求最大后缀、往右累加求最大前缀，两者相加。\n\n这个算法比 Kadane 慢，但它是**线段树维护最大子段和**的基础——如果题目加上「单点修改 + 全局查询」，只有分治/线段树能做。",
+   "complexity": "时间 O(n log n)；空间 O(log n) 递归栈",
+   "code": "#include <bits/stdc++.h>\nusing namespace std;\n\nconst int N = 1000005;\nint a[N];\n\nlong long solve(int l, int r) {\n    if (l == r) return a[l];\n    int mid = (l + r) / 2;\n    long long L = solve(l, mid), R = solve(mid + 1, r);\n    long long s = 0, lbest = LLONG_MIN;\n    for (int i = mid; i >= l; i--) { s += a[i]; lbest = max(lbest, s); }\n    s = 0;\n    long long rbest = LLONG_MIN;\n    for (int i = mid + 1; i <= r; i++) { s += a[i]; rbest = max(rbest, s); }\n    return max(max(L, R), lbest + rbest);\n}\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    int n;\n    cin >> n;\n    for (int i = 1; i <= n; i++) cin >> a[i];\n    cout << solve(1, n) << '\\n';\n    return 0;\n}"
+  }
+ ],
+ "pitfalls": [
+  "best 初始化成 0 会错：全负数时正确答案是最大负数，0 会把答案顶掉。用 LLONG_MIN 或 a[0]。",
+  "Kadane 里 `cur = max(x, cur + x)`，不要写成 `cur = max(cur, cur + x)`（那样 cur 永远不下降）。",
+  "分治版求「跨中点」时，两边都必须**至少取一个元素**，所以 lbest/rbest 初始化成极小值而不是 0。",
+  "和可能超过 int：n = 10⁶、每个 10⁴，总和 10¹⁰，必须 long long。"
+ ],
+ "variants": "① 输出子段的起止下标（Kadane 里记录 start）。② 子段长度至少为 k：前缀和 + 单调队列。③ 最大子段积：要同时维护最大最小（负数翻转）。④ 子段和不超过 k 的最大值：前缀和 + 二分/树状数组。",
+ "solution": "最大子段和是动态规划的入门第一题，也是「贪心也能过」的少数题之一。它的核心只有一句：如果以 $i-1$ 结尾的最优和是负的，那它对新的一段只有坏处，不如从 $i$ 重新开始。",
+ "code": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    int n;\n    cin >> n;\n    long long cur = 0, best = LLONG_MIN;\n    for (int i = 0; i < n; i++) {\n        long long x;\n        cin >> x;\n        cur = max(x, cur + x);     // 接上前面，或者从自己重开\n        best = max(best, cur);\n    }\n    cout << best << '\\n';\n    return 0;\n}"
+}

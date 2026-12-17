@@ -1,0 +1,132 @@
+/**
+ * 自动原创题生成器（每小时一批，每批 10 道）
+ *
+ * 用法：
+ *   node bank/gen-batch.mjs                 # 生成 1 批（10 题），写入 bank/data/generated/
+ *   node bank/gen-batch.mjs --count 10 --seed 20261217
+ *   node bank/gen-batch.mjs --dry-run       # 只打印，不落盘（用于校验）
+ *
+ * 设计：
+ *   - 10 个题族轮转，每批每族 1 题，参数随机 → 题目与样例都不重复；
+ *   - 每题 3 种解法（含正解 / 可用替代 / 常见错误写法），题解为手写模板 + 本题参数注入；
+ *   - 样例输出由题族内的 JS 参考实现现算，保证与 C++ 标程一致；
+ *   - 详情单独落盘，manifest 只存元数据，题库首屏不会被撑大。
+ */
+import { mkdir, writeFile, readFile } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
+import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { FAMILIES_A } from './gen/families-a.mjs';
+import { FAMILIES_B } from './gen/families-b.mjs';
+
+const here = dirname(fileURLToPath(import.meta.url));
+const root = join(here, '..');
+const genDir = join(root, 'bank/data/generated');
+const manifestPath = join(genDir, 'manifest.json');
+
+const FAMILIES = [...FAMILIES_A, ...FAMILIES_B];
+const MAX_TOTAL = 2400;           // 上限：约 10 天份，防止仓库无限膨胀
+
+function arg(name, fallback) {
+  const i = process.argv.indexOf(name);
+  return i > -1 ? process.argv[i + 1] : fallback;
+}
+const has = (name) => process.argv.includes(name);
+
+/** 确定性随机（同一 seed 生成同一批，便于复现与回归） */
+function mulberry32(seed) {
+  let a = seed >>> 0;
+  return function () {
+    a |= 0; a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+async function loadManifest() {
+  if (!existsSync(manifestPath)) return { batches: [], items: [], next: 1 };
+  try { return JSON.parse(await readFile(manifestPath, 'utf8')); }
+  catch { return { batches: [], items: [], next: 1 }; }
+}
+
+const count = Number(arg('--count', '10'));
+const seed = Number(arg('--seed', String(Date.now() % 2147483647)));
+const dryRun = has('--dry-run');
+const manifest = await loadManifest();
+const total = manifest.items.length;
+
+if (total + count > MAX_TOTAL && !has('--force')) {
+  console.log(`已达上限 ${MAX_TOTAL} 题（当前 ${total} 题），本次跳过。需要更多请用 --force 或调整 MAX_TOTAL。`);
+  process.exit(0);
+}
+
+const rand = mulberry32(seed);
+// 每批把 10 个题族打乱顺序，避免每天同一时刻都是同一个族开头
+const order = FAMILIES.slice();
+for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
+
+const batchAt = new Date().toISOString();
+const made = [];
+let seq = manifest.next;
+
+for (let k = 0; k < count; k++) {
+  const fam = order[k % order.length];
+  const p = fam.params(rand);
+  const id = 'GEN-' + String(seq++).padStart(4, '0');
+  const approaches = fam.approaches(p);
+  const samples = fam.samples(p);
+  const item = {
+    id,
+    source: 'gen',
+    family: fam.family,
+    batchAt,
+    stage: fam.stage,
+    difficulty: fam.difficulty,
+    tags: fam.tags,
+    title: fam.title(p),
+    summary: fam.summary,
+    statement: fam.statement(p),
+    input: fam.input(p),
+    output: fam.output(p),
+    limits: fam.limits(p),
+    hint: fam.hint(p),
+    samples,
+    intro: fam.intro,
+    approaches,
+    pitfalls: fam.pitfalls,
+    variants: fam.variants,
+    // 兼容原创题字段（考场/旧组件可能读取）
+    solution: fam.intro,
+    code: approaches[0].code,
+  };
+  made.push(item);
+}
+
+if (dryRun) {
+  for (const it of made) {
+    console.log(`\n=== ${it.id} ${it.title} (${it.family}) ===`);
+    console.log(it.samples[0].in.slice(0, 120).replace(/\n/g, ' / '));
+    console.log('→', it.samples[0].out.slice(0, 60).replace(/\n/g, ' '));
+  }
+  console.log(`\n（dry-run）共生成 ${made.length} 题，seed=${seed}`);
+  process.exit(0);
+}
+
+await mkdir(genDir, { recursive: true });
+for (const it of made) {
+  await writeFile(join(genDir, `${it.id}.json`), JSON.stringify(it, null, 1) + '\n', 'utf8');
+}
+
+manifest.batches.push({ at: batchAt, seed, ids: made.map((x) => x.id) });
+manifest.items.push(...made.map((x) => ({
+  id: x.id, source: 'gen', family: x.family, batchAt, stage: x.stage,
+  difficulty: x.difficulty, tags: x.tags, title: x.title, summary: x.summary,
+  detail: `${x.id}.json`,
+})));
+manifest.next = seq;
+manifest.updatedAt = batchAt;
+await writeFile(manifestPath, JSON.stringify(manifest, null, 1) + '\n', 'utf8');
+
+console.log(`本批 ${made.length} 题已生成（seed=${seed}），累计 ${manifest.items.length} 题`);
+for (const it of made) console.log(`  ${it.id}  ${it.title}  [${it.family}]`);
