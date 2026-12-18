@@ -1,6 +1,6 @@
 {
   "owner": "Lxy-code-c",
-  "generatedAt": "2026-12-18T16:18:20.086Z",
+  "generatedAt": "2026-12-18T16:35:42.096Z",
   "projects": [
     {
       "repo": "apfslens",
@@ -157,14 +157,14 @@
       "description": "把文件画成熵条码：一眼看出哪段是文本、哪段是压缩或加密数据",
       "language": "Go",
       "stars": 0,
-      "updatedAt": "2026-12-18T16:17:15Z",
+      "updatedAt": "2026-12-18T16:33:24Z",
       "releaseTag": "v1.0.2",
       "releaseUrl": "https://github.com/Lxy-code-c/entroscope/releases/tag/v1.0.2",
       "repoUrl": "https://github.com/Lxy-code-c/entroscope",
       "assets": [
         {
           "name": "entroscope-windows-amd64.exe",
-          "size": 1958912,
+          "size": 1959424,
           "platform": "windows",
           "label": "Windows · 单文件 exe",
           "url": "https://github.com/Lxy-code-c/entroscope/releases/download/v1.0.2/entroscope-windows-amd64.exe",
@@ -204,7 +204,7 @@
         },
         {
           "name": "SHA256SUMS",
-          "size": 453,
+          "size": 530,
           "platform": "other",
           "label": "其他",
           "url": "https://github.com/Lxy-code-c/entroscope/releases/download/v1.0.2/SHA256SUMS",
@@ -531,9 +531,9 @@
       "description": "跨系统文件系统：CoW B+ 树 + 块级去重 + 透明压缩 + 端到端校验 + 双副本自愈 + O(1) 快照 + AES-256-GCM 加密，一份格式在 Linux/macOS/Windows 用同一个 CLI 读写（Go，无第三方依赖）",
       "language": "Go",
       "stars": 0,
-      "updatedAt": "2026-12-18T16:11:11Z",
-      "releaseTag": "v0.1.13",
-      "releaseUrl": "https://github.com/Lxy-code-c/MergeXFS/releases/tag/v0.1.13",
+      "updatedAt": "2026-12-18T16:35:04Z",
+      "releaseTag": "v0.1.14",
+      "releaseUrl": "https://github.com/Lxy-code-c/MergeXFS/releases/tag/v0.1.14",
       "repoUrl": "https://github.com/Lxy-code-c/MergeXFS",
       "assets": [
         {
@@ -541,7 +541,7 @@
           "size": 6201856,
           "platform": "windows",
           "label": "Windows · 单文件 exe",
-          "url": "https://github.com/Lxy-code-c/MergeXFS/releases/download/v0.1.13/mxfs-windows-amd64.exe",
+          "url": "https://github.com/Lxy-code-c/MergeXFS/releases/download/v0.1.14/mxfs-windows-amd64.exe",
           "downloads": 0
         },
         {
@@ -549,7 +549,7 @@
           "size": 5783040,
           "platform": "windows",
           "label": "Windows · ARM64",
-          "url": "https://github.com/Lxy-code-c/MergeXFS/releases/download/v0.1.13/mxfs-windows-arm64.exe",
+          "url": "https://github.com/Lxy-code-c/MergeXFS/releases/download/v0.1.14/mxfs-windows-arm64.exe",
           "downloads": 0
         },
         {
@@ -557,7 +557,7 @@
           "size": 6170032,
           "platform": "macos",
           "label": "macOS",
-          "url": "https://github.com/Lxy-code-c/MergeXFS/releases/download/v0.1.13/mxfs-darwin-amd64",
+          "url": "https://github.com/Lxy-code-c/MergeXFS/releases/download/v0.1.14/mxfs-darwin-amd64",
           "downloads": 0
         },
         {
@@ -565,7 +565,7 @@
           "size": 5896482,
           "platform": "macos",
           "label": "macOS · ARM64",
-          "url": "https://github.com/Lxy-code-c/MergeXFS/releases/download/v0.1.13/mxfs-darwin-arm64",
+          "url": "https://github.com/Lxy-code-c/MergeXFS/releases/download/v0.1.14/mxfs-darwin-arm64",
           "downloads": 0
         },
         {
@@ -573,7 +573,7 @@
           "size": 6000792,
           "platform": "linux",
           "label": "Linux",
-          "url": "https://github.com/Lxy-code-c/MergeXFS/releases/download/v0.1.13/mxfs-linux-amd64",
+          "url": "https://github.com/Lxy-code-c/MergeXFS/releases/download/v0.1.14/mxfs-linux-amd64",
           "downloads": 0
         },
         {
@@ -581,7 +581,7 @@
           "size": 5767320,
           "platform": "linux",
           "label": "Linux · ARM64",
-          "url": "https://github.com/Lxy-code-c/MergeXFS/releases/download/v0.1.13/mxfs-linux-arm64",
+          "url": "https://github.com/Lxy-code-c/MergeXFS/releases/download/v0.1.14/mxfs-linux-arm64",
           "downloads": 0
         },
         {
@@ -589,7 +589,7 @@
           "size": 512,
           "platform": "other",
           "label": "其他",
-          "url": "https://github.com/Lxy-code-c/MergeXFS/releases/download/v0.1.13/SHA256SUMS",
+          "url": "https://github.com/Lxy-code-c/MergeXFS/releases/download/v0.1.14/SHA256SUMS",
           "downloads": 0
         }
       ]
