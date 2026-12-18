@@ -167,8 +167,11 @@ const TEX = [
   [/\\\{/g, '{'], [/\\\}/g, '}'], [/\\[a-zA-Z]+/g, ''],
 ];
 
+// data-copy 是属性值，引号必须一并转义，否则代码里的 " 会截断属性
 function esc(s) {
-  return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  return String(s).replace(/[&<>"']/g, function (c) {
+    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+  });
 }
 
 /** $...$ 里的 LaTeX 换成 Unicode；10^5 换成上标 */

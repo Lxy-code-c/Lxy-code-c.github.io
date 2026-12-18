@@ -228,7 +228,9 @@ const TEX = [
   [/\\frac\{([^}]*)\}\{([^}]*)\}/g,'($1)/($2)'],[/\\max/g,' max '],[/\\min/g,' min '],[/\\log/g,' log '],
   [/\\\{/g,'{'],[/\\\}/g,'}'],[/\\[a-zA-Z]+/g,''],
 ];
-const esc = (s) => String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+/* 属性里也要用这个 esc（data-copy 等），所以引号必须一起转义，
+   否则代码样例里的 " 会把属性截断，模型返回的内容还能借机注入事件属性。 */
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 function tex(src) {
   return String(src).replace(/\$([^$]+)\$/g, (_, inner) => {
     let t = inner;
