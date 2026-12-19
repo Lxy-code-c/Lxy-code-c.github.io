@@ -110,12 +110,15 @@
     <div class="row" style="margin-top:12px">
       <div><label for="key">API Key</label><input id="key" type="password" placeholder="sk-... / 方舟的 ARK_API_KEY" autocomplete="off"></div>
       <div class="tight"><label>&nbsp;</label><button class="btn" id="saveKey" style="width:100%">保存到本机</button></div>
+      <div class="tight"><label>&nbsp;</label><button class="btn" id="testConn" style="width:100%">测试连接</button></div>
     </div>
+    <div class="status" id="cstatus" style="margin-top:10px"><span class="dot"></span>没测过：先点「测试连接」，3 秒就知道这把 Key 能不能用</div>
     <div class="row" style="margin-top:10px">
       <div><label for="base">接口地址</label><input id="base" type="text"></div>
       <div><label for="model">模型</label><input id="model" type="text"></div>
     </div>
-    <p class="note" id="keyNote">页面直接调模型接口，Key 不经任何中间服务器；换设备需要重新填。</p>
+    <p class="note" id="keyNote">页面直接调模型接口，Key 不经任何中间服务器；换设备需要重新填。填完先点「测试连接」，3 秒就知道通不通。</p>
+    <p class="note" id="custNote" style="display:none">自定义接口两条硬要求：① 必须是 <b>https</b>（http 会被浏览器拦）；② 必须允许跨域（响应带 <code>Access-Control-Allow-Origin</code>）。不满足就用仓库里的 <code>bank/worker-proxy.js</code> 做中转，一条命令部署。</p>
   </section>
 
   <section class="card">
@@ -192,11 +195,12 @@ function loadCfg() {
     if (c.model) $('model').value = c.model;
     if (c.key) $('key').value = c.key;
   } catch {}
-  /* 地址留空时先不套预设：交给 syncProxy 去仓库指针 / 隧道播报里找能用的中转地址 */
+  if (!$('base').value) applyPreset(provider);
   markProv();
 }
 function applyPreset(p) {
   provider = p;
+  $('custNote').style.display = p === 'custom' ? 'block' : 'none';
   $('base').value = PRESETS[p].base;
   $('model').value = PRESETS[p].model;
   markProv();
@@ -218,76 +222,31 @@ function saveCfg(quiet) {
 }
 $('saveKey').onclick = () => saveCfg(false);
 
-/* ---------------- 中转地址自动同步 ----------------
-   免费方案的痛点：隧道每次重启换一个随机子域名。
-   这里让页面自己去找「现在能用的地址」，你什么都不用改：
-   1) 先读本仓库的 bank/proxy.json（地址固定，由启动脚本或我更新）
-   2) 再读 ntfy 播报频道（启动公网.ps1 每次启动会把新地址发上去）
-   2 个来源都做一次 /api/health 探活，谁活着用谁；你自己填的固定地址不会被覆盖。
-*/
-const SYNC_TOPIC = 'amd-gw-lxyc-7f3a';
-const TEMP_HOST = /(tunnelmole\.net|trycloudflare\.com|loca\.lt|ngrok|localhost\.run|lhr\.life|bore\.pub)/i;
-
-const isTempAddr = (b) => TEMP_HOST.test(String(b || ''));
-
-async function readPointers() {
-  const out = [];
-  try {
-    const r = await fetch('./proxy.json?t=' + Date.now(), { cache: 'no-store' });
-    if (r.ok) {
-      const j = await r.json();
-      if (j && j.base) out.push({ base: String(j.base).trim(), model: j.model, src: 'pages' });
-    }
-  } catch {}
-  try {
-    const r = await fetch('https://ntfy.sh/' + SYNC_TOPIC + '/json?poll=1&since=all', { cache: 'no-store' });
-    if (r.ok) {
-      const lines = (await r.text()).trim().split('\n').filter(Boolean);
-      for (let i = lines.length - 1; i >= 0; i--) {
-        try {
-          const o = JSON.parse(lines[i]);
-          const m = String((o && o.message) || '').trim();
-          if (o && o.event === 'message' && /^https:\/\/\S+$/.test(m)) { out.push({ base: m, src: 'ntfy' }); break; }
-        } catch {}
-      }
-    }
-  } catch {}
-  return out;
+function setCStatus(kind, text) {
+  const el = $('cstatus');
+  el.className = 'status ' + kind;
+  el.innerHTML = '<span class="dot"></span>' + esc(text);
 }
-
-async function isAlive(base) {
+$('testConn').onclick = async () => {
+  const btn = $('testConn');
+  btn.disabled = true;
+  setCStatus('run', '正在请求模型…');
+  const t0 = performance.now();
   try {
-    const root = String(base).replace(/\/+$/, '').replace(/\/v1$/i, '');
-    const r = await fetch(root + '/api/health', { cache: 'no-store' });
-    return r.ok;
-  } catch { return false; }
-}
-
-function noteSync(msg) {
-  const el = $('keyNote');
-  if (!el) return;
-  el.innerHTML = esc(msg) + ' · <a href="#" id="resync" style="color:var(--accent)">重新同步</a>';
-  const a = $('resync');
-  if (a) a.onclick = (e) => { e.preventDefault(); syncProxy(true); };
-}
-
-async function syncProxy(force) {
-  const cur = $('base').value.trim();
-  if (!force && cur && !isTempAddr(cur)) { noteSync('已用你自己填的接口地址'); return true; }
-  if (force) noteSync('正在找中转地址…');
-  for (const c of await readPointers()) {
-    if (!(await isAlive(c.base))) continue;
-    $('base').value = c.base;
-    if (c.model) $('model').value = c.model;
-    else if (!$('model').value.trim() || isTempAddr($('model').value)) $('model').value = 'DeepSeek-V4.1-Flash';
-    provider = 'custom'; markProv(); saveCfg(true);
-    noteSync('中转地址已自动同步（来源：' + (c.src === 'pages' ? '仓库指针 proxy.json' : '隧道播报') + '）');
-    return true;
+    const out = await chat([{ role: 'user', content: '连通性测试：只回复两个字 OK' }], 24);
+    const ms = Math.round(performance.now() - t0);
+    setCStatus('ok', `连上了：${$('model').value.trim()} 回复「${String(out).trim().slice(0, 40)}」，耗时 ${ms} ms`);
+  } catch (e) {
+    const hint = e.status === 401 ? 'Key 无效或没开通'
+      : e.status === 402 ? '账户没余额'
+      : e.status === 429 ? '请求太频繁，稍后再试'
+      : e.status === 404 ? '模型名写错了（方舟要填 ep- 开头的接入点 ID）'
+      : /Failed to fetch|NetworkError|Load failed/i.test(e.message) ? '被浏览器拦住，这个接口没开 CORS，换 DeepSeek / 方舟 / 百炼' : '';
+    setCStatus('err', `失败：${e.message}${hint ? '（' + hint + '）' : ''}`);
+  } finally {
+    btn.disabled = false;
   }
-  if (!cur) noteSync('还没拿到中转地址：先把中转台跑起来，然后点「重新同步」');
-  else noteSync('当前中转地址连不上：中转台或隧道没开，点「重新同步」重试');
-  return false;
-}
+};
 
 /* ---------------- 文本工具 ---------------- */
 const SUP = { 0:'⁰',1:'¹',2:'²',3:'³',4:'⁴',5:'⁵',6:'⁶',7:'⁷',8:'⁸',9:'⁹' };
@@ -299,9 +258,7 @@ const TEX = [
   [/\\frac\{([^}]*)\}\{([^}]*)\}/g,'($1)/($2)'],[/\\max/g,' max '],[/\\min/g,' min '],[/\\log/g,' log '],
   [/\\\{/g,'{'],[/\\\}/g,'}'],[/\\[a-zA-Z]+/g,''],
 ];
-/* 属性里也要用这个 esc（data-copy 等），所以引号必须一起转义，
-   否则代码样例里的 " 会把属性截断，模型返回的内容还能借机注入事件属性。 */
-const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const esc = (s) => String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
 function tex(src) {
   return String(src).replace(/\$([^$]+)\$/g, (_, inner) => {
     let t = inner;
@@ -397,40 +354,55 @@ function normalize(q) {
 }
 
 /* ---------------- 调用模型 ---------------- */
-async function chat(messages) {
-  const base = $('base').value.trim().replace(/\/$/, '');
+async function chat(messages, maxTokens) {
+  const rawBase = $('base').value.trim().replace(/\/+$/, '');
   const key = $('key').value.trim();
   const model = $('model').value.trim();
-  if (!base || !model) throw new Error('先填接口地址和模型名');
+  if (!rawBase || !model) throw new Error('先填接口地址和模型名');
   if (!key) throw new Error('先填 API Key（或者点「看看效果」）');
+  if (location.protocol === 'https:' && /^http:/i.test(rawBase)) {
+    throw new Error('这个页面是 https，浏览器不允许它请求 http 接口；请换成 https 地址，或用仓库里的 worker-proxy.js 中转');
+  }
+  // 允许直接把整条 .../chat/completions 贴进来
+  const url = /\/chat\/completions$/.test(rawBase) ? rawBase : rawBase + '/chat/completions';
 
-  const body = { model, messages, temperature: 0.85, max_tokens: 6000 };
-  const fire = async (withJsonMode) => {
-    const payload = withJsonMode ? { ...body, response_format: { type: 'json_object' } } : body;
-    const r = await fetch(base + '/chat/completions', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + key },
-      body: JSON.stringify(payload),
-    });
-    const txt = await r.text();
+  const cap = maxTokens || 8000;
+  const variants = [
+    { max_tokens: cap, response_format: { type: 'json_object' } },
+    { max_tokens: cap },
+    { max_tokens: Math.min(cap, 4096) },
+  ];
+
+  let lastErr = null;
+  for (const v of variants) {
+    const body = { model, messages, temperature: 0.85, ...v };
+    let r, txt;
+    try {
+      r = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + key },
+        body: JSON.stringify(body),
+      });
+      txt = await r.text();
+    } catch (e) {
+      throw new Error('请求发不出去（多是接口没开 CORS）：' + e.message);
+    }
     if (!r.ok) {
-      let msg = txt.slice(0, 200);
+      let msg = txt.slice(0, 220);
       try { const j = JSON.parse(txt); msg = j.error?.message || j.message || msg; } catch {}
       const err = new Error(`接口返回 ${r.status}：${msg}`);
       err.status = r.status;
+      // 400/422 多半是参数不被接受（response_format / max_tokens 过大），换下一档
+      if (r.status === 400 || r.status === 422) { lastErr = err; continue; }
       throw err;
     }
-    const j = JSON.parse(txt);
-    return j.choices?.[0]?.message?.content || '';
-  };
-
-  try {
-    return await fire(true);
-  } catch (e) {
-    // 有些兼容接口不认 response_format，去掉再试一次
-    if (e.status === 400 || /response_format|json_object/i.test(e.message)) return await fire(false);
-    throw e;
+    let j;
+    try { j = JSON.parse(txt); } catch { throw new Error('接口返回的不是 JSON：' + txt.slice(0, 120)); }
+    const content = j.choices?.[0]?.message?.content;
+    if (!content) throw new Error('接口返回里没有内容：' + txt.slice(0, 160));
+    return content;
   }
+  throw lastErr || new Error('接口拒绝了所有参数组合');
 }
 
 /* ---------------- 渲染 ---------------- */
@@ -509,11 +481,19 @@ async function generate(extra) {
   setStatus('run', '正在调模型生成（通常 20~60 秒，别关页面）…');
   const t0 = performance.now();
   try {
-    const content = await chat([
+    const msgs = [
       { role: 'system', content: '你是严谨的信息学竞赛出题人，只输出 JSON。' },
       { role: 'user', content: buildPrompt(req, level, $('kind').value) },
-    ]);
-    const q = normalize(extractJSON(content));
+    ];
+    let q;
+    for (let attempt = 1; attempt <= 2; attempt++) {
+      const content = await chat(msgs);
+      try { q = normalize(extractJSON(content)); break; }
+      catch (e) {
+        if (attempt === 2) throw e;
+        setStatus('run', '第一次返回不完整（' + e.message + '），自动重试一次…');
+      }
+    }
     lastJSON = q;
     saveCfg(true);
     render(q, { model: $('model').value.trim(), ms: Math.round(performance.now() - t0) });
@@ -631,10 +611,6 @@ $('gen').onclick = () => generate();
 $('want').addEventListener('keydown', (e) => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) generate(); });
 
 loadCfg();
-/* 打开页面就去拿当前能用的中转地址；一个都拿不到才回落到预设 */
-syncProxy(false).then(() => {
-  if (!$('base').value.trim()) applyPreset(provider);
-});
 </script>
 </body>
 </html>
