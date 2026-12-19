@@ -117,7 +117,7 @@
       <div><label for="base">接口地址</label><input id="base" type="text"></div>
       <div><label for="model">模型</label><input id="model" type="text"></div>
     </div>
-    <p class="note" id="keyNote">页面直接调模型接口，Key 不经任何中间服务器；换设备需要重新填。填完先点「测试连接」，3 秒就知道通不通。</p>
+    <p class="note" id="keyNote">页面直接调模型接口，Key 不经任何中间服务器，换设备要重新填。填完先点「测试连接」，3 秒就知道通不通。<b>如果你用的是 Worker 代理，这里可以留空</b>（Key 存在代理那边）。</p>
     <p class="note" id="custNote" style="display:none">自定义接口两条硬要求：① 必须是 <b>https</b>（http 会被浏览器拦）；② 必须允许跨域（响应带 <code>Access-Control-Allow-Origin</code>）。不满足就用仓库里的 <code>bank/worker-proxy.js</code> 做中转，一条命令部署。</p>
   </section>
 
@@ -237,7 +237,7 @@ $('testConn').onclick = async () => {
     const ms = Math.round(performance.now() - t0);
     setCStatus('ok', `连上了：${$('model').value.trim()} 回复「${String(out).trim().slice(0, 40)}」，耗时 ${ms} ms`);
   } catch (e) {
-    const hint = e.status === 401 ? 'Key 无效或没开通'
+    const hint = e.status === 401 ? 'Key 无效，或这个地址其实要 Key（Worker 代理才可留空）'
       : e.status === 402 ? '账户没余额'
       : e.status === 429 ? '请求太频繁，稍后再试'
       : e.status === 404 ? '模型名写错了（方舟要填 ep- 开头的接入点 ID）'
@@ -359,7 +359,7 @@ async function chat(messages, maxTokens) {
   const key = $('key').value.trim();
   const model = $('model').value.trim();
   if (!rawBase || !model) throw new Error('先填接口地址和模型名');
-  if (!key) throw new Error('先填 API Key（或者点「看看效果」）');
+  // Key 允许留空：如果你用的是 Worker 代理（Key 存在服务器上），这里不用填。
   if (location.protocol === 'https:' && /^http:/i.test(rawBase)) {
     throw new Error('这个页面是 https，浏览器不允许它请求 http 接口；请换成 https 地址，或用仓库里的 worker-proxy.js 中转');
   }
@@ -380,7 +380,9 @@ async function chat(messages, maxTokens) {
     try {
       r = await fetch(url, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + key },
+        headers: key
+          ? { 'Content-Type': 'application/json', Authorization: 'Bearer ' + key }
+          : { 'Content-Type': 'application/json' },
         body: JSON.stringify(body),
       });
       txt = await r.text();
