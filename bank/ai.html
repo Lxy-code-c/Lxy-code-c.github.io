@@ -192,7 +192,7 @@ function loadCfg() {
     if (c.model) $('model').value = c.model;
     if (c.key) $('key').value = c.key;
   } catch {}
-  if (!$('base').value) applyPreset(provider);
+  /* 地址留空时先不套预设：交给 syncProxy 去仓库指针 / 隧道播报里找能用的中转地址 */
   markProv();
 }
 function applyPreset(p) {
@@ -217,6 +217,77 @@ function saveCfg(quiet) {
   if (!quiet) toast('已保存到本机');
 }
 $('saveKey').onclick = () => saveCfg(false);
+
+/* ---------------- 中转地址自动同步 ----------------
+   免费方案的痛点：隧道每次重启换一个随机子域名。
+   这里让页面自己去找「现在能用的地址」，你什么都不用改：
+   1) 先读本仓库的 bank/proxy.json（地址固定，由启动脚本或我更新）
+   2) 再读 ntfy 播报频道（启动公网.ps1 每次启动会把新地址发上去）
+   2 个来源都做一次 /api/health 探活，谁活着用谁；你自己填的固定地址不会被覆盖。
+*/
+const SYNC_TOPIC = 'amd-gw-lxyc-7f3a';
+const TEMP_HOST = /(tunnelmole\.net|trycloudflare\.com|loca\.lt|ngrok|localhost\.run|lhr\.life|bore\.pub)/i;
+
+const isTempAddr = (b) => TEMP_HOST.test(String(b || ''));
+
+async function readPointers() {
+  const out = [];
+  try {
+    const r = await fetch('./proxy.json?t=' + Date.now(), { cache: 'no-store' });
+    if (r.ok) {
+      const j = await r.json();
+      if (j && j.base) out.push({ base: String(j.base).trim(), model: j.model, src: 'pages' });
+    }
+  } catch {}
+  try {
+    const r = await fetch('https://ntfy.sh/' + SYNC_TOPIC + '/json?poll=1&since=all', { cache: 'no-store' });
+    if (r.ok) {
+      const lines = (await r.text()).trim().split('\n').filter(Boolean);
+      for (let i = lines.length - 1; i >= 0; i--) {
+        try {
+          const o = JSON.parse(lines[i]);
+          const m = String((o && o.message) || '').trim();
+          if (o && o.event === 'message' && /^https:\/\/\S+$/.test(m)) { out.push({ base: m, src: 'ntfy' }); break; }
+        } catch {}
+      }
+    }
+  } catch {}
+  return out;
+}
+
+async function isAlive(base) {
+  try {
+    const root = String(base).replace(/\/+$/, '').replace(/\/v1$/i, '');
+    const r = await fetch(root + '/api/health', { cache: 'no-store' });
+    return r.ok;
+  } catch { return false; }
+}
+
+function noteSync(msg) {
+  const el = $('keyNote');
+  if (!el) return;
+  el.innerHTML = esc(msg) + ' · <a href="#" id="resync" style="color:var(--accent)">重新同步</a>';
+  const a = $('resync');
+  if (a) a.onclick = (e) => { e.preventDefault(); syncProxy(true); };
+}
+
+async function syncProxy(force) {
+  const cur = $('base').value.trim();
+  if (!force && cur && !isTempAddr(cur)) { noteSync('已用你自己填的接口地址'); return true; }
+  if (force) noteSync('正在找中转地址…');
+  for (const c of await readPointers()) {
+    if (!(await isAlive(c.base))) continue;
+    $('base').value = c.base;
+    if (c.model) $('model').value = c.model;
+    else if (!$('model').value.trim() || isTempAddr($('model').value)) $('model').value = 'DeepSeek-V4.1-Flash';
+    provider = 'custom'; markProv(); saveCfg(true);
+    noteSync('中转地址已自动同步（来源：' + (c.src === 'pages' ? '仓库指针 proxy.json' : '隧道播报') + '）');
+    return true;
+  }
+  if (!cur) noteSync('还没拿到中转地址：先把中转台跑起来，然后点「重新同步」');
+  else noteSync('当前中转地址连不上：中转台或隧道没开，点「重新同步」重试');
+  return false;
+}
 
 /* ---------------- 文本工具 ---------------- */
 const SUP = { 0:'⁰',1:'¹',2:'²',3:'³',4:'⁴',5:'⁵',6:'⁶',7:'⁷',8:'⁸',9:'⁹' };
@@ -560,6 +631,10 @@ $('gen').onclick = () => generate();
 $('want').addEventListener('keydown', (e) => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) generate(); });
 
 loadCfg();
+/* 打开页面就去拿当前能用的中转地址；一个都拿不到才回落到预设 */
+syncProxy(false).then(() => {
+  if (!$('base').value.trim()) applyPreset(provider);
+});
 </script>
 </body>
 </html>
