@@ -154,6 +154,17 @@
     <div class="status" id="status"><span class="dot"></span>等待开始</div>
   </section>
 
+  <details class="card" id="pasteBox" style="padding:14px 18px">
+    <summary style="cursor:pointer;font-size:14px;color:var(--muted)">已有题目 JSON？粘进来直接看排版（比如豆包帮你出的题）</summary>
+    <div style="margin-top:12px">
+      <textarea id="pasteJson" placeholder='把 {"title":"...","samples":[...],"approaches":[...]} 这样的整段 JSON 粘到这里' style="min-height:110px;font-family:ui-monospace,Menlo,monospace;font-size:12.5px"></textarea>
+      <div class="row" style="margin-top:10px">
+        <div style="flex:0 0 auto"><button class="btn primary" id="renderPaste">渲染这道题</button></div>
+        <div style="flex:0 0 auto"><button class="btn" id="fillDemo">填入示例</button></div>
+      </div>
+    </div>
+  </details>
+
   <div id="out"></div>
 
   <details class="raw" id="guide">
@@ -603,6 +614,19 @@ int main() {
   ],
   variants: '① 每个同学有权重 w_i，求加权等待时间最小（改排序关键字）。② 有两个窗口，求最小完成时间（多路归并 / 二分答案）。③ 允许插队，但每次插队有代价 c（费用流或 DP）。',
 };
+
+$('renderPaste').onclick = () => {
+  try {
+    const q = normalize(extractJSON($('pasteJson').value));
+    lastJSON = q;
+    render(q, { model: '手动粘贴导入', ms: 0 });
+    setStatus('ok', `已渲染：${q.title}（${q.approaches.length} 种解法，${q.samples.length} 组样例）`);
+    $('pasteBox').open = false;
+  } catch (e) {
+    setStatus('err', '这段 JSON 有问题：' + e.message);
+  }
+};
+$('fillDemo').onclick = () => { $('pasteJson').value = JSON.stringify(DEMO, null, 2); };
 
 $('mock').onclick = () => {
   lastJSON = DEMO;
