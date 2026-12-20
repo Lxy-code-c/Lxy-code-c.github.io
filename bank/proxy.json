@@ -1,7 +1,1 @@
-{
-  "base": "https://7edcnk-ip-125-78-209-6.tunnelmole.net/v1",
-  "model": "DeepSeek-V4.1-Flash",
-  "sync": "ntfy:amd-gw-lxyc-7f3a",
-  "updated": "2026-12-19T03:30:00Z",
-  "note": "隧道换号后由 启动公网.ps1 自动改写这里；页面打开时会读它并探活"
-}
+{"base":"https://012efc2663e376.app.lhr.life/v1"}
