@@ -330,7 +330,7 @@ function bestOf(id) { const st = DB[id]; return st && st.submitted ? st.lastScor
 function renderHome() {
   document.body.classList.remove('on-exam');
   $('home').hidden = false; $('exam').hidden = true;
-  $('papers').innerHTML = DATA.papers.map((p) => `<button data-paper="${p.id}">${p.id} 卷</button>`).join('');
+  $('papers').innerHTML = DATA.papers.map((p) => `<button data-paper="${esc(p.id)}">${esc(p.id)} 卷</button>`).join('');
   $('cards').innerHTML = DATA.papers.map((p) => {
     const best = bestOf(p.id);
     return `<div class="pcard">
@@ -338,7 +338,7 @@ function renderHome() {
       <h3>${esc(p.name)}</h3>
       <p>${esc(p.note)}</p>
       <ol>${p.problems.map((q) => `<li><b>${esc(q.title)}</b> · ${esc(q.stage)}</li>`).join('')}</ol>
-      <div class="row"><button class="primary" data-start="${p.id}">开始考试</button><span class="best">${best == null ? '还没考过' : '最好成绩 ' + best + ' 分'}</span></div>
+      <div class="row"><button class="primary" data-start="${esc(p.id)}">开始考试</button><span class="best">${best == null ? '还没考过' : '最好成绩 ' + best + ' 分'}</span></div>
     </div>`;
   }).join('');
   $('clock').textContent = '不计时'; $('clock').className = 'clock';
@@ -366,7 +366,7 @@ function enterPaper(id) {
   $('home').hidden = true; $('exam').hidden = false;
   window.scrollTo(0, 0);
   renderPnav(); renderStmt(); loadCode(); renderTab();
-  $('papers').innerHTML = DATA.papers.map((p) => `<button data-paper="${p.id}" class="${p.id === id ? 'on' : ''}">${p.id} 卷</button>`).join('');
+  $('papers').innerHTML = DATA.papers.map((p) => `<button data-paper="${esc(p.id)}" class="${p.id === id ? 'on' : ''}">${esc(p.id)} 卷</button>`).join('');
   startClock();
 }
 
