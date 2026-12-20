@@ -648,6 +648,31 @@ $('gen').onclick = () => generate();
 $('want').addEventListener('keydown', (e) => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) generate(); });
 
 loadCfg();
+
+/* ---------------- 自动同步中转地址（读仓库里的 proxy.json 指路牌） ---------------- */
+(async () => {
+  try {
+    const saved = JSON.parse(localStorage.getItem(LS) || '{}');
+    const stale = !saved.base || /lhr\.life|tunnelmole|workers\.dev|your-proxy\.example/.test(saved.base);
+    if (!stale) return;
+    const r = await fetch('./proxy.json?t=' + Date.now(), { cache: 'no-store' });
+    if (!r.ok) return;
+    const j = await r.json();
+    const base = String(j.base || '').replace(/\/+$/, '');
+    if (!/^https:\/\//.test(base)) return;
+    const root = base.replace(/\/v1$/, '');
+    const h = await fetch(root + '/health', { cache: 'no-store' }).then((x) => (x.ok ? x.json() : null)).catch(() => null);
+    if (!h || !h.ok) return;
+    provider = 'custom';
+    $('base').value = base;
+    if (!saved.model || /V4\.1|gpt-4o-mini|你的接入点|deepseek-chat|qwen-plus|moonshot/.test(saved.model)) {
+      $('model').value = j.model || 'DeepSeek-V4-Flash';
+    }
+    $('custNote').style.display = 'block';
+    markProv(); saveCfg(true);
+    setCStatus('ok', '中转地址已自动同步，上游可用模型 ' + (h.models || '?') + ' 个；密钥可留空');
+  } catch (e) {}
+})();
 </script>
 </body>
 </html>
