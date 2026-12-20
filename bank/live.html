@@ -167,8 +167,11 @@ const TEX = [
   [/\\\{/g, '{'], [/\\\}/g, '}'], [/\\[a-zA-Z]+/g, ''],
 ];
 
+/* 属性里也用这个 esc（data-copy / data-ask），引号必须一起转义，
+ * 否则模型返回内容里的双引号会截断属性并注入事件属性。
+ * 改这里请同时跑 node bank/check-escape.mjs。 */
 function esc(s) {
-  return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  return String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
 
 /** $...$ 里的 LaTeX 换成 Unicode；10^5 换成上标 */
