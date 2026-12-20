@@ -395,36 +395,52 @@ async function chat(messages, maxTokens) {
     { max_tokens: Math.min(cap, 4096) },
   ];
 
+  const sleep = (ms) => new Promise((ok) => setTimeout(ok, ms));
   let lastErr = null;
-  for (const v of variants) {
-    const body = { model, messages, temperature: 0.85, ...v };
-    let r, txt;
-    try {
-      r = await fetch(url, {
-        method: 'POST',
-        headers: key
-          ? { 'Content-Type': 'application/json', Authorization: 'Bearer ' + key }
-          : { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body),
-      });
-      txt = await r.text();
-    } catch (e) {
-      throw new Error('请求发不出去（多是接口没开 CORS）：' + e.message);
+  for (let attempt = 0; attempt < 3; attempt++) {
+    if (attempt) await sleep(1500 * attempt);
+    let netErr = null;
+    for (const v of variants) {
+      const body = { model, messages, temperature: 0.85, ...v };
+      let r, txt;
+      try {
+        r = await fetch(url, {
+          method: 'POST',
+          headers: key
+            ? { 'Content-Type': 'application/json', Authorization: 'Bearer ' + key }
+            : { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body),
+        });
+        txt = await r.text();
+      } catch (e) {
+        netErr = e;
+        break;
+      }
+      if (!r.ok) {
+        let msg = txt.slice(0, 220);
+        try { const j = JSON.parse(txt); msg = j.error?.message || j.message || msg; } catch {}
+        const err = new Error(`接口返回 ${r.status}：${msg}`);
+        err.status = r.status;
+        // 400/422 多半是参数不被接受（response_format / max_tokens 过大），换下一档
+        if (r.status === 400 || r.status === 422) { lastErr = err; continue; }
+        throw err;
+      }
+      let j;
+      try { j = JSON.parse(txt); } catch { throw new Error('接口返回的不是 JSON：' + txt.slice(0, 120)); }
+      const content = j.choices?.[0]?.message?.content;
+      if (!content) throw new Error('接口返回里没有内容：' + txt.slice(0, 160));
+      return content;
     }
-    if (!r.ok) {
-      let msg = txt.slice(0, 220);
-      try { const j = JSON.parse(txt); msg = j.error?.message || j.message || msg; } catch {}
-      const err = new Error(`接口返回 ${r.status}：${msg}`);
-      err.status = r.status;
-      // 400/422 多半是参数不被接受（response_format / max_tokens 过大），换下一档
-      if (r.status === 400 || r.status === 422) { lastErr = err; continue; }
-      throw err;
+    if (netErr) {
+      lastErr = netErr;
+      if (attempt < 2) continue;   // 网络层失败：等一会儿自动重试
+      const root = rawBase.replace(/\/v1$/, '');
+      let alive = false;
+      try { const h = await fetch(root + '/health', { cache: 'no-store' }); alive = h.ok; } catch {}
+      throw new Error(alive
+        ? '请求发不出去（接口没开 CORS）：' + netErr.message
+        : '中转暂时不可用（隧道在限流或已断线）：已自动重试 3 次。等十几秒再点「现场生成」即可，不用改任何设置。');
     }
-    let j;
-    try { j = JSON.parse(txt); } catch { throw new Error('接口返回的不是 JSON：' + txt.slice(0, 120)); }
-    const content = j.choices?.[0]?.message?.content;
-    if (!content) throw new Error('接口返回里没有内容：' + txt.slice(0, 160));
-    return content;
   }
   throw lastErr || new Error('接口拒绝了所有参数组合');
 }
@@ -661,7 +677,11 @@ loadCfg();
     const base = String(j.base || '').replace(/\/+$/, '');
     if (!/^https:\/\//.test(base)) return;
     const root = base.replace(/\/v1$/, '');
-    const h = await fetch(root + '/health', { cache: 'no-store' }).then((x) => (x.ok ? x.json() : null)).catch(() => null);
+    let h = null;
+    for (let t = 0; t < 2 && !h; t++) {
+      h = await fetch(root + '/health', { cache: 'no-store' }).then((x) => (x.ok ? x.json() : null)).catch(() => null);
+      if (!h) await new Promise((ok) => setTimeout(ok, 1200));
+    }
     if (!h || !h.ok) return;
     provider = 'custom';
     $('base').value = base;
