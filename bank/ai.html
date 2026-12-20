@@ -766,7 +766,17 @@ loadCfg();
     }
     if (!h || !h.ok) return;
     provider = 'custom';
+    // 换接口地址就清掉已填的 Key：proxy.json 里的隧道地址是会被回收再分配的，
+    // 真换成别人的地址时，绝不能把上一次填的 Key 顺手发过去。
+    let prevHost = '';
+    try { prevHost = saved.base ? new URL(saved.base).host : ''; } catch (e) {}
+    let nextHost = '';
+    try { nextHost = new URL(base).host; } catch (e) {}
     $('base').value = base;
+    if (prevHost && nextHost && prevHost !== nextHost) {
+      $('key').value = '';
+      setCStatus('run', '接口地址已换到 ' + nextHost + '，为防误发已清空原密钥（中转模式下密钥本就该留空）');
+    }
     if (!saved.model || /V4\.1|gpt-4o-mini|你的接入点|deepseek-chat|qwen-plus|moonshot/.test(saved.model)) {
       $('model').value = j.model || 'DeepSeek-V4-Flash';
     }
