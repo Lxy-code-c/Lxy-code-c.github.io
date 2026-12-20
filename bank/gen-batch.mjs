@@ -26,6 +26,9 @@ const genDir = join(root, 'bank/data/generated');
 const manifestPath = join(genDir, 'manifest.json');
 
 const FAMILIES = [...FAMILIES_A, ...FAMILIES_B];
+// 所有落到文件名的 id 都必须长这样：manifest.json 是被提交进仓库的文件，
+// 万一被塞进 "../x" 这种 id，下面 rm/writeFile 就会写到目录外面去
+const SAFE_ID = /^GEN-\d{4,9}$/;
 const MAX_TOTAL = 3000;           // 滚动窗口：最多留 3000 道（约 12 天份），超出后淘汰最老的批次
 
 function arg(name, fallback) {
@@ -51,7 +54,10 @@ async function loadManifest() {
   catch { return { batches: [], items: [], next: 1 }; }
 }
 
-const count = Number(arg('--count', '10'));
+// count 夹在 1..500：manifest/目录是仓库里的文件，命令行或工作流传进来的值不能直接当循环次数，
+// 否则一个手滑的 --count 1000000 就能把 runner 磁盘写满（workflow 那边也有 1..200 的校验，这里是兜底）
+const rawCount = Number(arg('--count', '10'));
+const count = Number.isFinite(rawCount) ? Math.max(1, Math.min(500, Math.trunc(rawCount))) : 10;
 const seed = Number(arg('--seed', String(Date.now() % 2147483647)));
 const dryRun = has('--dry-run');
 const manifest = await loadManifest();
@@ -111,6 +117,7 @@ if (dryRun) {
 
 await mkdir(genDir, { recursive: true });
 for (const it of made) {
+  if (!SAFE_ID.test(it.id)) throw new Error(`题号不合规，拒绝写入：${it.id}`);
   // 紧凑格式：详情文件是机器读的，省下约 25% 体积（3000 题时是几 MB）
   await writeFile(join(genDir, `${it.id}.json`), JSON.stringify(it) + '\n', 'utf8');
 }
@@ -129,6 +136,10 @@ while (manifest.items.length > MAX_TOTAL && manifest.batches.length > 1) {
   const ids = new Set(old.ids);
   manifest.items = manifest.items.filter((x) => !ids.has(x.id));
   for (const id of ids) {
+    if (!SAFE_ID.test(String(id))) {
+      console.warn(`manifest 里有不合规题号，跳过删除：${id}`);
+      continue;
+    }
     const f = join(genDir, `${id}.json`);
     if (existsSync(f)) await rm(f, { force: true });
   }

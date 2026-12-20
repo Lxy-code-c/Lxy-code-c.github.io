@@ -21,6 +21,12 @@ const files = readdirSync(dir).filter((f) => /^GEN-\d+\.json$/.test(f)).sort();
 let total = 0, bad = 0;
 for (const f of files) {
   const it = JSON.parse(readFileSync(join(dir, f), 'utf8'));
+  // 文件名合规不代表 json 里的 id 合规：id 会拼进临时文件路径
+  if (!/^GEN-\d{4,9}$/.test(String(it.id))) {
+    bad++;
+    console.log(`✗ 题号不合规 ${f}: ${it.id}`);
+    continue;
+  }
   for (let i = 0; i < (it.samples || []).length; i++) {
     const s = it.samples[i];
     it.approaches.forEach((ap, k) => {
