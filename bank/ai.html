@@ -432,7 +432,7 @@ async function chat(messages, maxTokens, opts) {
     throw new Error('这个页面是 https，浏览器不允许它请求 http 接口；请换成 https 地址，或用仓库里的 worker-proxy.js 中转');
   }
   // 允许直接把整条 .../chat/completions 贴进来
-  const url = /\/chat\/completions$/.test(rawBase) ? rawBase : rawBase + '/chat/completions';
+  let url = /\/chat\/completions$/.test(rawBase) ? rawBase : rawBase + '/chat/completions';
 
   const cap = maxTokens || 8000;
   // 出题这种长请求先走流式：首字节几秒就到，免费隧道不会因“等太久”断链
@@ -450,10 +450,33 @@ async function chat(messages, maxTokens, opts) {
   ];
 
   const sleep = (ms) => new Promise((ok) => setTimeout(ok, ms));
+  const curUrl = () => {
+    const b = $('base').value.trim().replace(/\/+$/, '');
+    return /\/chat\/completions$/.test(b) ? b : b + '/chat/completions';
+  };
+  // 失败时自动重读指路牌：隧道换号后不用你手动改
+  const resync = async () => {
+    try {
+      const r0 = await fetch('./proxy.json?t=' + Date.now(), { cache: 'no-store' });
+      if (!r0.ok) return false;
+      const j0 = await r0.json();
+      const nb = String(j0.base || '').replace(/\/+$/, '');
+      if (!nb || !/^https:\/\//.test(nb)) return false;
+      if (nb === $('base').value.trim()) return false;
+      $('base').value = nb;
+      if (j0.model) $('model').value = j0.model;
+      return true;
+    } catch (e) { return false; }
+  };
   var lastStreamErr = null;
   let lastErr = null;
   for (let attempt = 0; attempt < 3; attempt++) {
-    if (attempt) await sleep(1500 * attempt);
+    if (attempt) {
+      await sleep(1200 * attempt);
+      const changed = await resync();
+      if (changed) setStatus('run', '中转地址已更新，自动换线重试…');
+      url = curUrl();
+    }
     let netErr = null;
     for (const v of variants) {
       const body = { model, messages, temperature: 0.85, ...v };
