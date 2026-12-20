@@ -367,6 +367,22 @@
     "GEN-0229",
     "GEN-0230"
    ]
+  },
+  {
+   "at": "2026-12-20T17:31:26.326Z",
+   "seed": 344073786,
+   "ids": [
+    "GEN-0231",
+    "GEN-0232",
+    "GEN-0233",
+    "GEN-0234",
+    "GEN-0235",
+    "GEN-0236",
+    "GEN-0237",
+    "GEN-0238",
+    "GEN-0239",
+    "GEN-0240"
+   ]
   }
  ],
  "items": [
@@ -3244,8 +3260,133 @@
    ],
    "title": "5 个会议最多能参加几个",
    "summary": "区间选点：选出最多互不重叠的区间。"
+  },
+  {
+   "id": "GEN-0231",
+   "family": "primeCount",
+   "stage": "S7",
+   "difficulty": 2,
+   "tags": [
+    "质数",
+    "筛法",
+    "数论"
+   ],
+   "title": "1 到 65 有几个质数",
+   "summary": "统计 1 到 n 之间质数的个数。"
+  },
+  {
+   "id": "GEN-0232",
+   "family": "gridPath",
+   "stage": "S9",
+   "difficulty": 2,
+   "tags": [
+    "BFS",
+    "网格",
+    "最短路"
+   ],
+   "title": "6×4 迷宫最短路",
+   "summary": "0 可走 1 是墙，四方向移动，求左上到右下最少步数。"
+  },
+  {
+   "id": "GEN-0233",
+   "family": "greedyMeet",
+   "stage": "S11",
+   "difficulty": 3,
+   "tags": [
+    "贪心",
+    "区间",
+    "排序"
+   ],
+   "title": "6 个会议最多能参加几个",
+   "summary": "区间选点：选出最多互不重叠的区间。"
+  },
+  {
+   "id": "GEN-0234",
+   "family": "vowelCount",
+   "stage": "S2",
+   "difficulty": 1,
+   "tags": [
+    "字符串",
+    "计数"
+   ],
+   "title": "「peach…」等 3 个单词里的元音",
+   "summary": "统计「peach berry banana」里 aeiou 的个数。"
+  },
+  {
+   "id": "GEN-0235",
+   "family": "binSearch",
+   "stage": "S4",
+   "difficulty": 2,
+   "tags": [
+    "二分",
+    "查找"
+   ],
+   "title": "在 8 个有序数里找第一个不小于 x 的位置",
+   "summary": "有序数组中找第一个大于等于 x 的下标。"
+  },
+  {
+   "id": "GEN-0236",
+   "family": "maxSubarray",
+   "stage": "S6",
+   "difficulty": 2,
+   "tags": [
+    "动态规划",
+    "贪心",
+    "分治"
+   ],
+   "title": "最大子段和（6 个数）",
+   "summary": "求和最大的连续子段。"
+  },
+  {
+   "id": "GEN-0237",
+   "family": "rangeSum",
+   "stage": "S5",
+   "difficulty": 2,
+   "tags": [
+    "前缀和",
+    "区间查询"
+   ],
+   "title": "区间和查询（7 个数，4 次询问）",
+   "summary": "给定数组，多次询问区间 [l, r] 的和。"
+  },
+  {
+   "id": "GEN-0238",
+   "family": "baseConv",
+   "stage": "S3",
+   "difficulty": 1,
+   "tags": [
+    "进制",
+    "字符串"
+   ],
+   "title": "十进制转 2 进制",
+   "summary": "把十进制整数转换成 k 进制表示。"
+  },
+  {
+   "id": "GEN-0239",
+   "family": "diffArray",
+   "stage": "S5",
+   "difficulty": 2,
+   "tags": [
+    "差分",
+    "区间修改"
+   ],
+   "title": "6 个数的 3 次区间加",
+   "summary": "多次区间加，最后输出整个数组。"
+  },
+  {
+   "id": "GEN-0240",
+   "family": "unionCount",
+   "stage": "S10",
+   "difficulty": 2,
+   "tags": [
+    "并查集",
+    "连通块",
+    "图"
+   ],
+   "title": "7 个点 2 条边有几个连通块",
+   "summary": "无向图求连通块个数。"
   }
  ],
- "next": 231,
- "updatedAt": "2026-12-20T12:43:37.818Z"
+ "next": 241,
+ "updatedAt": "2026-12-20T17:31:26.326Z"
 }
