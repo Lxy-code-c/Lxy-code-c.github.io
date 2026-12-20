@@ -1,4 +1,8 @@
 /**
+ * ⚠️ 这份是 bank/gen-batch.mjs 的旧副本，workflow 与 README 都用外层那份，
+ *    这里已经不再被调用。保留只是防止有人按旧路径引用。改生成逻辑请改
+ *    bank/gen-batch.mjs，不要两边各改一半。
+ *
  * 自动原创题生成器（每小时一批，每批 10 道）
  *
  * 用法：
@@ -51,7 +55,9 @@ async function loadManifest() {
   catch { return { batches: [], items: [], next: 1 }; }
 }
 
-const count = Number(arg('--count', '10'));
+// 同外层：命令行传入的次数要夹住，避免一次写入过多文件
+const rawCount = Number(arg('--count', '10'));
+const count = Number.isFinite(rawCount) ? Math.max(1, Math.min(500, Math.trunc(rawCount))) : 10;
 const seed = Number(arg('--seed', String(Date.now() % 2147483647)));
 const dryRun = has('--dry-run');
 const manifest = await loadManifest();
