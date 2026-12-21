@@ -399,6 +399,22 @@
     "GEN-0249",
     "GEN-0250"
    ]
+  },
+  {
+   "at": "2026-12-20T23:57:52.710Z",
+   "seed": 367260170,
+   "ids": [
+    "GEN-0251",
+    "GEN-0252",
+    "GEN-0253",
+    "GEN-0254",
+    "GEN-0255",
+    "GEN-0256",
+    "GEN-0257",
+    "GEN-0258",
+    "GEN-0259",
+    "GEN-0260"
+   ]
   }
  ],
  "items": [
@@ -3526,8 +3542,133 @@
    ],
    "title": "最大子段和（8 个数）",
    "summary": "求和最大的连续子段。"
+  },
+  {
+   "id": "GEN-0251",
+   "family": "diffArray",
+   "stage": "S5",
+   "difficulty": 2,
+   "tags": [
+    "差分",
+    "区间修改"
+   ],
+   "title": "5 个数的 3 次区间加",
+   "summary": "多次区间加，最后输出整个数组。"
+  },
+  {
+   "id": "GEN-0252",
+   "family": "vowelCount",
+   "stage": "S2",
+   "difficulty": 1,
+   "tags": [
+    "字符串",
+    "计数"
+   ],
+   "title": "「orange…」等 3 个单词里的元音",
+   "summary": "统计「orange berry mango」里 aeiou 的个数。"
+  },
+  {
+   "id": "GEN-0253",
+   "family": "baseConv",
+   "stage": "S3",
+   "difficulty": 1,
+   "tags": [
+    "进制",
+    "字符串"
+   ],
+   "title": "十进制转 8 进制",
+   "summary": "把十进制整数转换成 k 进制表示。"
+  },
+  {
+   "id": "GEN-0254",
+   "family": "unionCount",
+   "stage": "S10",
+   "difficulty": 2,
+   "tags": [
+    "并查集",
+    "连通块",
+    "图"
+   ],
+   "title": "6 个点 5 条边有几个连通块",
+   "summary": "无向图求连通块个数。"
+  },
+  {
+   "id": "GEN-0255",
+   "family": "binSearch",
+   "stage": "S4",
+   "difficulty": 2,
+   "tags": [
+    "二分",
+    "查找"
+   ],
+   "title": "在 5 个有序数里找第一个不小于 x 的位置",
+   "summary": "有序数组中找第一个大于等于 x 的下标。"
+  },
+  {
+   "id": "GEN-0256",
+   "family": "greedyMeet",
+   "stage": "S11",
+   "difficulty": 3,
+   "tags": [
+    "贪心",
+    "区间",
+    "排序"
+   ],
+   "title": "5 个会议最多能参加几个",
+   "summary": "区间选点：选出最多互不重叠的区间。"
+  },
+  {
+   "id": "GEN-0257",
+   "family": "gridPath",
+   "stage": "S9",
+   "difficulty": 2,
+   "tags": [
+    "BFS",
+    "网格",
+    "最短路"
+   ],
+   "title": "4×4 迷宫最短路",
+   "summary": "0 可走 1 是墙，四方向移动，求左上到右下最少步数。"
+  },
+  {
+   "id": "GEN-0258",
+   "family": "rangeSum",
+   "stage": "S5",
+   "difficulty": 2,
+   "tags": [
+    "前缀和",
+    "区间查询"
+   ],
+   "title": "区间和查询（6 个数，4 次询问）",
+   "summary": "给定数组，多次询问区间 [l, r] 的和。"
+  },
+  {
+   "id": "GEN-0259",
+   "family": "primeCount",
+   "stage": "S7",
+   "difficulty": 2,
+   "tags": [
+    "质数",
+    "筛法",
+    "数论"
+   ],
+   "title": "1 到 169 有几个质数",
+   "summary": "统计 1 到 n 之间质数的个数。"
+  },
+  {
+   "id": "GEN-0260",
+   "family": "maxSubarray",
+   "stage": "S6",
+   "difficulty": 2,
+   "tags": [
+    "动态规划",
+    "贪心",
+    "分治"
+   ],
+   "title": "最大子段和（6 个数）",
+   "summary": "求和最大的连续子段。"
   }
  ],
- "next": 251,
- "updatedAt": "2026-12-20T20:46:50.322Z"
+ "next": 261,
+ "updatedAt": "2026-12-20T23:57:52.710Z"
 }
