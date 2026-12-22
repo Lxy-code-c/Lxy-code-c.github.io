@@ -45,7 +45,11 @@ function save(base) {
   const c = read();
   const preset = ['deepseek-chat', 'qwen-plus', 'moonshot-v1-8k', 'gpt-4o-mini', '', undefined];
   const model = preset.includes(c.model) ? MODEL : c.model;
-  localStorage.setItem(LS, JSON.stringify({ provider: 'custom', base: base.replace(/\/+$/, ''), model, key: c.key || '' }));
+  // 换了主机就把已填的 Key 清掉：接口地址一旦不是原来那台，密钥不该跟着过去。
+  // 之前这里是无条件带上 c.key，配合下面「公告板候选地址」就等于把 Key 送给陌生人。
+  const host = (u) => { try { return new URL(u).host; } catch (e) { return ''; } };
+  const sameHost = !host(c.base) || host(c.base) === host(base);
+  localStorage.setItem(LS, JSON.stringify({ provider: 'custom', base: base.replace(/\/+$/, ''), model, key: sameHost ? (c.key || '') : '' }));
 }
 
 async function health(base) {
@@ -59,12 +63,19 @@ async function health(base) {
   } catch (e) { return false; }
 }
 
-async function candidates() {
-  const out = [];
+/**
+ * 只有仓库里的 proxy.json 是可信来源，会自动切换；
+ * ntfy 是公共公告板 —— 任何知道话题名的人都能往里发消息，所以只能当「候选地址」提示，
+ * 必须由用户点一下确认。早先的实现把公告板消息和 proxy.json 混在一起自动试、自动切，
+ * 发帖人放一个自己搭的 https 地址就能让访问者把上次填的 API Key 交给那台机器。
+ */
+async function discover() {
+  const pointer = [];
+  const board = [];
   try {
     const r = await fetch(PTR + '?t=' + Date.now(), { cache: 'no-store' });
     const j = await r.json();
-    if (j && j.base) out.push(j.base);
+    if (j && j.base) pointer.push(j.base);
   } catch (e) {}
   try {
     const txt = await (await fetch(NTFY, { cache: 'no-store' })).text();
@@ -72,11 +83,13 @@ async function candidates() {
       try {
         const j = JSON.parse(l);
         const m = (j.message || '').trim();
-        if (j.event === 'message' && /^https:\/\/[^\s]+$/.test(m)) out.push(m);
+        if (j.event === 'message' && /^https:\/\/[^\s]+$/.test(m)) board.push(m);
       } catch (e) {}
     });
   } catch (e) {}
-  return [...new Set(out)].reverse(); // 新的先试
+  const uniq = (a) => [...new Set(a)].reverse(); // 新的先试
+  const p = uniq(pointer);
+  return { pointer: p, board: uniq(board).filter((b) => !p.includes(b)) };
 }
 
 function fail(msg) {
@@ -87,15 +100,39 @@ function fail(msg) {
   $('tip').style.display = 'block';
 }
 
+const hostOf = (u) => { try { return new URL(u).host; } catch (e) { return ''; } };
+
+/** 公告板候选：列出来让用户自己点，点了还要再确认一次域名 */
+function offerBoard(list) {
+  $('sp').style.display = 'none';
+  $('h').textContent = '公告板上发现 ' + list.length + ' 个候选地址';
+  $('s').textContent = '这些地址谁都能发，先看清楚域名是不是你自己的网关，再决定用不用';
+  const tip = $('tip');
+  tip.style.display = 'block';
+  $('why').textContent = '自动试过的地址都没响应。下面是公告板里最近 12 小时发过的地址：';
+  list.forEach((b) => {
+    const btn = document.createElement('button');
+    btn.textContent = '用 ' + hostOf(b) + ' 打开';
+    btn.style.marginTop = '8px';
+    btn.onclick = () => {
+      if (!confirm('把接口切到 ' + hostOf(b) + '？\n只有确认这是你自己的网关才继续，切换会清掉已保存的 Key。')) return;
+      save(b);
+      location.href = './ai.html';
+    };
+    tip.insertBefore(btn, $('manual'));
+  });
+}
+
 (async function () {
-  const list = await candidates();
-  for (const b of list) {
+  const d = await discover();
+  for (const b of d.pointer) {
     $('s').textContent = '正在测试 ' + b.replace(/^https:\/\//, '').slice(0, 28) + '…';
     if (await health(b)) { save(b); return location.replace('./ai.html'); }
   }
   const cur = read();
   if (cur.base && await health(cur.base)) return location.replace('./ai.html');
-  fail('已试过 ' + list.length + ' 个已知地址，全部没响应。');
+  if (d.board.length) return offerBoard(d.board);
+  fail('已试过 ' + (d.pointer.length + (cur.base ? 1 : 0)) + ' 个已知地址，全部没响应。');
 })();
 
 $('use').onclick = async () => {
