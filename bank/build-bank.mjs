@@ -72,7 +72,10 @@ const payload = {
 
 const template = await readFile(join(root, 'bank/template.html'), 'utf8');
 const json = JSON.stringify(payload).replace(/</g, '\\u003c');
-const html = template.replace('__BANK_DATA__', json);
+// 用函数做替换：第二个参数是字符串时 $&、$'、$`、$$ 会被当特殊模式展开。
+// 题面里有 $...$ 公式（甚至可能真出现 $& 这种写法），直接传字符串会把数据里的
+// 片段替换成模板内容，产物里的 JSON 就被改坏了，整页白屏。
+const html = template.replace('__BANK_DATA__', () => json);
 
 await mkdir(join(outDir, 'data'), { recursive: true });
 await writeFile(join(outDir, 'index.html'), html, 'utf8');
