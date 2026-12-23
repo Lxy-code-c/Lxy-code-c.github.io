@@ -3,8 +3,9 @@
  * 回归守卫：检查几个渲染页里的 HTML 转义函数是否把 & < > " ' 五个字符都转掉。
  *
  * 为什么需要它：2026-12-19 修过一次「esc 不转引号 → data-copy 属性截断 +
- * 事件属性注入」，12-19 19:30 的 c4d6fa5（重写 ai.html 脚本段）把旧实现
- * 整段覆盖回去，问题原样复活且没有任何提示。这个脚本就是防止再被静默改回去。
+ * 事件属性注入」；2026-12-23 AI 出题页（ai.html）已暂时下线删除，检查目标随之
+ * 收窄到 live.html / index.html / template.html。以后重新上线 AI 页时，记得把
+ * ai.html 加回下面的 TARGETS 和属性扫描列表。
  *
  * 用法：node bank/check-escape.mjs     （全部通过退出码 0，否则 1）
  */
@@ -16,7 +17,6 @@ const here = dirname(fileURLToPath(import.meta.url));
 
 /** 每个待检查文件：名字 + 抓取 esc 实现的正则 */
 const TARGETS = [
-  { file: 'ai.html', re: /const esc = \(s\) =>[\s\S]*?;\n/ },
   { file: 'live.html', re: /function esc\(s\) \{[\s\S]*?\n\}/ },
   { file: 'index.html', re: /function esc\(s\) \{[\s\S]*?\n  \}/ },
   { file: 'template.html', re: /function esc\(s\) \{[\s\S]*?\n  \}/ },
@@ -57,7 +57,7 @@ for (const t of TARGETS) {
 // 页面里用 esc 拼属性的地方也扫一眼：确认没有「data-xxx="${未转义变量}"」这种写法
 // 纯数字/循环下标的插值（i、idx、n）不构成注入，放行
 const SAFE_EXPR = /^(esc|escq)\(|^(i|j|idx|n|k|index)$/;
-for (const f of ['ai.html', 'live.html']) {
+for (const f of ['live.html', 'index.html', 'template.html']) {
   const src = await readFile(join(here, f), 'utf8');
   const raw = [...src.matchAll(/data-[a-z-]+="\$\{([^}]*)\}"/g)]
     .map((m) => m[1].trim())

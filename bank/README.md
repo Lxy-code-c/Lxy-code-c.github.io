@@ -45,13 +45,23 @@ node gen/enrich.mjs                             # 回填作者字段（老数据
 
 每道自动题的三种解法会分给三位不同昵称的作者，并带一句第一人称的「我踩过的坑」。这些昵称是**虚拟角色**，仅用于呈现不同写作视角，页面上也标注了「虚拟作者」。
 
+## AI 出题已暂时下线（2026-12-23）
+
+原 `ai.html`（AI 现场出题）、`go.html`（中转地址切换）、`proxy.json`、`worker-proxy.js` 已从仓库删除，
+原因是对应的内网穿透地址被回收（请求 502），页面自动连不上。题库、题解、秒出、考场等纯静态部分不受影响。
+
+- 恢复方式：在能开隧道/有固定入口的机器上拿到新地址，然后从 git 历史恢复这几个文件
+  （`git checkout <本次提交之前的 SHA> -- bank/ai.html bank/go.html bank/proxy.json bank/worker-proxy.js`），
+  把新地址写进 `bank/proxy.json`，再按原样加回页面入口按钮。
+- 恢复时记得把 `ai.html` 加回 `bank/check-escape.mjs` 的 `TARGETS` 与属性扫描列表。
+
 ## 改页面后必跑的一步
 
 ```bash
 node bank/check-escape.mjs
 ```
 
-检查 `ai.html` / `live.html` / `index.html` / `template.html` 里的 `esc()` 是否仍然把 `& < > " '`
+检查 `live.html` / `index.html` / `template.html` 里的 `esc()` 是否仍然把 `& < > " '`
 五个字符都转掉，以及属性里有没有直接插未转义的变量。
 
 为什么单独做个脚本：这几个页面用 `esc()` 拼 `data-copy` / `data-ask` 属性，只转 `& < >` 的话，
