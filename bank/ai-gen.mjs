@@ -94,6 +94,7 @@ function promptFor(t, idx) {
 }
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+let JSON_MODE = true;
 let lastCall = 0;
 async function throttle() {
   const wait = lastCall + GAP_MS - Date.now();
@@ -102,24 +103,32 @@ async function throttle() {
 }
 
 async function chat(messages) {
-  for (let attempt = 1; attempt <= 4; attempt++) {
+  for (let attempt = 1; attempt <= 2; attempt++) {
     try {
       await throttle();
       const r = await fetch(BASE.replace(/\/+$/, '') + '/chat/completions', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + KEY },
-        body: JSON.stringify({ model: MODEL, messages, temperature: 0.9, max_tokens: 8000, response_format: { type: 'json_object' } }),
-        signal: AbortSignal.timeout(240000),
+        body: JSON.stringify(Object.assign({ model: MODEL, messages, temperature: 0.9, max_tokens: 8000 },
+          JSON_MODE ? { response_format: { type: 'json_object' } } : {})),
+        signal: AbortSignal.timeout(300000),
       });
       const txt = await r.text();
-      if (!r.ok) throw new Error(`HTTP ${r.status} ${txt.slice(0, 160)}`);
+      if (!r.ok) {
+        if (r.status === 400 && /response_format|json_object/i.test(txt) && JSON_MODE) {
+          JSON_MODE = false;
+          console.log('上游不支持 response_format，已自动降级为纯文本 JSON');
+          continue;
+        }
+        throw new Error(`HTTP ${r.status} ${txt.slice(0, 160)}`);
+      }
       const j = JSON.parse(txt);
       const c = j.choices?.[0]?.message?.content;
       if (!c) throw new Error('空内容');
       return { content: c, cost: j.usage?.cost || 0, tokens: j.usage?.total_tokens || 0 };
     } catch (e) {
       const msg = String(e.message || e);
-      if (attempt === 4) throw e;
+      if (attempt === 2) throw e;
       if (/429|503|rate limit/i.test(msg)) { await sleep(30000 * attempt); continue; }
       await sleep(5000 * attempt);
     }
@@ -189,7 +198,7 @@ async function oneTask(t, id, stats) {
     { role: 'system', content: '你是严谨的信息学竞赛出题人，只输出 JSON。' },
     { role: 'user', content: promptFor(t, id) },
   ];
-  for (let attempt = 1; attempt <= 2; attempt++) {
+  for (let attempt = 1; attempt <= 1; attempt++) {
     const t0 = Date.now();
     let r;
     try { r = await chat(msgs); } catch (e) { stats.errors.push(`${id} 请求失败 ${e.message.slice(0, 80)}`); continue; }
