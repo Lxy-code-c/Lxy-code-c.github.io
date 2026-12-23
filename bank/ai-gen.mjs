@@ -17,12 +17,31 @@ const BASE = process.env.ADM_BASE || 'https://developer.amd.com.cn/radeon/api/v1
 const KEY = process.env.ADM_KEY;
 const MODEL = process.env.ADM_MODEL || 'DeepSeek-V4-Flash';
 
+// 日志里绝不出现 Key 的任何片段：仓库是公开的，Actions 日志谁都能看
+const redact = (s) => {
+  let out = String(s == null ? '' : s);
+  if (KEY && KEY.length >= 8) out = out.split(KEY).join('[已隐藏]');
+  return out.replace(/\b(sk|ak|key)-[A-Za-z0-9_\-]{6,}/gi, '[已隐藏]')
+            .replace(/(Bearer\s+)[A-Za-z0-9._\-]{8,}/gi, '$1[已隐藏]');
+};
+
+// 给编译与运行用的干净环境：不让 AI 生成的代码看到 workflow 里的机密
+const SAFE_ENV = {
+  PATH: process.env.PATH || '/usr/local/bin:/usr/bin:/bin',
+  HOME: os.tmpdir(),
+  LANG: 'C.UTF-8',
+  LC_ALL: 'C.UTF-8',
+  TMPDIR: os.tmpdir(),
+};
+
 const args = process.argv.slice(2);
 const getArg = (n, d) => {
   const i = args.indexOf('--' + n);
   return i > -1 ? args[i + 1] : d;
 };
-const COUNT = Number(getArg('count', 10));
+// 计划数是界面传进来的，夹一下范围：太小没意义，太大直接把 runner 拖死
+const rawCount = Number(getArg('count', 10));
+const COUNT = Number.isFinite(rawCount) ? Math.min(20, Math.max(1, Math.trunc(rawCount))) : 10;
 const START = Number(getArg('start', process.env.GEN_START || 0));
 const CONC = Number(getArg('concurrency', 1));
 const GAP_MS = Number(getArg('gap', 16000)); // 上游实测限制：4 请求/分钟
@@ -120,7 +139,7 @@ async function chat(messages) {
           console.log('上游不支持 response_format，已自动降级为纯文本 JSON');
           continue;
         }
-        throw new Error(`HTTP ${r.status} ${txt.slice(0, 160)}`);
+        throw new Error(`HTTP ${r.status} ${redact(txt.slice(0, 160))}`);
       }
       const j = JSON.parse(txt);
       const c = j.choices?.[0]?.message?.content;
@@ -166,13 +185,16 @@ async function validate(q) {
       const cpp = path.join(tmp, `a${i}.cpp`);
       const bin = path.join(tmp, `a${i}`);
       await fs.writeFile(cpp, ap.code);
-      const cc = await run('g++', ['-O2', '-std=c++17', '-o', bin, cpp]);
+      const cc = await run('g++', ['-O2', '-std=c++17', '-o', bin, cpp], { env: SAFE_ENV });
       if (!cc.ok) { problems.push(`解法${i + 1} 编译失败: ${cc.stderr.split('\n')[0].slice(0, 90)}`); continue; }
       for (let s = 0; s < Math.min(q.samples.length, 3); s++) {
         const sm = q.samples[s];
         const r = await new Promise((resolve) => {
-          const p = execFile(bin, [], { timeout: 5000 }, (err, stdout) => resolve({ err, stdout: stdout || '' }));
-          p.stdin.end(String(sm.in) + '\n');
+          // 生成出来的程序是不可信代码：不给它机密环境变量，工作目录也锁在临时目录里
+          const p = execFile(bin, [], { timeout: 5000, env: SAFE_ENV, cwd: tmp }, (err, stdout) => resolve({ err, stdout: stdout || '' }));
+          // 有些生成的程序根本不读输入就直接退出，这时写 stdin 会 EPIPE；吞掉即可，别让整个任务崩
+          p.stdin.on('error', () => {});
+          try { p.stdin.end(String(sm.in) + '\n'); } catch {}
         });
         if (r.err && r.err.killed) { problems.push(`解法${i + 1} 样例${s + 1} 超时`); break; }
         if (norm(r.stdout) !== norm(String(sm.out))) {
@@ -234,9 +256,9 @@ async function oneTask(t, id, stats) {
 
 async function main() {
   if (args.includes('--selftest')) {
-    const masked = KEY ? KEY.slice(0, 6) + '***' + KEY.slice(-4) : '(空)';
+    // 这里只报告“有没有、多长”，一个字符都不回显：仓库公开，日志谁都能看
     console.log('ADM_BASE =', BASE);
-    console.log('ADM_KEY  =', masked, '长度', KEY ? KEY.length : 0);
+    console.log('ADM_KEY  =', KEY ? '已读到（长度 ' + KEY.length + '，内容不回显）' : '(空)');
     if (!KEY) {
       console.error('❌ 没读到 ADM_KEY。请到 Settings → Secrets and variables → Actions → New repository secret，名称必须正好是 ADM_KEY');
       process.exit(1);
@@ -247,14 +269,14 @@ async function main() {
       });
       const t = await r.text();
       console.log('GET /models →', r.status);
-      if (!r.ok) { console.error('❌ 鉴权失败：' + t.slice(0, 300)); process.exit(1); }
+      if (!r.ok) { console.error('❌ 鉴权失败：' + redact(t.slice(0, 300))); process.exit(1); }
       let names = [];
       try { const j = JSON.parse(t); names = (j.data || j.models || []).map((x) => x.id || x.name).filter(Boolean); } catch {}
       console.log('✅ Key 可用；可用模型 ' + names.length + ' 个');
       console.log(names.join(', ').slice(0, 600));
       process.exit(0);
     } catch (e) {
-      console.error('❌ 连不上上游：' + String(e.message || e).slice(0, 200));
+      console.error('❌ 连不上上游：' + redact(String(e.message || e).slice(0, 200)));
       process.exit(1);
     }
   }
@@ -298,7 +320,7 @@ async function main() {
   await fs.writeFile(MANIFEST, JSON.stringify(manifest));
 
   console.log(`\n完成 ${results.length}/${COUNT}，累计 ${manifest.items.length} 道；花费 $${stats.cost.toFixed(5)}，tokens ${stats.tokens}`);
-  if (stats.errors.length) console.log('失败明细：\n' + stats.errors.join('\n'));
+  if (stats.errors.length) console.log('失败明细：\n' + redact(stats.errors.join('\n')));
 }
 
 main().catch((e) => { console.error(e); process.exit(1); });
