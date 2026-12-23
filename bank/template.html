@@ -379,6 +379,14 @@ window.BANK_DATA = __BANK_DATA__;
   var ALL = window.BANK_DATA.problems || [];
   var DETAIL_CACHE = {};      // 生成题的题面/题解缓存（按需拉取）
 
+  // 详情文件名只允许「GEN-0001.json」或「ai/AI-0001.json」这两种形状。
+  // manifest 是被提交进仓库的文件，万一被塞进 "../../x.json" 这种值，
+  // 下面的 fetch 就会跑到 data/ 目录外去取任意同源 JSON。
+  function safeDetailPath(d) {
+    var s = String(d == null ? "" : d).trim();
+    return /^(?:ai\/)?[A-Za-z0-9_-]{1,40}\.json$/.test(s) ? s : null;
+  }
+
   // 自动生成题：manifest 只有元数据，点开时才拉详情，首屏不受影响
   function loadGenerated() {
     fetch("data/generated/manifest.json", { cache: "no-store" })
@@ -389,8 +397,10 @@ window.BANK_DATA = __BANK_DATA__;
         ALL.forEach(function (p) { have[p.id] = true; });
         m.items.forEach(function (it) {
           if (have[it.id]) return;
+          var dp = safeDetailPath(it.detail || (it.id + ".json"));
+          if (!dp) { console.warn("跳过详情路径不合规的生成题：" + it.id); return; }
           ALL.push({ id: it.id, source: "gen", title: it.title, stage: it.stage, difficulty: it.difficulty,
-                     tags: it.tags, summary: it.summary, detail: it.detail || (it.id + ".json"),
+                     tags: it.tags, summary: it.summary, detail: dp,
                      family: it.family, goal: it.summary });
         });
         renderStats();
@@ -409,9 +419,11 @@ window.BANK_DATA = __BANK_DATA__;
         ALL.forEach(function (p) { have[p.id] = true; });
         m.items.forEach(function (it) {
           if (have[it.id]) return;
+          var dp = safeDetailPath("ai/" + it.id + ".json");
+          if (!dp) return;
           ALL.push({ id: it.id, source: "gen", ai: true, title: it.title, stage: it.stage,
                      difficulty: it.difficulty, tags: it.tags, summary: it.topic ? (it.topic + " · AI 原创") : "AI 原创",
-                     detail: "ai/" + it.id + ".json" });
+                     detail: dp });
         });
         renderStats();
         render();
@@ -866,7 +878,9 @@ window.BANK_DATA = __BANK_DATA__;
         $("mBody").innerHTML = '<div class="prose"><p>正在加载题面与题解……</p></div>';
         $("overlay").classList.add("show");
         document.body.style.overflow = "hidden";
-        fetch(p.detail.indexOf("ai/") === 0 ? "data/" + p.detail : "data/generated/" + p.detail, { cache: "no-store" })
+        var dp = safeDetailPath(p.detail);
+        if (!dp) { $("mBody").innerHTML = '<div class="prose"><p>题面地址不合规，已拒绝加载。</p></div>'; return; }
+        fetch(dp.indexOf("ai/") === 0 ? "data/" + dp : "data/generated/" + dp, { cache: "no-store" })
           .then(function (r) { return r.ok ? r.json() : null; })
           .then(function (d) {
             if (!d) throw new Error("bad detail");
