@@ -1,0 +1,85 @@
+name: AI generate problems
+
+# 云端现场出题：调 OpenAI 兼容接口（默认 AMD Radeon 开发者平台），
+# 生成的题必须通过「g++ 编译 + 全部样例逐一比对」才入库，任何一道不合格就丢弃。
+#
+# 前置：仓库 Settings → Secrets and variables → Actions → New repository secret
+#   名称 ADM_KEY  值 <你的 key>       （必需）
+#   名称 ADM_BASE 值 https://developer.amd.com.cn/radeon/api/v1   （可选，换别的兼容接口时才需要）
+# 之后在 Actions 页点本工作流 → Run workflow，1~3 分钟后题库「AI 原创」里就有新题。
+
+on:
+  workflow_dispatch:
+    inputs:
+      count:
+        description: '生成几道（1~20，建议 3~5，上游限流 4 次/分钟）'
+        required: false
+        default: '3'
+      model:
+        description: '模型名（留空用 Qwen3.8-Flash-Next）'
+        required: false
+        type: string
+      selftest:
+        description: '只做连通性自检，不生成'
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ai-gen
+  cancel-in-progress: false
+
+jobs:
+  gen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+
+      - name: 检查 Key 是否读到（自检）
+        working-directory: bank
+        env:
+          ADM_KEY: ${{ secrets.ADM_KEY }}
+          ADM_BASE: ${{ secrets.ADM_BASE }}
+        run: node ai-gen.mjs --selftest
+
+      - name: 现场出题并校验入库
+        if: ${{ !inputs.selftest }}
+        working-directory: bank
+        env:
+          ADM_KEY: ${{ secrets.ADM_KEY }}
+          ADM_BASE: ${{ secrets.ADM_BASE }}
+          GEN_MODEL: ${{ inputs.model }}
+          GEN_COUNT: ${{ inputs.count || '3' }}
+        run: |
+          if [ -n "$GEN_MODEL" ]; then export ADM_MODEL="$GEN_MODEL"; else export ADM_MODEL="Qwen3.8-Flash-Next"; fi
+          node ai-gen.mjs --count "$GEN_COUNT" --gap 16000
+
+      - name: 提交入库
+        if: ${{ !inputs.selftest }}
+        run: |
+          if git diff --quiet -- bank/data/ai; then
+            echo '本次没有新题通过校验，不提交'
+            exit 0
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add bank/data/ai
+          git commit -m "feat(bank): AI 现场出题 $(date -u +%Y-%m-%dT%H:%MZ)"
+          for i in 1 2 3 4 5; do
+            if git pull --rebase --autostash -q origin main && git push -q origin main; then
+              echo "pushed on attempt $i"
+              exit 0
+            fi
+            echo "push 失败，第 $i 次，稍后重试"
+            git rebase --abort 2>/dev/null || true
+            sleep $((i * 8))
+          done
+          echo '五次推送都失败，本次放弃'
+          exit 1
