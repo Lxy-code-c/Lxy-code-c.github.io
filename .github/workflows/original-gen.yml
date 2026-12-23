@@ -55,11 +55,29 @@ jobs:
       - name: Generate a batch of 10
         if: steps.gate.outputs.run == 'true'
         working-directory: bank
+        # 注意：workflow_dispatch 的输入绝不能直接写进 run: 里（"${{ inputs.seed }}"），
+        # 那样等于把用户输入拼进 shell 脚本，分号一夹就能执行任意命令。
+        # 一律走 env: 传进来，再在脚本里做格式校验。
+        env:
+          GEN_COUNT: ${{ inputs.count || '10' }}
+          GEN_SEED: ${{ inputs.seed }}
         run: |
-          if [ -n "${{ inputs.seed }}" ]; then
-            node gen-batch.mjs --count "${{ inputs.count || '10' }}" --seed "${{ inputs.seed }}"
+          count="${GEN_COUNT:-10}"
+          case "$count" in
+            ''|*[!0-9]*) echo "count 必须是整数，收到：$count"; exit 1 ;;
+          esac
+          if [ "$count" -lt 1 ] || [ "$count" -gt 200 ]; then
+            echo "count 必须在 1~200 之间，收到：$count"
+            exit 1
+          fi
+          if [ -n "${GEN_SEED}" ]; then
+            case "$GEN_SEED" in
+              *[!A-Za-z0-9_-]*) echo "seed 只允许字母数字下划线，收到：$GEN_SEED"; exit 1 ;;
+            esac
+            if [ "${#GEN_SEED}" -gt 64 ]; then echo "seed 太长（>64）"; exit 1; fi
+            node gen-batch.mjs --count "$count" --seed "$GEN_SEED"
           else
-            node gen-batch.mjs --count "${{ inputs.count || '10' }}"
+            node gen-batch.mjs --count "$count"
           fi
 
       - name: Verify every approach against its samples
