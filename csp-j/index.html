@@ -2712,6 +2712,10 @@ tbody tr:hover {
   const LESSONS = DATA.lessons;
   const BY_SLUG = Object.fromEntries(LESSONS.map((l) => [l.slug, l]));
   const indexOf = (slug) => LESSONS.findIndex((l) => l.slug === slug);
+  // 地址栏里的 slug 不一定存在于数据里（手改 hash、旧链接、打错）。页面正文会回退到第一课，
+  // 但事件处理里若直接用原始 hash 去查 BY_SLUG，就会拿到 undefined，再取 .quizzes 直接抛错：
+  // 小测点了没反应、进度还会写到 ___nope 这种脏键。统一从这里取，保证拿到的是真实课程。
+  const resolveSlug = (raw) => (BY_SLUG[raw] ? raw : LESSONS[0].slug);
   const $ = (sel, el = document) => el.querySelector(sel);
   const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -2881,7 +2885,7 @@ tbody tr:hover {
     const luoguLine = LUOGU.error === 'LUOGU_PRIVATE'
       ? `洛谷已绑定 <strong>${esc(LUOGU.name || 'UID ' + LUOGU.uid)}</strong>（UID ${esc(LUOGU.uid)}），但做题记录还是私密状态，读不到 AC。去 <a href="https://www.luogu.com.cn/setting" target="_blank" rel="noopener">洛谷设置</a> 里打开「公开我的做题记录」，下次同步就会自动点亮。`
       : LUOGU.uid
-        ? `洛谷已连接：<strong>${esc(LUOGU.name || 'UID ' + LUOGU.uid)}</strong>（UID ${esc(LUOGU.uid)}）· AC ${LUOGU.total || (LUOGU.problems || []).length} 题，题库匹配 ${matchedCount} 题`
+        ? `洛谷已连接：<strong>${esc(LUOGU.name || 'UID ' + LUOGU.uid)}</strong>（UID ${esc(LUOGU.uid)}）· AC ${esc(LUOGU.total || (LUOGU.problems || []).length)} 题，题库匹配 ${matchedCount} 题`
         : '还没连接洛谷：可手动导入做题记录，或在仓库的 csp-j/data/luogu.json 里填 UID 自动同步。';
     const luoguTime = LUOGU.syncedAt
       ? `<span class="luogu-time">同步于 ${esc(new Date(LUOGU.syncedAt).toLocaleString('zh-CN', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }))}</span>`
@@ -3044,15 +3048,15 @@ tbody tr:hover {
       }
     }));
     view.querySelectorAll('[data-mark]').forEach((btn) => btn.addEventListener('click', () => {
-      const slug = (location.hash.split('?')[0].split('/')[2]) || LESSONS[0].slug;
-      setProgress(slug, btn.dataset.mark);
+      setProgress(resolveSlug(location.hash.split('?')[0].split('/')[2]), btn.dataset.mark);
       render();
     }));
 
     view.querySelectorAll('.quiz').forEach((quiz) => {
-      const slug = (location.hash.split('?')[0].split('/')[2]) || LESSONS[0].slug;
-      const lesson = BY_SLUG[slug];
-      const quizData = lesson.quizzes[Number(quiz.dataset.index)];
+      const lesson = BY_SLUG[resolveSlug(location.hash.split('?')[0].split('/')[2])];
+      const quizData = (lesson && lesson.quizzes) ? lesson.quizzes[Number(quiz.dataset.index)] : null;
+      // 题库数据与正文 HTML 是两份材料，编号错位或数据缺失时宁可不响应，也不能抛 TypeError
+      if (!quizData || typeof quizData.answer === 'undefined') return;
       quiz.querySelectorAll('.quiz-opt').forEach((btn) => btn.addEventListener('click', () => {
         if (quiz.classList.contains('is-answered')) return;
         const choice = Number(btn.dataset.choice);
