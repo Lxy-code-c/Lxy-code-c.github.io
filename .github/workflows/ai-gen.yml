@@ -4,7 +4,7 @@ name: AI generate problems
 # 生成的题必须通过「g++ 编译 + 全部样例逐一比对」才入库，任何一道不合格就丢弃。
 #
 # 前置：仓库 Settings → Secrets and variables → Actions → New repository secret
-#   名称 ADM_KEY  值 <你的 key>       （必需）
+#   名称 ADM_KEY 或 AMD_API_KEY  值 <你的 key>（任一即可，脚本顺序读）
 #   名称 ADM_BASE 值 https://developer.amd.com.cn/radeon/api/v1   （可选，换别的兼容接口时才需要）
 # 之后在 Actions 页点本工作流 → Run workflow，1~3 分钟后题库「AI 原创」里就有新题。
 
@@ -45,7 +45,7 @@ jobs:
       - name: 检查 Key 是否读到（自检）
         working-directory: bank
         env:
-          ADM_KEY: ${{ secrets.ADM_KEY }}
+          ADM_KEY: ${{ secrets.ADM_KEY || secrets.AMD_API_KEY }}
           ADM_BASE: ${{ secrets.ADM_BASE }}
         run: node ai-gen.mjs --selftest
 
@@ -53,7 +53,7 @@ jobs:
         if: ${{ !inputs.selftest }}
         working-directory: bank
         env:
-          ADM_KEY: ${{ secrets.ADM_KEY }}
+          ADM_KEY: ${{ secrets.ADM_KEY || secrets.AMD_API_KEY }}
           ADM_BASE: ${{ secrets.ADM_BASE }}
           GEN_MODEL: ${{ inputs.model }}
           GEN_COUNT: ${{ inputs.count || '3' }}
