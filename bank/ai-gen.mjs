@@ -1,0 +1,295 @@
+#!/usr/bin/env node
+/**
+ * 用 AMD Radeon（OpenAI 兼容）现场生成原创题，编译校验后入库。
+ * 用法：node scripts/gen-ai-bank.mjs --count 20 --start 1
+ * 环境：ADM_BASE / ADM_KEY / ADM_MODEL
+ */
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import os from 'node:os';
+import { execFile } from 'node:child_process';
+
+const ROOT = path.resolve(import.meta.dirname, '..');
+const OUT_DIR = path.join(ROOT, 'bank/data/ai');
+const MANIFEST = path.join(OUT_DIR, 'manifest.json');
+
+const BASE = process.env.ADM_BASE || 'https://developer.amd.com.cn/radeon/api/v1';
+const KEY = process.env.ADM_KEY;
+const MODEL = process.env.ADM_MODEL || 'DeepSeek-V4-Flash';
+
+const args = process.argv.slice(2);
+const getArg = (n, d) => {
+  const i = args.indexOf('--' + n);
+  return i > -1 ? args[i + 1] : d;
+};
+const COUNT = Number(getArg('count', 10));
+const START = Number(getArg('start', process.env.GEN_START || 0));
+const CONC = Number(getArg('concurrency', 1));
+const GAP_MS = Number(getArg('gap', 16000)); // 上游实测限制：4 请求/分钟
+
+// 知识点轮转：stage 对应 66 页清单的 14 个阶段
+const TOPICS = [
+  { stage: 'S3', topic: '前缀和', hint: '一维前缀和求区间和，注意 long long' },
+  { stage: 'S3', topic: '差分', hint: '区间加、最后输出数组，注意边界 n+2' },
+  { stage: 'S4', topic: '模拟', hint: '按题意一步步模拟，注意边界与数组越界' },
+  { stage: 'S4', topic: '排序', hint: '结构体排序 + 多关键字比较' },
+  { stage: 'S5', topic: '贪心', hint: '按某个关键字排序后扫描，需要说明交换论证' },
+  { stage: 'S5', topic: '双指针', hint: '有序数组两端收缩或同向滑动窗口' },
+  { stage: 'S6', topic: '栈', hint: '括号匹配或单调栈求下一个更大元素' },
+  { stage: 'S6', topic: '队列', hint: 'BFS 层序或滑动窗口最大值用单调队列' },
+  { stage: 'S7', topic: '二分查找', hint: '在有序数组里找第一个 >= x 的位置' },
+  { stage: 'S7', topic: '二分答案', hint: '答案单调，check 函数是贪心或计数' },
+  { stage: 'S8', topic: '递归与 DFS', hint: '网格连通块或全排列搜索' },
+  { stage: 'S8', topic: 'BFS', hint: '网格最短路，注意队列与访问标记' },
+  { stage: 'S9', topic: '并查集', hint: '路径压缩 + 按秩合并，统计连通块数量' },
+  { stage: 'S9', topic: '图论基础', hint: '邻接表存图 + 度数统计' },
+  { stage: 'S10', topic: '动态规划', hint: '线性 DP 或 01 背包，写清状态与转移' },
+  { stage: 'S10', topic: '背包', hint: '01 背包与完全背包的循环方向差异' },
+  { stage: 'S11', topic: '质数筛', hint: '埃氏筛或线性筛，统计区间内质数个数' },
+  { stage: 'S11', topic: '快速幂', hint: '模意义下求 a^b，注意 long long 乘法' },
+  { stage: 'S12', topic: '字符串', hint: '统计字符出现次数或判断回文' },
+  { stage: 'S12', topic: '哈希', hint: '前缀哈希求子串是否相等' },
+  { stage: 'S13', topic: '树状数组', hint: '单点修改 + 前缀查询' },
+  { stage: 'S13', topic: '区间合并', hint: '按左端点排序后合并重叠区间' },
+  { stage: 'S14', topic: '拓扑排序', hint: '入度为零入队，判断有无环' },
+  { stage: 'S14', topic: '最短路', hint: 'Dijkstra 堆优化，边权为正' },
+];
+
+function promptFor(t, idx) {
+  const diff = idx % 3 === 0 ? '入门（刚学完循环和数组）' : idx % 3 === 1 ? '普及-（CSP-J 第一题水平）' : '普及/提高-（CSP-J 后两题）';
+  return `你是一位 CSP-J/S 信息学奥赛的出题人。请现场原创一道 C++ 编程题，不要套用任何已有题目。
+
+知识点：${t.topic}
+难度：${diff}
+出题提示：${t.hint}
+阶段代号：${t.stage}
+
+只输出一个 JSON 对象，不要输出任何解释文字，不要用 markdown 代码块包裹。字段固定为：
+{
+  "title": "题目名，12 字以内，不要引号",
+  "stage": "${t.stage}",
+  "difficulty": 1,
+  "tags": ["${t.topic}"],
+  "statement": "题目描述，2~4 段。公式用 $...$ 包裹；关键词用 **加粗**；要有具体场景，不要空泛",
+  "input": "输入格式",
+  "output": "输出格式",
+  "limits": "数据范围，用 $...$ 写",
+  "samples": [{"in": "标准输入原文", "out": "标准输出原文", "note": "一句话说明这组样例在考什么"}],
+  "approaches": [
+    {"name": "思路一：做法名称（暴力/正解/技巧）", "idea": "180~260 字，讲清楚为什么想到、怎么推、关键步骤与为什么正确", "complexity": "时间 O(...)，空间 O(...)", "code": "完整可编译的 C++17 程序", "author": "一个中文昵称", "voice": "第一人称 60~100 字，说我第一次写时踩的坑"},
+    {"name": "思路二：...", "idea": "...", "complexity": "...", "code": "...", "author": "...", "voice": "..."},
+    {"name": "思路三：...", "idea": "...", "complexity": "...", "code": "...", "author": "...", "voice": "..."}
+  ],
+  "pitfalls": ["易错点 1", "易错点 2", "易错点 3"],
+  "variants": "①②③ 三个变式，每个一句话"
+}
+
+硬性规范（不满足会判不合格）：
+1. 至少 2 组样例；每组样例输出必须与你的参考程序真实运行结果完全一致，请逐组手工验算后再写。
+2. samples 的 in / out 是纯文本，用 \\n 换行，不要加 markdown 标记。
+3. 三个解法必须是真正不同的思路（例如 暴力枚举 / 正解 / 更优写法），不能只改变量名；每个 code 必须能独立通过全部样例。
+4. code 是 C++17，一个完整程序（含 main），只用标准输入输出，不要文件读写、不要交互、不要多组测试的奇怪格式（输入格式要在题面里说清）。
+5. 数据范围必须与正解复杂度匹配：n 到 1e5 就不许给 O(n^2) 的正解。
+6. 中文表述，术语准确。`;
+}
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+let lastCall = 0;
+async function throttle() {
+  const wait = lastCall + GAP_MS - Date.now();
+  if (wait > 0) await sleep(wait);
+  lastCall = Date.now();
+}
+
+async function chat(messages) {
+  for (let attempt = 1; attempt <= 4; attempt++) {
+    try {
+      await throttle();
+      const r = await fetch(BASE.replace(/\/+$/, '') + '/chat/completions', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + KEY },
+        body: JSON.stringify({ model: MODEL, messages, temperature: 0.9, max_tokens: 8000, response_format: { type: 'json_object' } }),
+        signal: AbortSignal.timeout(240000),
+      });
+      const txt = await r.text();
+      if (!r.ok) throw new Error(`HTTP ${r.status} ${txt.slice(0, 160)}`);
+      const j = JSON.parse(txt);
+      const c = j.choices?.[0]?.message?.content;
+      if (!c) throw new Error('空内容');
+      return { content: c, cost: j.usage?.cost || 0, tokens: j.usage?.total_tokens || 0 };
+    } catch (e) {
+      const msg = String(e.message || e);
+      if (attempt === 4) throw e;
+      if (/429|503|rate limit/i.test(msg)) { await sleep(30000 * attempt); continue; }
+      await sleep(5000 * attempt);
+    }
+  }
+}
+
+function parseJson(text) {
+  let s = String(text).trim().replace(/^```(?:json)?/i, '').replace(/```$/, '').trim();
+  const a = s.indexOf('{'), b = s.lastIndexOf('}');
+  if (a > -1 && b > a) s = s.slice(a, b + 1);
+  try { return JSON.parse(s); } catch {}
+  return JSON.parse(s.replace(/,\s*([}\]])/g, '$1'));
+}
+
+const run = (cmd, argv, opts = {}) =>
+  new Promise((resolve) => {
+    execFile(cmd, argv, { timeout: 20000, ...opts }, (err, stdout, stderr) =>
+      resolve({ ok: !err, stdout: stdout || '', stderr: stderr || '', err })
+    );
+  });
+
+const norm = (s) => s.replace(/\r/g, '').split('\n').map((x) => x.replace(/[ \t]+$/g, '')).join('\n').trim();
+
+async function validate(q) {
+  const problems = [];
+  for (const k of ['title', 'statement', 'input', 'output', 'samples', 'approaches']) {
+    if (!q[k] || (Array.isArray(q[k]) && !q[k].length)) problems.push('缺字段 ' + k);
+  }
+  if (problems.length) return { ok: false, problems };
+  const tmp = await fs.mkdtemp(path.join(os.tmpdir(), 'q-'));
+  try {
+    for (let i = 0; i < q.approaches.length; i++) {
+      const ap = q.approaches[i];
+      if (!ap.code) { problems.push(`解法${i + 1} 没代码`); continue; }
+      const cpp = path.join(tmp, `a${i}.cpp`);
+      const bin = path.join(tmp, `a${i}`);
+      await fs.writeFile(cpp, ap.code);
+      const cc = await run('g++', ['-O2', '-std=c++17', '-o', bin, cpp]);
+      if (!cc.ok) { problems.push(`解法${i + 1} 编译失败: ${cc.stderr.split('\n')[0].slice(0, 90)}`); continue; }
+      for (let s = 0; s < Math.min(q.samples.length, 3); s++) {
+        const sm = q.samples[s];
+        const r = await new Promise((resolve) => {
+          const p = execFile(bin, [], { timeout: 5000 }, (err, stdout) => resolve({ err, stdout: stdout || '' }));
+          p.stdin.end(String(sm.in) + '\n');
+        });
+        if (r.err && r.err.killed) { problems.push(`解法${i + 1} 样例${s + 1} 超时`); break; }
+        if (norm(r.stdout) !== norm(String(sm.out))) {
+          problems.push(`解法${i + 1} 样例${s + 1} 输出不符（期望 ${JSON.stringify(norm(String(sm.out)).slice(0, 30))} 得到 ${JSON.stringify(norm(r.stdout).slice(0, 30))}）`);
+          break;
+        }
+      }
+    }
+  } finally {
+    await fs.rm(tmp, { recursive: true, force: true });
+  }
+  return { ok: problems.length === 0, problems };
+}
+
+async function loadManifest() {
+  try { return JSON.parse(await fs.readFile(MANIFEST, 'utf8')); } catch {
+    return { updatedAt: '', next: 1, items: [] };
+  }
+}
+
+async function oneTask(t, id, stats) {
+  const msgs = [
+    { role: 'system', content: '你是严谨的信息学竞赛出题人，只输出 JSON。' },
+    { role: 'user', content: promptFor(t, id) },
+  ];
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    const t0 = Date.now();
+    let r;
+    try { r = await chat(msgs); } catch (e) { stats.errors.push(`${id} 请求失败 ${e.message.slice(0, 80)}`); continue; }
+    let q;
+    try { q = parseJson(r.content); } catch (e) { stats.errors.push(`${id} JSON 不合法`); continue; }
+    const v = await validate(q);
+    if (!v.ok) { stats.errors.push(`${id} 校验失败: ${v.problems.slice(0, 2).join('; ')}`); continue; }
+    const clean = {
+      id: `AI-${String(id).padStart(4, '0')}`,
+      title: String(q.title).slice(0, 30),
+      stage: q.stage || t.stage,
+      difficulty: Number(q.difficulty) || 2,
+      tags: Array.isArray(q.tags) ? q.tags.slice(0, 4) : [t.topic],
+      statement: q.statement,
+      input: q.input,
+      output: q.output,
+      limits: q.limits || '',
+      samples: q.samples.slice(0, 3),
+      approaches: q.approaches.slice(0, 3),
+      pitfalls: (q.pitfalls || []).slice(0, 4),
+      variants: q.variants || '',
+      metaGen: { kind: 'ai', model: MODEL, generatedAt: new Date().toISOString().slice(0, 10) },
+    };
+    stats.cost += r.cost;
+    stats.tokens += r.tokens;
+    const secs = ((Date.now() - t0) / 1000).toFixed(1);
+    console.log(`✅ ${clean.id} ${clean.title}（${t.topic}/${clean.difficulty}★，${clean.approaches.length} 解法，${secs}s）`);
+    return clean;
+  }
+  console.log(`❌ AI-${String(id).padStart(4, '0')} 放弃（${t.topic}）`);
+  return null;
+}
+
+async function main() {
+  if (args.includes('--selftest')) {
+    const masked = KEY ? KEY.slice(0, 6) + '***' + KEY.slice(-4) : '(空)';
+    console.log('ADM_BASE =', BASE);
+    console.log('ADM_KEY  =', masked, '长度', KEY ? KEY.length : 0);
+    if (!KEY) {
+      console.error('❌ 没读到 ADM_KEY。请到 Settings → Secrets and variables → Actions → New repository secret，名称必须正好是 ADM_KEY');
+      process.exit(1);
+    }
+    try {
+      const r = await fetch(BASE.replace(/\/+$/, '') + '/models', {
+        headers: { Authorization: 'Bearer ' + KEY }, signal: AbortSignal.timeout(30000),
+      });
+      const t = await r.text();
+      console.log('GET /models →', r.status);
+      if (!r.ok) { console.error('❌ 鉴权失败：' + t.slice(0, 300)); process.exit(1); }
+      let names = [];
+      try { const j = JSON.parse(t); names = (j.data || j.models || []).map((x) => x.id || x.name).filter(Boolean); } catch {}
+      console.log('✅ Key 可用；可用模型 ' + names.length + ' 个');
+      console.log(names.join(', ').slice(0, 600));
+      process.exit(0);
+    } catch (e) {
+      console.error('❌ 连不上上游：' + String(e.message || e).slice(0, 200));
+      process.exit(1);
+    }
+  }
+
+  if (!KEY) { console.error('缺 ADM_KEY'); process.exit(1); }
+  await fs.mkdir(OUT_DIR, { recursive: true });
+  const manifest = await loadManifest();
+  const stats = { cost: 0, tokens: 0, errors: [] };
+  let start = START;
+  if (!start || start < 1) {
+    const maxId = manifest.items.reduce((m, x) => Math.max(m, Number(String(x.id).slice(3)) || 0), 0);
+    start = Math.max(manifest.next || 1, maxId + 1);
+  }
+  console.log(`本次从 AI-${String(start).padStart(4, '0')} 开始，共 ${COUNT} 道，模型 ${MODEL}`);
+  const ids = Array.from({ length: COUNT }, (_, i) => start + i);
+  const results = [];
+
+  // 简单并发池
+  let cursor = 0;
+  const workers = Array.from({ length: Math.min(CONC, COUNT) }, async () => {
+    while (cursor < ids.length) {
+      const idx = cursor++;
+      const id = ids[idx];
+      const t = TOPICS[(id - 1) % TOPICS.length];
+      const q = await oneTask(t, id, stats);
+      if (q) results.push(q);
+    }
+  });
+  await Promise.all(workers);
+
+  results.sort((a, b) => a.id.localeCompare(b.id));
+  for (const q of results) {
+    await fs.writeFile(path.join(OUT_DIR, q.id + '.json'), JSON.stringify(q));
+    const exist = manifest.items.find((x) => x.id === q.id);
+    const row = { id: q.id, title: q.title, stage: q.stage, difficulty: q.difficulty, tags: q.tags, topic: TOPICS[(Number(q.id.slice(3)) - 1) % TOPICS.length].topic };
+    if (exist) Object.assign(exist, row); else manifest.items.push(row);
+  }
+  manifest.items.sort((a, b) => a.id.localeCompare(b.id));
+  manifest.updatedAt = new Date().toISOString();
+  manifest.next = Math.max(manifest.next || 1, start + COUNT);
+  await fs.writeFile(MANIFEST, JSON.stringify(manifest));
+
+  console.log(`\n完成 ${results.length}/${COUNT}，累计 ${manifest.items.length} 道；花费 $${stats.cost.toFixed(5)}，tokens ${stats.tokens}`);
+  if (stats.errors.length) console.log('失败明细：\n' + stats.errors.join('\n'));
+}
+
+main().catch((e) => { console.error(e); process.exit(1); });

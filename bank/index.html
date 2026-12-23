@@ -253,6 +253,7 @@
   <div class="head-spacer"></div>
   <button class="sync-chip" id="syncChip" type="button" style="cursor:pointer;font:inherit"><i class="dot"></i><span id="syncText">绑定洛谷账号</span></button>
   <button class="icon-btn" id="themeBtn" type="button" title="切换主题">◐</button>
+  <a class="icon-btn" href="https://github.com/Lxy-code-c/Lxy-code-c.github.io/actions/workflows/ai-gen.yml" target="_blank" rel="noopener" title="点开页面右上角 Run workflow，云端调模型出题，校验通过后自动入库（约 1~3 分钟）" style="display:grid;place-items:center;font-size:12px">⚡ 出新题</a>
   <a class="icon-btn" href="live.html" title="模板秒出：不联网，浏览器里按题族现算" style="display:grid;place-items:center;font-size:12px">秒出</a>
   <a class="icon-btn" href="../exam/" title="模拟考场" style="display:grid;place-items:center;font-size:12px">考场</a>
   <a class="icon-btn" href="../csp-j/" title="回到学习站" style="display:grid;place-items:center">↩</a>
@@ -261,7 +262,7 @@
 <main>
   <section class="hero">
     <h1>把题目练成手感</h1>
-    <p>90 道洛谷配套题按学习路线归档，31 道原创题带完整题面与标程，另有<b>每小时自动新增 10 道</b>的题族生成题（题面、样例、三种解法、易错点全自动产出）。<b>所有解析都是本站原创</b>：一题多解、写清推导和易错点，不搬运社区题解。右上角可绑定洛谷 UID，只读你公开的做题记录并标出已 AC。</p>
+    <p>90 道洛谷配套题按学习路线归档，31 道原创题带完整题面与标程，另有<b>题族生成题</b>与<b>AI 原创题</b>（点右上角「⚡ 出新题」，云端调大模型现场写题，编译+样例全部通过才入库）。<b>所有解析都是本站原创</b>：一题多解、写清推导和易错点，不搬运社区题解。右上角可绑定洛谷 UID，只读你公开的做题记录并标出已 AC。</p>
   </section>
 
   <section class="stats">
@@ -285,6 +286,7 @@
       <button type="button" data-src="all" class="on">全部</button>
       <button type="button" data-src="original">原创</button>
       <button type="button" data-src="gen">自动生成</button>
+      <button type="button" data-src="ai">AI 原创</button>
       <button type="button" data-src="luogu">洛谷</button>
     </div>
     <select class="select" id="stageSel"></select>
@@ -390,6 +392,26 @@ window.BANK_DATA = {"generatedAt":"2026-12-20T01:32:30.027Z","stages":[{"code":"
           ALL.push({ id: it.id, source: "gen", title: it.title, stage: it.stage, difficulty: it.difficulty,
                      tags: it.tags, summary: it.summary, detail: it.detail || (it.id + ".json"),
                      family: it.family, goal: it.summary });
+        });
+        renderStats();
+        render();
+        if (!$("viewCatalog").hidden) renderCatalog();
+      })
+      .catch(function () {});
+  }
+  // AI 原创题：结构和自动生成题一致，详情走 data/ai/<id>.json
+  function loadAI() {
+    fetch("data/ai/manifest.json", { cache: "no-store" })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (m) {
+        if (!m || !m.items || !m.items.length) return;
+        var have = {};
+        ALL.forEach(function (p) { have[p.id] = true; });
+        m.items.forEach(function (it) {
+          if (have[it.id]) return;
+          ALL.push({ id: it.id, source: "gen", ai: true, title: it.title, stage: it.stage,
+                     difficulty: it.difficulty, tags: it.tags, summary: it.topic ? (it.topic + " · AI 原创") : "AI 原创",
+                     detail: "ai/" + it.id + ".json" });
         });
         renderStats();
         render();
@@ -523,7 +545,8 @@ window.BANK_DATA = {"generatedAt":"2026-12-20T01:32:30.027Z","stages":[{"code":"
   function filtered() {
     var q = state.q.trim().toLowerCase();
     return allProblems().filter(function (p) {
-      if (state.src !== "all" && p.source !== state.src) return false;
+      if (state.src === "ai") { if (!p.ai) return false; }
+      else if (state.src !== "all" && p.source !== state.src) return false;
       if (state.stage !== "all" && p.stage !== state.stage) return false;
       if (state.diff && Number(p.difficulty) !== Number(state.diff)) return false;
       if (state.acOnly && !(LGU ? p.ac : p.done)) return false;
@@ -542,7 +565,7 @@ window.BANK_DATA = {"generatedAt":"2026-12-20T01:32:30.027Z","stages":[{"code":"
     $("stTotal").textContent = list.length;
     $("stEd").textContent = Object.keys(EDITORIALS).length;
     $("stOri").textContent = list.filter(function (p) { return p.source === "original"; }).length;
-    $("stGen").textContent = list.filter(function (p) { return p.source === "gen"; }).length;
+    $("stGen").textContent = list.filter(function (p) { return p.source === "gen" && !p.ai; }).length;
     $("stLg").textContent = list.filter(function (p) { return p.source === "luogu"; }).length;
     if (LGU) {
       $("stAc").textContent = Object.keys(lguSet()).length;
@@ -569,7 +592,7 @@ window.BANK_DATA = {"generatedAt":"2026-12-20T01:32:30.027Z","stages":[{"code":"
     var badges = p.source === "original"
       ? '<span class="badge ori">原创</span>'
       : p.source === "gen"
-        ? '<span class="badge ori">自动生成</span>'
+        ? (p.ai ? '<span class="badge ori">AI 原创</span>' : '<span class="badge ori">自动生成</span>')
         : '<span class="badge lg">洛谷</span>';
     badges += p.ac ? '<span class="badge ac">已 AC</span>' : "";
     badges += p.done ? '<span class="badge">我做过</span>' : "";
@@ -843,7 +866,7 @@ window.BANK_DATA = {"generatedAt":"2026-12-20T01:32:30.027Z","stages":[{"code":"
         $("mBody").innerHTML = '<div class="prose"><p>正在加载题面与题解……</p></div>';
         $("overlay").classList.add("show");
         document.body.style.overflow = "hidden";
-        fetch("data/generated/" + p.detail, { cache: "no-store" })
+        fetch(p.detail.indexOf("ai/") === 0 ? "data/" + p.detail : "data/generated/" + p.detail, { cache: "no-store" })
           .then(function (r) { return r.ok ? r.json() : null; })
           .then(function (d) {
             if (!d) throw new Error("bad detail");
@@ -859,7 +882,7 @@ window.BANK_DATA = {"generatedAt":"2026-12-20T01:32:30.027Z","stages":[{"code":"
     $("mTitle").textContent = p.title;
     var meta = '<span class="badge">' + esc(p.stage) + "</span>" +
       '<span class="badge ' + (p.source === "luogu" ? "lg" : "ori") + '">' +
-        (p.source === "original" ? "原创" : p.source === "gen" ? "自动生成 " + esc(p.id) : "洛谷 " + esc(p.id)) + "</span>" +
+        (p.source === "original" ? "原创" : p.source === "gen" ? ((p.ai ? "AI 原创 " : "自动生成 ") + esc(p.id)) : "洛谷 " + esc(p.id)) + "</span>" +
       '<span class="stars">' + stars(p.difficulty) + "</span>" +
       "<span>" + esc(DIFF_NAME[p.difficulty] || "") + "</span>" +
       (p.ac ? '<span class="badge ac">已 AC</span>' : "") +
@@ -878,8 +901,8 @@ window.BANK_DATA = {"generatedAt":"2026-12-20T01:32:30.027Z","stages":[{"code":"
         }).join("");
         body += section("样例", '<div class="samples">' + boxes + "</div>");
       }
-      body += section("数据范围", '<div class="prose">' + prose(p.limits) + "</div>");
-      body += section("提示", '<div class="prose hint">' + prose(p.hint) + "</div>");
+      if (p.limits) body += section("数据范围", '<div class="prose">' + prose(p.limits) + "</div>");
+      if (p.hint) body += section("提示", '<div class="prose hint">' + prose(p.hint) + "</div>");
       var ed = EDITORIALS[p.id] || (p.source === "gen" && p.approaches ? p : null);
       if (ed) {
         body += editorialHTML(ed);
@@ -1005,6 +1028,7 @@ window.BANK_DATA = {"generatedAt":"2026-12-20T01:32:30.027Z","stages":[{"code":"
     renderStats();
     render();
     loadGenerated();
+    loadAI();
   }
 
   boot();
