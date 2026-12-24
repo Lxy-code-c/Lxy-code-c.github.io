@@ -26,3 +26,5 @@ jobs:
         run: node csp-j/check-data.mjs
       - name: bank 渲染页转义
         run: node bank/check-escape.mjs
+      - name: bank AI 原创题数据
+        run: node bank/check-ai.mjs

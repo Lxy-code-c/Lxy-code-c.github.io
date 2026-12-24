@@ -68,3 +68,12 @@ node bank/check-escape.mjs
 模型返回的代码里一个双引号就能截断属性、注入事件属性，在本页同源跑脚本并读走 localStorage 里的
 API Key。2026-12-19 修过一次，当晚 19:30 的 c4d6fa5 把整段脚本覆盖回旧实现，问题悄悄复活。
 以后动这几个页面的脚本段，改完先跑这个脚本。
+
+## 数据守卫
+
+- `node bank/check-escape.mjs`：渲染页的 `esc()` 必须转义 `& < > " '`，属性插值必须过 esc。
+- `node csp-j/check-data.mjs`：`csp-j` 内联数据块不许出现裸 `<` / `</script`，JSON 必须可解析。
+- `node bank/check-ai.mjs`：`data/ai/` 由 Actions 自动提交，这里校验字段类型、样例/解法数量、
+  文件名与 id 一致、manifest 与文件一一对应、内容里不含 `<script` / NUL。
+
+三个都在 `.github/workflows/static-check.yml` 里，改 `bank/` 或 `csp-j/` 会自动跑。
