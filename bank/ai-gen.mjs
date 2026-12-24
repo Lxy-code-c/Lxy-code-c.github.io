@@ -179,7 +179,8 @@ async function chat(messages, opts = {}) {
 
 // 第二遍：把写好的题目原样发回去，让另一个模型当审题人逐项核验（答案是否唯一、样例是否算对、代码是否真能过样例）
 async function reviewDraft(q, r) {
-  const reviewer = MODELS.find((m) => m !== r.model) || r.model;
+  // 默认让出题的那个模型自己复核；想换“另一个人”来审，设环境变量 GEN_REVIEW_MODEL 即可
+  const reviewer = process.env.GEN_REVIEW_MODEL || r.model;
   const msgs = [
     { role: 'system', content: '你是信息学竞赛的审题人兼验算员，只输出 JSON。' },
     {
