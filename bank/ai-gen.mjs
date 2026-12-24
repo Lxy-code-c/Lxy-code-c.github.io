@@ -295,6 +295,7 @@ async function oneTask(t, id, stats) {
     let r;
     try { r = await chat(msgs); } catch (e) { stats.errors.push(`${id} 请求失败 ${e.message.slice(0, 80)}`); continue; }
     let q;
+    let reviewMeta = { model: null, verdict: 'skipped', issues: [] };
     try {
       q = parseJson(r.content);
     } catch (e) {
@@ -303,7 +304,8 @@ async function oneTask(t, id, stats) {
       msgs.push({ role: 'user', content: '上面这版不是合法 JSON。请只输出一个完整 JSON 对象，不要任何解释或代码块标记。' });
       continue;
     }
-    // 第二遍：原样发回给另一个模型审题；审出问题就用修订版继续
+    // 第二遍：原样发回给模型再审一遍；审出问题就用修订版继续
+    reviewMeta = null;
     try {
       const rv = await reviewDraft(q, r);
       stats.cost += rv._cost;
@@ -312,11 +314,14 @@ async function oneTask(t, id, stats) {
         const issues = Array.isArray(rv.issues) ? rv.issues : [];
         console.log(`   \u270f\ufe0f ${rv._model} 审出 ${issues.length} 处问题，改用修订版：${issues.slice(0, 2).join('\uff1b').slice(0, 120)}`);
         q = rv.revised;
+        reviewMeta = { model: rv._model, verdict: 'revise', issues: issues.slice(0, 6).map((x) => String(x).slice(0, 120)) };
       } else {
         console.log(`   \ud83d\udd0d ${rv._model} 审题通过`);
+        reviewMeta = { model: rv._model, verdict: 'ok', issues: [] };
       }
     } catch (e) {
       console.log(`   \u26a0 审题环节跳过（${redact(String(e.message || e)).slice(0, 60)}）`);
+      reviewMeta = { model: null, verdict: 'skipped', issues: [] };
     }
     const v = await validate(q);
     if (!v.ok) {
@@ -340,7 +345,7 @@ async function oneTask(t, id, stats) {
       approaches: q.approaches.slice(0, 3),
       pitfalls: (q.pitfalls || []).slice(0, 4),
       variants: q.variants || '',
-      metaGen: { kind: 'ai', model: r.model || MODEL, generatedAt: new Date().toISOString().slice(0, 10) },
+      metaGen: { kind: 'ai', model: r.model || MODEL, generatedAt: new Date().toISOString().slice(0, 10), review: reviewMeta },
     };
     stats.cost += r.cost;
     stats.tokens += r.tokens;
