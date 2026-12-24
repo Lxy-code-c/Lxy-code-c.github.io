@@ -41,3 +41,15 @@
 ```bash
 node scripts/export-static.mjs   # 在完整项目里执行
 ```
+
+## 产物校验
+
+`index.html` 是 `export-static.mjs` 导出的单文件，课程内容全部内联在 `<script id="data">` 里。这个数据块有一个硬约束：**不能出现裸的 `<`**（一律写成 `\u003c`），否则 `</script` 会提前结束脚本标签，整页内容当场消失且不报错。
+
+改完页面跑一遍：
+
+```bash
+node csp-j/check-data.mjs
+```
+
+它会检查：数据块是否有裸 `<`、JSON 能否解析、有没有 `javascript:` 这类可执行协议链接、lessons/problems 是否被误清空。CI（`.github/workflows/static-check.yml`）在改动 `csp-j/` 或 `bank/` 时会自动跑它和 `bank/check-escape.mjs`。

@@ -1,0 +1,28 @@
+name: static-check
+
+# 静态页产物守卫：内联数据块不能出现裸 `<` / `</script`，渲染页的 esc 必须转义五字符。
+# 这两条以前靠人眼盯，2026-12-24 起交给 CI。
+on:
+  push:
+    paths:
+      - 'csp-j/**'
+      - 'bank/**'
+      - '.github/workflows/static-check.yml'
+  pull_request:
+    paths:
+      - 'csp-j/**'
+      - 'bank/**'
+  workflow_dispatch:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: csp-j 内联数据块
+        run: node csp-j/check-data.mjs
+      - name: bank 渲染页转义
+        run: node bank/check-escape.mjs
