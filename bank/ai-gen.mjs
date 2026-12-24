@@ -128,8 +128,11 @@ async function throttle() {
   lastCall = Date.now();
 }
 
-async function chat(messages) {
-  const order = [MODEL, ...FALLBACKS.filter((m) => m !== MODEL)];
+const MODELS = [MODEL, ...FALLBACKS.filter((m) => m !== MODEL)];
+
+async function chat(messages, opts = {}) {
+  const order = opts.first ? [opts.first, ...MODELS.filter((m) => m !== opts.first)] : MODELS;
+  const temp = typeof opts.temperature === 'number' ? opts.temperature : 0.9;
   let lastErr = null;
   for (let mi = 0; mi < order.length; mi++) {
     const model = order[mi];
@@ -139,7 +142,7 @@ async function chat(messages) {
         const r = await fetch(BASE.replace(/\/+$/, '') + '/chat/completions', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + KEY },
-          body: JSON.stringify(Object.assign({ model, messages, temperature: 0.9, max_tokens: 8000 },
+          body: JSON.stringify(Object.assign({ model, messages, temperature: temp, max_tokens: 8000 },
             JSON_MODE ? { response_format: { type: 'json_object' } } : {})),
           signal: AbortSignal.timeout(TIMEOUT_MS),
         });
@@ -172,6 +175,29 @@ async function chat(messages) {
     if (mi < order.length - 1) console.log(`↪ ${model} 不通，改用备用模型 ${order[mi + 1]}`);
   }
   throw lastErr || new Error('全部模型均失败');
+}
+
+// 第二遍：把写好的题目原样发回去，让另一个模型当审题人逐项核验（答案是否唯一、样例是否算对、代码是否真能过样例）
+async function reviewDraft(q, r) {
+  const reviewer = MODELS.find((m) => m !== r.model) || r.model;
+  const msgs = [
+    { role: 'system', content: '你是信息学竞赛的审题人兼验算员，只输出 JSON。' },
+    {
+      role: 'user',
+      content: `下面是一道准备入库的原创题。请以审题人身份逐项核验，不要客套：
+1) 题面、输入格式、输出格式、数据范围是否自洽且无歧义；
+2) 答案是否唯一（多解、顺序任意、任意可行方案的题不合格）；
+3) 逐组把样例的 in 代入正解代码手工推演，核对 out 是否完全正确；
+4) approaches 里的代码是否是真正不同的思路、能否编译、是否都能通过全部样例；
+5) 复杂度与数据范围是否匹配。
+全对就输出 {"verdict":"ok","issues":[]}；
+有问题就输出 {"verdict":"revise","issues":["问题1","问题2"],"revised":{完整题目 JSON}}，revised 要与输入同结构、含全部字段和三份完整代码，不许省略。
+只输出 JSON。\n\n题目：\n${JSON.stringify(q)}`,
+    },
+  ];
+  const rv = await chat(msgs, { first: reviewer, temperature: 0.2 });
+  const j = parseJson(rv.content);
+  return Object.assign(j, { _cost: rv.cost || 0, _tokens: rv.tokens || 0, _model: rv.model });
 }
 
 function parseJson(text) {
@@ -275,6 +301,21 @@ async function oneTask(t, id, stats) {
       msgs.push({ role: 'assistant', content: r.content });
       msgs.push({ role: 'user', content: '上面这版不是合法 JSON。请只输出一个完整 JSON 对象，不要任何解释或代码块标记。' });
       continue;
+    }
+    // 第二遍：原样发回给另一个模型审题；审出问题就用修订版继续
+    try {
+      const rv = await reviewDraft(q, r);
+      stats.cost += rv._cost;
+      stats.tokens += rv._tokens;
+      if (rv.verdict === 'revise' && rv.revised && rv.revised.samples && rv.revised.approaches) {
+        const issues = Array.isArray(rv.issues) ? rv.issues : [];
+        console.log(`   \u270f\ufe0f ${rv._model} 审出 ${issues.length} 处问题，改用修订版：${issues.slice(0, 2).join('\uff1b').slice(0, 120)}`);
+        q = rv.revised;
+      } else {
+        console.log(`   \ud83d\udd0d ${rv._model} 审题通过`);
+      }
+    } catch (e) {
+      console.log(`   \u26a0 审题环节跳过（${redact(String(e.message || e)).slice(0, 60)}）`);
     }
     const v = await validate(q);
     if (!v.ok) {
