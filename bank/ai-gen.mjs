@@ -238,14 +238,27 @@ async function oneTask(t, id, stats) {
     { role: 'system', content: '你是严谨的信息学竞赛出题人，只输出 JSON。' },
     { role: 'user', content: promptFor(t, id) },
   ];
-  for (let attempt = 1; attempt <= 1; attempt++) {
+  for (let attempt = 1; attempt <= 2; attempt++) {
     const t0 = Date.now();
     let r;
     try { r = await chat(msgs); } catch (e) { stats.errors.push(`${id} 请求失败 ${e.message.slice(0, 80)}`); continue; }
     let q;
-    try { q = parseJson(r.content); } catch (e) { stats.errors.push(`${id} JSON 不合法`); continue; }
+    try {
+      q = parseJson(r.content);
+    } catch (e) {
+      stats.errors.push(`${id} JSON 不合法（第${attempt}次）`);
+      msgs.push({ role: 'assistant', content: r.content });
+      msgs.push({ role: 'user', content: '上面这版不是合法 JSON。请只输出一个完整 JSON 对象，不要任何解释或代码块标记。' });
+      continue;
+    }
     const v = await validate(q);
-    if (!v.ok) { stats.errors.push(`${id} 校验失败: ${v.problems.slice(0, 2).join('; ')}`); continue; }
+    if (!v.ok) {
+      stats.errors.push(`${id} 校验失败（第${attempt}次）: ${v.problems.slice(0, 2).join('; ')}`);
+      // 把编译/样例不符的具体诊断回喂给模型，让它自己修正样例或题面，而不是整道丢掉
+      msgs.push({ role: 'assistant', content: r.content });
+      msgs.push({ role: 'user', content: `上一版没过自动校验：\n- ${v.problems.join('\n- ')}\n请据此只输出修正后的完整 JSON。要求：样例的期望输出必须与正解程序的实际输出逐字一致；若两者矛盾，请改题面或改样例，不许为了迁就样例去改坏正解。` });
+      continue;
+    }
     const clean = {
       id: `AI-${String(id).padStart(4, '0')}`,
       title: String(q.title).slice(0, 30),
