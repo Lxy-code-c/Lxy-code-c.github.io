@@ -16,6 +16,8 @@ const MANIFEST = path.join(OUT_DIR, 'manifest.json');
 const BASE = process.env.ADM_BASE || 'https://developer.amd.com.cn/radeon/api/v1';
 const KEY = process.env.ADM_KEY;
 const MODEL = process.env.ADM_MODEL || 'DeepSeek-V4-Flash';
+// 单次请求等多久就放弃：上游偶发“接了不回”，等太久只会白占 runner 时间
+const TIMEOUT_MS = Number(process.env.GEN_TIMEOUT_MS || 150000);
 
 // 日志里绝不出现 Key 的任何片段：仓库是公开的，Actions 日志谁都能看
 const redact = (s) => {
@@ -45,6 +47,9 @@ const COUNT = Number.isFinite(rawCount) ? Math.min(20, Math.max(1, Math.trunc(ra
 const START = Number(getArg('start', process.env.GEN_START || 0));
 const CONC = Number(getArg('concurrency', 1));
 const GAP_MS = Number(getArg('gap', 16000)); // 上游实测限制：4 请求/分钟
+// 主力模型超时/不可用时的备用模型，按顺序试，全挂了才放弃这道题
+const FALLBACKS = String(getArg('fallback', 'Qwen3.8-Flash-Next,DeepSeek-V4.1-Flash'))
+  .split(',').map((x) => x.trim()).filter(Boolean);
 
 // 知识点轮转：stage 对应 66 页清单的 14 个阶段
 const TOPICS = [
@@ -122,36 +127,49 @@ async function throttle() {
 }
 
 async function chat(messages) {
-  for (let attempt = 1; attempt <= 2; attempt++) {
-    try {
-      await throttle();
-      const r = await fetch(BASE.replace(/\/+$/, '') + '/chat/completions', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + KEY },
-        body: JSON.stringify(Object.assign({ model: MODEL, messages, temperature: 0.9, max_tokens: 8000 },
-          JSON_MODE ? { response_format: { type: 'json_object' } } : {})),
-        signal: AbortSignal.timeout(300000),
-      });
-      const txt = await r.text();
-      if (!r.ok) {
-        if (r.status === 400 && /response_format|json_object/i.test(txt) && JSON_MODE) {
-          JSON_MODE = false;
-          console.log('上游不支持 response_format，已自动降级为纯文本 JSON');
-          continue;
+  const order = [MODEL, ...FALLBACKS.filter((m) => m !== MODEL)];
+  let lastErr = null;
+  for (let mi = 0; mi < order.length; mi++) {
+    const model = order[mi];
+    for (let attempt = 1; attempt <= 2; attempt++) {
+      try {
+        await throttle();
+        const r = await fetch(BASE.replace(/\/+$/, '') + '/chat/completions', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + KEY },
+          body: JSON.stringify(Object.assign({ model, messages, temperature: 0.9, max_tokens: 8000 },
+            JSON_MODE ? { response_format: { type: 'json_object' } } : {})),
+          signal: AbortSignal.timeout(TIMEOUT_MS),
+        });
+        const txt = await r.text();
+        if (!r.ok) {
+          if (r.status === 400 && /response_format|json_object/i.test(txt) && JSON_MODE) {
+            JSON_MODE = false;
+            console.log('上游不支持 response_format，已自动降级为纯文本 JSON');
+            continue;
+          }
+          throw new Error(`HTTP ${r.status} ${redact(txt.slice(0, 160))}`);
         }
-        throw new Error(`HTTP ${r.status} ${redact(txt.slice(0, 160))}`);
+        const j = JSON.parse(txt);
+        const c = j.choices?.[0]?.message?.content;
+        if (!c) throw new Error('空内容');
+        return { content: c, cost: j.usage?.cost || 0, tokens: j.usage?.total_tokens || 0, model };
+      } catch (e) {
+        const msg = String(e.message || e);
+        lastErr = e;
+        // 超时/连接被掐：这个模型先别等了，立刻换下一个，节省整批时间
+        if (/aborted|timeout|timed out|ETIMEDOUT|socket hang up|ECONNRESET|fetch failed/i.test(msg)) {
+          console.log(`  ${model} 第 ${attempt} 次未响应（${Math.round(TIMEOUT_MS / 1000)}s 上限，${redact(msg).slice(0, 60)}）`);
+          break;
+        }
+        if (attempt === 2) break;
+        if (/429|503|rate limit/i.test(msg)) { await sleep(30000 * attempt); continue; }
+        await sleep(5000 * attempt);
       }
-      const j = JSON.parse(txt);
-      const c = j.choices?.[0]?.message?.content;
-      if (!c) throw new Error('空内容');
-      return { content: c, cost: j.usage?.cost || 0, tokens: j.usage?.total_tokens || 0 };
-    } catch (e) {
-      const msg = String(e.message || e);
-      if (attempt === 2) throw e;
-      if (/429|503|rate limit/i.test(msg)) { await sleep(30000 * attempt); continue; }
-      await sleep(5000 * attempt);
     }
+    if (mi < order.length - 1) console.log(`↪ ${model} 不通，改用备用模型 ${order[mi + 1]}`);
   }
+  throw lastErr || new Error('全部模型均失败');
 }
 
 function parseJson(text) {
@@ -242,12 +260,12 @@ async function oneTask(t, id, stats) {
       approaches: q.approaches.slice(0, 3),
       pitfalls: (q.pitfalls || []).slice(0, 4),
       variants: q.variants || '',
-      metaGen: { kind: 'ai', model: MODEL, generatedAt: new Date().toISOString().slice(0, 10) },
+      metaGen: { kind: 'ai', model: r.model || MODEL, generatedAt: new Date().toISOString().slice(0, 10) },
     };
     stats.cost += r.cost;
     stats.tokens += r.tokens;
     const secs = ((Date.now() - t0) / 1000).toFixed(1);
-    console.log(`✅ ${clean.id} ${clean.title}（${t.topic}/${clean.difficulty}★，${clean.approaches.length} 解法，${secs}s）`);
+    console.log(`✅ ${clean.id} ${clean.title}（${t.topic}/${clean.difficulty}★，${clean.approaches.length} 解法，${secs}s，${r.model || MODEL}）`);
     return clean;
   }
   console.log(`❌ AI-${String(id).padStart(4, '0')} 放弃（${t.topic}）`);
@@ -274,6 +292,33 @@ async function main() {
       try { const j = JSON.parse(t); names = (j.data || j.models || []).map((x) => x.id || x.name).filter(Boolean); } catch {}
       console.log('✅ Key 可用；可用模型 ' + names.length + ' 个');
       console.log(names.join(', ').slice(0, 600));
+
+      // /models 只证明鉴权通；真正出题走的是 /chat/completions。
+      // 上游出现过「/models 200，但推理请求接了不回」的情况，所以再发一次最小请求探活。
+      const probe = names.includes(MODEL) ? MODEL : (names[0] || MODEL);
+      const t0 = Date.now();
+      try {
+        const r2 = await fetch(BASE.replace(/\/+$/, '') + '/chat/completions', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + KEY },
+          body: JSON.stringify({
+            model: probe,
+            messages: [{ role: 'user', content: '仅回复 ok' }],
+            max_tokens: 8,
+            temperature: 0,
+          }),
+          signal: AbortSignal.timeout(45000),
+        });
+        const txt2 = await r2.text();
+        const secs = ((Date.now() - t0) / 1000).toFixed(1);
+        console.log(`POST /chat/completions（${probe}）→ ${r2.status}，耗时 ${secs}s`);
+        if (!r2.ok) { console.error('❌ 推理接口报错：' + redact(txt2.slice(0, 300))); process.exit(1); }
+        console.log('✅ 推理接口真的回话了：' + redact(txt2.slice(0, 200)));
+      } catch (e) {
+        const secs = ((Date.now() - t0) / 1000).toFixed(1);
+        console.error(`❌ 推理接口 ${secs}s 内没有任何响应（模型 ${probe}）：` + redact(String(e.message || e).slice(0, 160)));
+        process.exit(1);
+      }
       process.exit(0);
     } catch (e) {
       console.error('❌ 连不上上游：' + redact(String(e.message || e).slice(0, 200)));
