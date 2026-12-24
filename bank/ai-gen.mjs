@@ -218,19 +218,38 @@ const run = (cmd, argv, opts = {}) =>
 
 const norm = (s) => s.replace(/\r/g, '').split('\n').map((x) => x.replace(/[ \t]+$/g, '')).join('\n').trim();
 
-async function validate(q) {
+// 模型返回的 JSON 结构不可信：字段类型错了就让整批崩掉（此前一次 400 题的成本全丢），
+// 所以这里逐项做类型检查，不合格当成"这道题没通过"处理，而不是让进程抛异常。
+function validateShape(q) {
   const problems = [];
-  for (const k of ['title', 'statement', 'input', 'output', 'samples', 'approaches']) {
-    if (!q[k] || (Array.isArray(q[k]) && !q[k].length)) problems.push('缺字段 ' + k);
+  for (const k of ['title', 'statement', 'input', 'output']) {
+    if (typeof q[k] !== 'string' || !q[k].trim()) problems.push(`${k} 必须是非空字符串`);
   }
+  if (typeof q.limits !== 'undefined' && typeof q.limits !== 'string') problems.push('limits 必须是字符串');
+  if (!Array.isArray(q.samples) || !q.samples.length) problems.push('samples 必须是非空数组');
+  if (!Array.isArray(q.approaches) || !q.approaches.length) problems.push('approaches 必须是非空数组');
+  return problems;
+}
+
+async function validate(q) {
+  const problems = validateShape(q);
   if (problems.length) return { ok: false, problems, fixes: [] };
-  const samples = q.samples.slice(0, 3);
+  // 只校验前 3 组样例 / 前 3 个解法（入库也只留 3 个）：模型偶尔会吐 20 个，
+  // 一个不拦就是 60 次编译 + 60 次运行，白烧 runner 时间。
+  const samples = q.samples.slice(0, 3).map((s) => ({ in: String(s && s.in != null ? s.in : ''), out: String(s && s.out != null ? s.out : '') }));
+  const approaches = q.approaches.slice(0, 3);
+  if (q.approaches.length > 3) console.log(`   （解法给了 ${q.approaches.length} 个，只校验并入前 3 个）`);
+  if (approaches.some((a) => !a || typeof a.code !== 'string' || !a.code.trim())) {
+    return { ok: false, problems: ['有解法缺 code 或 code 不是字符串'], fixes: [] };
+  }
+  if (approaches.some((a) => a.code.length > 200000)) {
+    return { ok: false, problems: ['解法代码超过 200 KB，疑似模型跑飞'], fixes: [] };
+  }
   const tmp = await fs.mkdtemp(path.join(os.tmpdir(), 'q-'));
   const outs = [];
   try {
-    for (let i = 0; i < q.approaches.length; i++) {
-      const ap = q.approaches[i];
-      if (!ap.code) { problems.push(`解法${i + 1} 没代码`); continue; }
+    for (let i = 0; i < approaches.length; i++) {
+      const ap = approaches[i];
       const cpp = path.join(tmp, `a${i}.cpp`);
       const bin = path.join(tmp, `a${i}`);
       await fs.writeFile(cpp, ap.code);
@@ -243,7 +262,7 @@ async function validate(q) {
           const p = execFile(bin, [], { timeout: 5000, env: SAFE_ENV, cwd: tmp }, (err, stdout) => resolve({ err, stdout: stdout || '' }));
           // 有些生成的程序根本不读输入就直接退出，这时写 stdin 会 EPIPE；吞掉即可，别让整个任务崩
           p.stdin.on('error', () => {});
-          try { p.stdin.end(String(samples[s].in) + '\n'); } catch {}
+          try { p.stdin.end(samples[s].in + '\n'); } catch {}
         });
         if (r.err && r.err.killed) { row.push(null); problems.push(`解法${i + 1} 样例${s + 1} 超时`); continue; }
         row.push(norm(r.stdout));
@@ -269,7 +288,7 @@ async function validate(q) {
     for (let s = 0; s < samples.length; s++) {
       const vals = [...new Set(outs.map((o) => o.row[s]).filter((v) => v !== null && v !== undefined))];
       if (vals.length !== 1) continue;
-      const declared = norm(String(samples[s].out));
+      const declared = norm(samples[s].out);
       if (declared !== vals[0]) {
         fixes.push(`样例${s + 1} 答案按程序输出修正 ${JSON.stringify(declared.slice(0, 24))} -> ${JSON.stringify(vals[0].slice(0, 24))}`);
         samples[s].out = vals[0];
@@ -283,6 +302,24 @@ async function loadManifest() {
   try { return JSON.parse(await fs.readFile(MANIFEST, 'utf8')); } catch {
     return { updatedAt: '', next: 1, items: [] };
   }
+}
+
+// 每道题一通过校验就写盘 + 更新 manifest：此前是全部跑完才统一写，
+// 中途任何异常（一个畸形 JSON、runner 超时）都会把已经花掉钱的题全丢掉。
+let MANIFEST_STATE = null;
+let persistChain = Promise.resolve();
+function persist(q) {
+  persistChain = persistChain.then(async () => {
+    await fs.writeFile(path.join(OUT_DIR, q.id + '.json'), JSON.stringify(q));
+    const exist = MANIFEST_STATE.items.find((x) => x.id === q.id);
+    const row = { id: q.id, title: q.title, stage: q.stage, difficulty: q.difficulty, tags: q.tags, topic: q.topic };
+    if (exist) Object.assign(exist, row); else MANIFEST_STATE.items.push(row);
+    MANIFEST_STATE.items.sort((a, b) => a.id.localeCompare(b.id));
+    MANIFEST_STATE.updatedAt = new Date().toISOString();
+    MANIFEST_STATE.next = Math.max(MANIFEST_STATE.next || 1, Number(String(q.id).slice(3)) + 1);
+    await fs.writeFile(MANIFEST, JSON.stringify(MANIFEST_STATE));
+  }).catch((e) => console.log('   \u26a0 写盘失败 ' + q.id + '：' + redact(e.message)));
+  return persistChain;
 }
 
 async function oneTask(t, id, stats) {
@@ -323,7 +360,12 @@ async function oneTask(t, id, stats) {
       console.log(`   \u26a0 审题环节跳过（${redact(String(e.message || e)).slice(0, 60)}）`);
       reviewMeta = { model: null, verdict: 'skipped', issues: [] };
     }
-    const v = await validate(q);
+    let v;
+    try {
+      v = await validate(q);
+    } catch (e) {
+      v = { ok: false, problems: ['校验过程异常：' + redact(String(e.message || e)).slice(0, 80)], fixes: [] };
+    }
     if (!v.ok) {
       stats.errors.push(`${id} 校验失败（第${attempt}次）: ${v.problems.slice(0, 2).join('; ')}`);
       // 把编译/样例不符的具体诊断回喂给模型，让它自己修正样例或题面，而不是整道丢掉
@@ -334,22 +376,28 @@ async function oneTask(t, id, stats) {
     const clean = {
       id: `AI-${String(id).padStart(4, '0')}`,
       title: String(q.title).slice(0, 30),
-      stage: q.stage || t.stage,
+      stage: String(q.stage || t.stage).slice(0, 8),
+      topic: t.topic,
       difficulty: Number(q.difficulty) || 2,
-      tags: Array.isArray(q.tags) ? q.tags.slice(0, 4) : [t.topic],
-      statement: q.statement,
-      input: q.input,
-      output: q.output,
-      limits: q.limits || '',
-      samples: q.samples.slice(0, 3),
-      approaches: q.approaches.slice(0, 3),
-      pitfalls: (q.pitfalls || []).slice(0, 4),
-      variants: q.variants || '',
+      tags: (Array.isArray(q.tags) ? q.tags : [t.topic]).slice(0, 4).map((x) => String(x).slice(0, 20)),
+      statement: String(q.statement),
+      input: String(q.input),
+      output: String(q.output),
+      limits: String(q.limits || ''),
+      // 样例与解法都在 validate 里按字符串校验过，这里只截断数量；页面对这些字段是转义后渲染的
+      samples: q.samples.slice(0, 3).map((x) => ({ in: String(x.in), out: String(x.out), note: String(x.note || '') })),
+      approaches: q.approaches.slice(0, 3).map((a) => ({
+        name: String(a.name || ''), idea: String(a.idea || ''), complexity: String(a.complexity || ''),
+        code: String(a.code), author: String(a.author || ''), voice: String(a.voice || ''),
+      })),
+      pitfalls: (Array.isArray(q.pitfalls) ? q.pitfalls : []).slice(0, 4).map((x) => String(x)),
+      variants: String(q.variants || ''),
       metaGen: { kind: 'ai', model: r.model || MODEL, generatedAt: new Date().toISOString().slice(0, 10), review: reviewMeta },
     };
     stats.cost += r.cost;
     stats.tokens += r.tokens;
     if (v.fixes && v.fixes.length) console.log(`   ↳ ${v.fixes.join('；')}`);
+    await persist(clean);
     const secs = ((Date.now() - t0) / 1000).toFixed(1);
     console.log(`✅ ${clean.id} ${clean.title}（${t.topic}/${clean.difficulty}★，${clean.approaches.length} 解法，${secs}s，${r.model || MODEL}）`);
     return clean;
@@ -414,7 +462,8 @@ async function main() {
 
   if (!KEY) { console.error('缺 ADM_KEY'); process.exit(1); }
   await fs.mkdir(OUT_DIR, { recursive: true });
-  const manifest = await loadManifest();
+  MANIFEST_STATE = await loadManifest();
+  const manifest = MANIFEST_STATE;
   const stats = { cost: 0, tokens: 0, errors: [] };
   let start = START;
   if (!start || start < 1) {
@@ -432,25 +481,25 @@ async function main() {
       const idx = cursor++;
       const id = ids[idx];
       const t = TOPICS[(id - 1) % TOPICS.length];
-      const q = await oneTask(t, id, stats);
+      let q = null;
+      try {
+        q = await oneTask(t, id, stats);
+      } catch (e) {
+        stats.errors.push(`${id} 单题异常：${redact(String(e.message || e)).slice(0, 80)}`);
+      }
       if (q) results.push(q);
     }
   });
   await Promise.all(workers);
 
+  await persistChain;
   results.sort((a, b) => a.id.localeCompare(b.id));
-  for (const q of results) {
-    await fs.writeFile(path.join(OUT_DIR, q.id + '.json'), JSON.stringify(q));
-    const exist = manifest.items.find((x) => x.id === q.id);
-    const row = { id: q.id, title: q.title, stage: q.stage, difficulty: q.difficulty, tags: q.tags, topic: TOPICS[(Number(q.id.slice(3)) - 1) % TOPICS.length].topic };
-    if (exist) Object.assign(exist, row); else manifest.items.push(row);
-  }
-  manifest.items.sort((a, b) => a.id.localeCompare(b.id));
-  manifest.updatedAt = new Date().toISOString();
-  manifest.next = Math.max(manifest.next || 1, start + COUNT);
-  await fs.writeFile(MANIFEST, JSON.stringify(manifest));
+  MANIFEST_STATE.items.sort((a, b) => a.id.localeCompare(b.id));
+  MANIFEST_STATE.updatedAt = new Date().toISOString();
+  MANIFEST_STATE.next = Math.max(MANIFEST_STATE.next || 1, start + COUNT);
+  await fs.writeFile(MANIFEST, JSON.stringify(MANIFEST_STATE));
 
-  console.log(`\n完成 ${results.length}/${COUNT}，累计 ${manifest.items.length} 道；花费 $${stats.cost.toFixed(5)}，tokens ${stats.tokens}`);
+  console.log(`\n完成 ${results.length}/${COUNT}，累计 ${MANIFEST_STATE.items.length} 道；花费 $${stats.cost.toFixed(5)}，tokens ${stats.tokens}`);
   if (stats.errors.length) console.log('失败明细：\n' + redact(stats.errors.join('\n')));
 }
 
