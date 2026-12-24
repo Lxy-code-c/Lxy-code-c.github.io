@@ -114,7 +114,9 @@ function promptFor(t, idx) {
 3. 三个解法必须是真正不同的思路（例如 暴力枚举 / 正解 / 更优写法），不能只改变量名；每个 code 必须能独立通过全部样例。
 4. code 是 C++17，一个完整程序（含 main），只用标准输入输出，不要文件读写、不要交互、不要多组测试的奇怪格式（输入格式要在题面里说清）。
 5. 数据范围必须与正解复杂度匹配：n 到 1e5 就不许给 O(n^2) 的正解。
-6. 中文表述，术语准确。`;
+6. 中文表述，术语准确。
+7. 答案必须唯一：同一组输入只能有一个正确答案。不要出多解/顺序任意的题（拓扑序、任意一组可行方案、坐标原点可平移这类都要避免），输出要么是一个数，要么是按题目规定顺序排好的序列。
+8. 样例的 out 必须等于你的正解代码对该 in 的真实输出，一个字符都不能差。`;
 }
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -194,8 +196,10 @@ async function validate(q) {
   for (const k of ['title', 'statement', 'input', 'output', 'samples', 'approaches']) {
     if (!q[k] || (Array.isArray(q[k]) && !q[k].length)) problems.push('缺字段 ' + k);
   }
-  if (problems.length) return { ok: false, problems };
+  if (problems.length) return { ok: false, problems, fixes: [] };
+  const samples = q.samples.slice(0, 3);
   const tmp = await fs.mkdtemp(path.join(os.tmpdir(), 'q-'));
+  const outs = [];
   try {
     for (let i = 0; i < q.approaches.length; i++) {
       const ap = q.approaches[i];
@@ -205,26 +209,47 @@ async function validate(q) {
       await fs.writeFile(cpp, ap.code);
       const cc = await run('g++', ['-O2', '-std=c++17', '-o', bin, cpp], { env: SAFE_ENV });
       if (!cc.ok) { problems.push(`解法${i + 1} 编译失败: ${cc.stderr.split('\n')[0].slice(0, 90)}`); continue; }
-      for (let s = 0; s < Math.min(q.samples.length, 3); s++) {
-        const sm = q.samples[s];
+      const row = [];
+      for (let s = 0; s < samples.length; s++) {
         const r = await new Promise((resolve) => {
           // 生成出来的程序是不可信代码：不给它机密环境变量，工作目录也锁在临时目录里
           const p = execFile(bin, [], { timeout: 5000, env: SAFE_ENV, cwd: tmp }, (err, stdout) => resolve({ err, stdout: stdout || '' }));
           // 有些生成的程序根本不读输入就直接退出，这时写 stdin 会 EPIPE；吞掉即可，别让整个任务崩
           p.stdin.on('error', () => {});
-          try { p.stdin.end(String(sm.in) + '\n'); } catch {}
+          try { p.stdin.end(String(samples[s].in) + '\n'); } catch {}
         });
-        if (r.err && r.err.killed) { problems.push(`解法${i + 1} 样例${s + 1} 超时`); break; }
-        if (norm(r.stdout) !== norm(String(sm.out))) {
-          problems.push(`解法${i + 1} 样例${s + 1} 输出不符（期望 ${JSON.stringify(norm(String(sm.out)).slice(0, 30))} 得到 ${JSON.stringify(norm(r.stdout).slice(0, 30))}）`);
-          break;
-        }
+        if (r.err && r.err.killed) { row.push(null); problems.push(`解法${i + 1} 样例${s + 1} 超时`); continue; }
+        row.push(norm(r.stdout));
+      }
+      outs.push({ i, row });
+    }
+    // 多解法交叉验证：同一组样例，各解法输出必须一致；不一致说明题面自相矛盾或有多解
+    for (let s = 0; s < samples.length; s++) {
+      const vals = outs.map((o) => o.row[s]).filter((v) => v !== null && v !== undefined);
+      if (vals.length < 2) continue;
+      const uniq = [...new Set(vals)];
+      if (uniq.length > 1) {
+        problems.push(`样例${s + 1} 各解法输出不一致（${uniq.map((v) => JSON.stringify(v.slice(0, 20))).join(' vs ')}），题面自相矛盾或多解`);
       }
     }
   } finally {
     await fs.rm(tmp, { recursive: true, force: true });
   }
-  return { ok: problems.length === 0, problems };
+  const fixes = [];
+  if (!problems.length) {
+    // 各解法彼此一致、但和写下来的样例答案不符：以程序真实输出为准修正样例。
+    // 手算错一个数字不该让整道题作废，这样页面上展示的样例也一定可复现。
+    for (let s = 0; s < samples.length; s++) {
+      const vals = [...new Set(outs.map((o) => o.row[s]).filter((v) => v !== null && v !== undefined))];
+      if (vals.length !== 1) continue;
+      const declared = norm(String(samples[s].out));
+      if (declared !== vals[0]) {
+        fixes.push(`样例${s + 1} 答案按程序输出修正 ${JSON.stringify(declared.slice(0, 24))} -> ${JSON.stringify(vals[0].slice(0, 24))}`);
+        samples[s].out = vals[0];
+      }
+    }
+  }
+  return { ok: problems.length === 0, problems, fixes };
 }
 
 async function loadManifest() {
@@ -256,7 +281,7 @@ async function oneTask(t, id, stats) {
       stats.errors.push(`${id} 校验失败（第${attempt}次）: ${v.problems.slice(0, 2).join('; ')}`);
       // 把编译/样例不符的具体诊断回喂给模型，让它自己修正样例或题面，而不是整道丢掉
       msgs.push({ role: 'assistant', content: r.content });
-      msgs.push({ role: 'user', content: `上一版没过自动校验：\n- ${v.problems.join('\n- ')}\n请据此只输出修正后的完整 JSON。要求：样例的期望输出必须与正解程序的实际输出逐字一致；若两者矛盾，请改题面或改样例，不许为了迁就样例去改坏正解。` });
+      msgs.push({ role: 'user', content: `上一版没过自动校验：\n- ${v.problems.join('\n- ')}\n请据此只输出修正后的完整 JSON。要求：样例的期望输出必须与正解程序的实际输出逐字一致；若两者矛盾，请改题面或改样例，不许为了迁就样例去改坏正解。如果诊断是「各解法输出不一致」，说明题目多解，请改成答案唯一的题。` });
       continue;
     }
     const clean = {
@@ -277,6 +302,7 @@ async function oneTask(t, id, stats) {
     };
     stats.cost += r.cost;
     stats.tokens += r.tokens;
+    if (v.fixes && v.fixes.length) console.log(`   ↳ ${v.fixes.join('；')}`);
     const secs = ((Date.now() - t0) / 1000).toFixed(1);
     console.log(`✅ ${clean.id} ${clean.title}（${t.topic}/${clean.difficulty}★，${clean.approaches.length} 解法，${secs}s，${r.model || MODEL}）`);
     return clean;
