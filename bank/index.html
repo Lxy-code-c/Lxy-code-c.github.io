@@ -187,6 +187,26 @@
   details.box summary { cursor: pointer; font-size: 13.5px; color: var(--text); font-weight: 600; }
   details.box[open] summary { margin-bottom: 8px; }
   details.box .prose { margin-top: 4px; }
+  /* 在线评测 */
+  .judge { display: flex; flex-direction: column; gap: 10px; }
+  .judge textarea {
+    width: 100%; min-height: 220px; resize: vertical; padding: 12px;
+    border: 1px solid var(--border); border-radius: 10px; background: var(--bg-soft);
+    color: var(--text); font-size: 12.5px; line-height: 1.55;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  .judge textarea:focus { outline: none; border-color: var(--accent); }
+  .judge-status { font-size: 12.5px; color: var(--muted); align-self: center; }
+  .judge-results { display: flex; flex-direction: column; gap: 8px; }
+  .judge-row { border: 1px solid var(--border); border-radius: 10px; padding: 8px 10px; background: var(--bg-soft); font-size: 12.5px; }
+  .judge-row.ok { border-color: rgba(53, 196, 138, .45); background: var(--green-soft); }
+  .judge-row.bad { border-color: rgba(224, 163, 74, .5); }
+  .judge-row .cap2 { display: flex; justify-content: space-between; gap: 8px; font-weight: 600; }
+  .judge-row pre {
+    margin: 6px 0 0; padding: 8px; border-radius: 8px; background: rgba(0, 0, 0, .25);
+    font-size: 12px; overflow: auto; max-height: 200px; white-space: pre-wrap; word-break: break-all;
+  }
+
   .code-wrap { border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
   .code-wrap .bar { display: flex; align-items: center; justify-content: space-between; padding: 6px 10px; background: var(--panel-2); border-bottom: 1px solid var(--border); font-size: 12px; color: var(--muted); }
   .code-wrap pre { margin: 0; padding: 12px; overflow: auto; font-size: 12.5px; line-height: 1.55; font-family: ui-monospace, monospace; }
@@ -867,6 +887,113 @@ window.BANK_DATA = {"generatedAt":"2026-12-20T01:32:30.027Z","stages":[{"code":"
     return '<section class="sec"><h4>' + title + "</h4>" + html + "</section>";
   }
 
+  // ===== 在线评测：借公开的 Wandbox 编译运行，不需要登录，跨域开放 =====
+  var JUDGE_API = "https://wandbox.org/api/compile.json";
+  var JUDGE_KEY = "bank.judge.";
+  var judgeNorm = function (s) {
+    return String(s == null ? "" : s).replace(/\r/g, "").split("\n")
+      .map(function (x) { return x.replace(/[ \t]+$/g, ""); }).join("\n").replace(/\s+$/, "");
+  };
+
+  function judgeSection(p) {
+    var ns = (p.samples || []).length, nh = (p.hidden || []).length;
+    return '<div class="judge">' +
+      '<div class="prose"><p>把 C++ 代码贴进去点「提交评测」：先跑页面上 ' + ns + ' 组样例' +
+      (nh ? '，再跑 ' + nh + ' 组隐藏数据' : '') +
+      '，全过才算通过。样例看得见、隐藏数据只在评测时用；本站是公开仓库，隐藏数据并非绝对保密，它的作用是防止样例本身写错。编译运行由公开的 Wandbox 服务完成，慢一点属正常。</p></div>' +
+      '<textarea id="judgeCode" spellcheck="false" placeholder="// 在这里贴你的 C++ 代码"></textarea>' +
+      '<div class="link-row"><button class="btn primary" id="judgeRun" type="button">提交评测</button>' +
+      '<span class="judge-status" id="judgeStatus">还没提交</span></div>' +
+      '<div class="judge-results" id="judgeResults"></div>' +
+      "</div>";
+  }
+
+  function runOnWandbox(code, stdin) {
+    var ctrl = new AbortController();
+    var timer = setTimeout(function () { ctrl.abort(); }, 45000);
+    return fetch(JUDGE_API, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      signal: ctrl.signal,
+      body: JSON.stringify({ compiler: "gcc-head", code: code, stdin: stdin, "compiler-option-raw": "-O2\n-std=c++17\n" }),
+    }).then(function (r) {
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      return r.json();
+    }).then(function (j) {
+      clearTimeout(timer);
+      return {
+        compileError: String(j.compiler_error || "").trim(),
+        out: String(j.program_output || ""),
+        runError: (String(j.program_error || "").trim() + (j.signal ? "（信号 " + j.signal + "）" : "")).trim(),
+      };
+    }).catch(function (e) { clearTimeout(timer); throw e; });
+  }
+
+  function bindJudge(p) {
+    var ta = $("judgeCode"), runBtn = $("judgeRun"), st = $("judgeStatus"), box = $("judgeResults");
+    if (!ta || !runBtn) return;
+    var key = JUDGE_KEY + p.id;
+    try { ta.value = localStorage.getItem(key) || ""; } catch (e) {}
+    var saveTimer = null;
+    ta.addEventListener("input", function () {
+      clearTimeout(saveTimer);
+      saveTimer = setTimeout(function () { try { localStorage.setItem(key, ta.value); } catch (e) {} }, 400);
+    });
+    runBtn.addEventListener("click", function () {
+      var code = ta.value.trim();
+      if (!code) { toast("先把代码贴进来"); return; }
+      var tests = [];
+      (p.samples || []).slice(0, 4).forEach(function (s, i) {
+        tests.push({ name: "样例 " + (i + 1), stdin: String(s.in), want: String(s.out) });
+      });
+      (p.hidden || []).slice(0, 4).forEach(function (s, i) {
+        tests.push({ name: "隐藏 " + (i + 1), stdin: String(s.in), want: String(s.out) });
+      });
+      if (!tests.length) return;
+      runBtn.disabled = true;
+      box.innerHTML = "";
+      st.textContent = "编译并运行中…";
+      var pass = 0, i = 0;
+      function next() {
+        if (i >= tests.length) {
+          runBtn.disabled = false;
+          st.textContent = "通过 " + pass + " / " + tests.length + (pass === tests.length ? " · 全部通过" : "");
+          return;
+        }
+        var t = tests[i];
+        st.textContent = "评测第 " + (i + 1) + " / " + tests.length + " 组（" + t.name + "）…";
+        runOnWandbox(code, t.stdin).then(function (r) {
+          var row = document.createElement("div");
+          if (r.compileError) {
+            row.className = "judge-row bad";
+            row.innerHTML = '<div class="cap2"><span>' + esc(t.name) + '</span><span>编译错误</span></div><pre>' + esc(r.compileError.slice(0, 1500)) + "</pre>";
+            box.appendChild(row);
+            runBtn.disabled = false;
+            st.textContent = "编译没过，改好再来";
+            return;
+          }
+          var got = judgeNorm(r.out), want = judgeNorm(t.want);
+          var ok = got === want && !r.runError;
+          if (ok) pass++;
+          row.className = "judge-row " + (ok ? "ok" : "bad");
+          var html = '<div class="cap2"><span>' + esc(t.name) + '</span><span>' + (ok ? "通过" : (r.runError ? "运行错误" : "答案错误")) + "</span></div>";
+          if (!ok) {
+            html += "<pre>期望：\n" + esc(want.slice(0, 300)) + "\n\n实际：\n" +
+              esc((got + (r.runError ? "\n" + r.runError : "")).slice(0, 300)) + "</pre>";
+          }
+          row.innerHTML = html;
+          box.appendChild(row);
+          i++;
+          setTimeout(next, 250);
+        }).catch(function (e) {
+          runBtn.disabled = false;
+          st.textContent = "评测服务连不上（" + String((e && e.message) || e).slice(0, 40) + "），稍后再试";
+        });
+      }
+      next();
+    });
+  }
+
   function openDetail(id) {
     var p = allProblems().filter(function (x) { return x.id === id; })[0];
     if (!p) return;
@@ -915,6 +1042,7 @@ window.BANK_DATA = {"generatedAt":"2026-12-20T01:32:30.027Z","stages":[{"code":"
         }).join("");
         body += section("样例", '<div class="samples">' + boxes + "</div>");
       }
+      if (p.samples && p.samples.length) body += section("在线评测", judgeSection(p));
       if (p.limits) body += section("数据范围", '<div class="prose">' + prose(p.limits) + "</div>");
       if (p.hint) body += section("提示", '<div class="prose hint">' + prose(p.hint) + "</div>");
       var ed = EDITORIALS[p.id] || (p.source === "gen" && p.approaches ? p : null);
@@ -940,6 +1068,7 @@ window.BANK_DATA = {"generatedAt":"2026-12-20T01:32:30.027Z","stages":[{"code":"
       }
     }
     $("mBody").innerHTML = body;
+    bindJudge(p);
     bindMark(p.id, function () { openDetail(p.id); });
     var copy = $("copyCode");
     if (copy) {

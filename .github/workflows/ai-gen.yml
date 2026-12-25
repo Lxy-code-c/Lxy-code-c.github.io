@@ -61,6 +61,8 @@ jobs:
           ADM_KEY: ${{ secrets.ADM_KEY || secrets.AMD_API_KEY }}
           ADM_BASE: ${{ secrets.ADM_BASE }}
           GEN_MODEL: ${{ inputs.model }}
+          # 审题人换一个模型，避免"自己审自己"的同源盲区；变量没设就退回用出题模型
+          GEN_REVIEW_MODEL: ${{ vars.GEN_REVIEW_MODEL }}
           GEN_COUNT: ${{ inputs.count || '3' }}
         run: |
           if [ -n "$GEN_MODEL" ]; then export ADM_MODEL="$GEN_MODEL"; else export ADM_MODEL="DeepSeek-V4.1-Flash"; fi
