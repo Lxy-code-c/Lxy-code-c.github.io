@@ -79,8 +79,14 @@ const TOPICS = [
   { stage: 'S14', topic: '最短路', hint: 'Dijkstra 堆优化，边权为正' },
 ];
 
-function promptFor(t, idx) {
-  const diff = idx % 3 === 0 ? '入门（刚学完循环和数组）' : idx % 3 === 1 ? '普及-（CSP-J 第一题水平）' : '普及/提高-（CSP-J 后两题）';
+const DIFF_TEXT = {
+  1: '入门（刚学完循环和数组，CSP-J 第一题前段）',
+  2: '普及-（CSP-J 第一、二题水平，需要一个小技巧）',
+  3: '普及/提高-（CSP-J 后两题水平，需要完整的算法设计）',
+};
+function promptFor(t, idx, lvl) {
+  const level = DIFF_TEXT[lvl] ? lvl : 2;
+  const diff = DIFF_TEXT[level];
   return `你是一位 CSP-J/S 信息学奥赛的出题人。请现场原创一道 C++ 编程题，不要套用任何已有题目。
 
 知识点：${t.topic}
@@ -92,7 +98,7 @@ function promptFor(t, idx) {
 {
   "title": "题目名，12 字以内，不要引号",
   "stage": "${t.stage}",
-  "difficulty": 1,
+  "difficulty": ${level},
   "tags": ["${t.topic}"],
   "statement": "题目描述，2~4 段。公式用 $...$ 包裹；关键词用 **加粗**；要有具体场景，不要空泛",
   "input": "输入格式",
@@ -105,7 +111,11 @@ function promptFor(t, idx) {
     {"name": "思路三：...", "idea": "...", "complexity": "...", "code": "...", "author": "...", "voice": "..."}
   ],
   "pitfalls": ["易错点 1", "易错点 2", "易错点 3"],
-  "variants": "①②③ 三个变式，每个一句话"
+  "variants": "①②③ 三个变式，每个一句话",
+  "stress": {
+    "brute": "一份显然正确但很慢的 C++17 程序，小数据上跑得动，用来当对拍标尺",
+    "gen": "一份 C++17 数据生成器：从 argv[1] 读随机种子、argv[2] 读规模档位（small 或 large），把一组符合输入格式的数据打到标准输出"
+  }
 }
 
 硬性规范（不满足会判不合格）：
@@ -116,7 +126,9 @@ function promptFor(t, idx) {
 5. 数据范围必须与正解复杂度匹配：n 到 1e5 就不许给 O(n^2) 的正解。
 6. 中文表述，术语准确。
 7. 答案必须唯一：同一组输入只能有一个正确答案。不要出多解/顺序任意的题（拓扑序、任意一组可行方案、坐标原点可平移这类都要避免），输出要么是一个数，要么是按题目规定顺序排好的序列。
-8. 样例的 out 必须等于你的正解代码对该 in 的真实输出，一个字符都不能差。`;
+8. 样例的 out 必须等于你的正解代码对该 in 的真实输出，一个字符都不能差。
+9. stress 必填：brute 要比三份解法都朴素但肯定正确（O(n^2) 甚至枚举都行）；gen 必须严格输出题目要求的输入格式，small 档 n ≤ 8 且数值取小，large 档取数据范围上限（上限超过 1e5 就按 1e5 造），不许输出空数据或提示文字。
+10. 入库前我会用 gen 造 24 组随机小数据，拿 brute 和三份解法逐组比对，再用 large 档数据卡 5 秒超时。任何一份解法在小数据上与 brute 不一致、或在满规模数据上超时，整道题作废。`;
 }
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -294,8 +306,130 @@ async function validate(q) {
         samples[s].out = vals[0];
       }
     }
+    // 修正必须回写到题目本体：samples 是副本，不改回去，入库的还是手算错的答案
+    for (let s = 0; s < samples.length && s < q.samples.length; s++) {
+      if (q.samples[s] && typeof q.samples[s] === 'object') q.samples[s].out = samples[s].out;
+    }
   }
-  return { ok: problems.length === 0, problems, fixes };
+  let stress = { skipped: true, hidden: [], problems: [] };
+  if (!problems.length) {
+    const st = await stressTest(q);
+    stress = st;
+    if (st.problems && st.problems.length) problems.push(...st.problems);
+  }
+  return { ok: problems.length === 0, problems, fixes, stress };
+}
+
+
+// 对拍：拿模型自己给的「显然正确但慢」的 brute 当标尺，在随机小数据上逐组比对三份解法；
+// 再把数据放到满规模跑一遍，谁超时谁崩掉就当场判掉。这是「样例过了但大数据 WA/TLE」的唯一防线。
+const STRESS_ROUNDS = 24;
+const REJECT_LOG = path.join(OUT_DIR, '_rejected.jsonl');
+
+async function logReject(id, topic, why) {
+  const line = JSON.stringify({
+    id: `AI-${String(id).padStart(4, '0')}`, topic,
+    at: new Date().toISOString(),
+    why: (why || []).slice(0, 4).map((x) => String(x).slice(0, 200)),
+  }) + '\n';
+  try { await fs.appendFile(REJECT_LOG, line); } catch (e) { console.log('   \u26a0 失败记录写不进去：' + redact(String(e.message || e))); }
+}
+
+async function stressTest(q) {
+  const out = { skipped: true, hidden: [], problems: [] };
+  const sp = q.stress || {};
+  if (typeof sp.brute !== 'string' || typeof sp.gen !== 'string' || !sp.brute.trim() || !sp.gen.trim()) {
+    console.log('   （没给 brute/gen，对拍跳过）');
+    return out;
+  }
+  if (sp.brute.length > 200000 || sp.gen.length > 200000) {
+    out.problems.push('stress.brute / stress.gen 代码超过 200 KB');
+    return out;
+  }
+  const tmp = await fs.mkdtemp(path.join(os.tmpdir(), 'st-'));
+  const compile = async (name, code) => {
+    if (typeof code !== 'string' || !code.trim()) return null;
+    const cpp = path.join(tmp, name + '.cpp');
+    const bin = path.join(tmp, name);
+    await fs.writeFile(cpp, code);
+    const r = await run('g++', ['-O2', '-std=c++17', '-o', bin, cpp], { env: SAFE_ENV });
+    return r.ok ? bin : null;
+  };
+  const exec = (bin, argv, input, timeout) => new Promise((resolve) => {
+    const p = execFile(bin, argv, { timeout, env: SAFE_ENV, cwd: tmp, maxBuffer: 16 << 20 }, (err, stdout) =>
+      resolve({ err, stdout: stdout || '' })
+    );
+    p.stdin.on('error', () => {});
+    try { p.stdin.end(input + '\n'); } catch {}
+  });
+  try {
+    const brute = await compile('brute', sp.brute);
+    if (!brute) { out.problems.push('stress.brute 编译失败（对拍标尺不可用）'); return out; }
+    const gen = await compile('gen', sp.gen);
+    if (!gen) { out.problems.push('stress.gen 编译失败（造不出数据）'); return out; }
+    const appr = [];
+    for (let i = 0; i < Math.min(3, (q.approaches || []).length); i++) {
+      appr.push(await compile('ap' + i, (q.approaches[i] || {}).code));
+    }
+    const mismatch = [];
+    const smallOk = [];
+    let badGen = 0;
+    for (let seed = 1; seed <= STRESS_ROUNDS; seed++) {
+      const g = await exec(gen, [String(seed), 'small'], '', 3000);
+      if (g.err || !g.stdout.trim()) { badGen++; continue; }
+      const inp = g.stdout;
+      if (inp.length > (2 << 20)) { badGen++; continue; }
+      const b = await exec(brute, [], inp, 3000);
+      // 生成器造的数据连暴力解都跑不动：多半是格式不合题目，算生成器的问题，不算解法的
+      if (b.err) { badGen++; continue; }
+      const want = norm(b.stdout);
+      let diff = null;
+      for (let i = 0; i < appr.length; i++) {
+        if (!appr[i]) continue;
+        const r = await exec(appr[i], [], inp, 3000);
+        if (r.err) { diff = `解法${i + 1} 在随机数据上崩了或 3 秒超时（seed=${seed}）`; break; }
+        const got = norm(r.stdout);
+        if (got !== want) { diff = `解法${i + 1} 与暴力解不一致（seed=${seed}，暴力得 ${JSON.stringify(want.slice(0, 20))}，它给 ${JSON.stringify(got.slice(0, 20))}）`; break; }
+      }
+      if (diff) { mismatch.push(diff); if (mismatch.length >= 2) break; }
+      else if (smallOk.length < 1 && inp.length < 40000 && want.length < 20000) smallOk.push({ in: inp, out: want, note: '随机对拍隐藏测试' });
+    }
+    if (badGen > STRESS_ROUNDS / 2) {
+      console.log(`   （生成器 ${badGen}/${STRESS_ROUNDS} 组数据连暴力解都跑不动，对拍跳过）`);
+      return out;
+    }
+    if (mismatch.length) { out.problems.push(...mismatch); return out; }
+    // 满规模：只查「能不能跑完、三份解法说法是否一致」
+    const big = await exec(gen, ['1', 'large'], '', 15000);
+    if (big.err || !big.stdout.trim()) {
+      console.log('   （生成器没造出满规模数据，极限测试跳过）');
+    } else {
+      const inp = big.stdout;
+      const kb = (inp.length / 1024).toFixed(0);
+      const vals = [];
+      for (let i = 0; i < appr.length; i++) {
+        if (!appr[i]) continue;
+        const r = await exec(appr[i], [], inp, 5000);
+        if (r.err && r.err.killed) out.problems.push(`解法${i + 1} 在满规模数据（${kb}KB）上 5 秒没跑完，复杂度与数据范围不匹配`);
+        else if (r.err) out.problems.push(`解法${i + 1} 在满规模数据上异常退出（${String(r.err.message || '').slice(0, 60)}）`);
+        else vals.push(norm(r.stdout));
+      }
+      if (!out.problems.length && vals.length >= 2 && new Set(vals).size > 1) {
+        out.problems.push('满规模数据上各解法输出不一致（大数据才暴露的多解或溢出问题）');
+      }
+      if (!out.problems.length && vals.length && inp.length <= (200 << 10) && vals[0].length < 60000) {
+        out.hidden.push({ in: inp, out: vals[0], note: '满规模隐藏测试' });
+      }
+    }
+    if (!out.problems.length) {
+      for (const t of smallOk) if (out.hidden.length < 2) out.hidden.push(t);
+      out.skipped = false;
+      console.log(`   \ud83d\udd2c 对拍通过：${STRESS_ROUNDS} 组随机数据三解一致${out.hidden.length ? '，收下 ' + out.hidden.length + ' 组隐藏测试' : ''}`);
+    }
+  } finally {
+    await fs.rm(tmp, { recursive: true, force: true });
+  }
+  return out;
 }
 
 async function loadManifest() {
@@ -322,21 +456,47 @@ function persist(q) {
   return persistChain;
 }
 
-async function oneTask(t, id, stats) {
+// 难度补缺：现在库里 1★ 偏多，靠 idx%3 猜难度越出越偏。改成读现有分布，
+// 按目标配比（1★ 3 : 2★ 4.5 : 3★ 2.5）选「最不够」的那一档，一批里 3★ 最多 1 道。
+function pickLevels(items, n) {
+  const c = { 1: 0, 2: 0, 3: 0 };
+  for (const it of items || []) {
+    const d = Math.min(3, Math.max(1, Number(it.difficulty) || 2));
+    c[d]++;
+  }
+  const W = { 1: 0.3, 2: 0.45, 3: 0.25 };
+  const out = [];
+  let used3 = 0;
+  for (let k = 0; k < n; k++) {
+    const cand = [1, 2, 3].filter((L) => !(L === 3 && used3 >= 1));
+    let best = cand[0], score = Infinity;
+    for (const L of cand) {
+      const sc = c[L] / W[L];
+      if (sc < score - 1e-9) { score = sc; best = L; }
+    }
+    out.push(best);
+    c[best]++;
+    if (best === 3) used3++;
+  }
+  return out;
+}
+
+async function oneTask(t, id, stats, lvl) {
   const msgs = [
     { role: 'system', content: '你是严谨的信息学竞赛出题人，只输出 JSON。' },
-    { role: 'user', content: promptFor(t, id) },
+    { role: 'user', content: promptFor(t, id, lvl) },
   ];
+  const reasons = [];
   for (let attempt = 1; attempt <= 2; attempt++) {
     const t0 = Date.now();
     let r;
-    try { r = await chat(msgs); } catch (e) { stats.errors.push(`${id} 请求失败 ${e.message.slice(0, 80)}`); continue; }
+    try { r = await chat(msgs); } catch (e) { const m = `${id} 请求失败 ${e.message.slice(0, 80)}`; stats.errors.push(m); reasons.push(m); continue; }
     let q;
     let reviewMeta = { model: null, verdict: 'skipped', issues: [] };
     try {
       q = parseJson(r.content);
     } catch (e) {
-      stats.errors.push(`${id} JSON 不合法（第${attempt}次）`);
+      const m = `${id} JSON 不合法（第${attempt}次）`; stats.errors.push(m); reasons.push(m);
       msgs.push({ role: 'assistant', content: r.content });
       msgs.push({ role: 'user', content: '上面这版不是合法 JSON。请只输出一个完整 JSON 对象，不要任何解释或代码块标记。' });
       continue;
@@ -367,7 +527,7 @@ async function oneTask(t, id, stats) {
       v = { ok: false, problems: ['校验过程异常：' + redact(String(e.message || e)).slice(0, 80)], fixes: [] };
     }
     if (!v.ok) {
-      stats.errors.push(`${id} 校验失败（第${attempt}次）: ${v.problems.slice(0, 2).join('; ')}`);
+      const m = `${id} 校验失败（第${attempt}次）: ${v.problems.slice(0, 3).join('; ')}`; stats.errors.push(m); reasons.push(m);
       // 把编译/样例不符的具体诊断回喂给模型，让它自己修正样例或题面，而不是整道丢掉
       msgs.push({ role: 'assistant', content: r.content });
       msgs.push({ role: 'user', content: `上一版没过自动校验：\n- ${v.problems.join('\n- ')}\n请据此只输出修正后的完整 JSON。要求：样例的期望输出必须与正解程序的实际输出逐字一致；若两者矛盾，请改题面或改样例，不许为了迁就样例去改坏正解。如果诊断是「各解法输出不一致」，说明题目多解，请改成答案唯一的题。` });
@@ -378,7 +538,7 @@ async function oneTask(t, id, stats) {
       title: String(q.title).slice(0, 30),
       stage: String(q.stage || t.stage).slice(0, 8),
       topic: t.topic,
-      difficulty: Number(q.difficulty) || 2,
+      difficulty: Number(lvl) || Number(q.difficulty) || 2,
       tags: (Array.isArray(q.tags) ? q.tags : [t.topic]).slice(0, 4).map((x) => String(x).slice(0, 20)),
       statement: String(q.statement),
       input: String(q.input),
@@ -392,7 +552,14 @@ async function oneTask(t, id, stats) {
       })),
       pitfalls: (Array.isArray(q.pitfalls) ? q.pitfalls : []).slice(0, 4).map((x) => String(x)),
       variants: String(q.variants || ''),
-      metaGen: { kind: 'ai', model: r.model || MODEL, generatedAt: new Date().toISOString().slice(0, 10), review: reviewMeta },
+      // 对拍时顺手收下的大数据：页面判分用它，不再只靠可见样例
+      ...((v.stress && v.stress.hidden && v.stress.hidden.length) ? { hidden: v.stress.hidden.slice(0, 2) } : {}),
+      metaGen: {
+        kind: 'ai', model: r.model || MODEL, generatedAt: new Date().toISOString().slice(0, 10),
+        review: reviewMeta,
+        fixes: (v.fixes || []).slice(0, 4),
+        stress: (v.stress && !v.stress.skipped) ? { rounds: 24, hidden: (v.stress.hidden || []).length } : { skipped: true },
+      },
     };
     stats.cost += r.cost;
     stats.tokens += r.tokens;
@@ -403,6 +570,7 @@ async function oneTask(t, id, stats) {
     return clean;
   }
   console.log(`❌ AI-${String(id).padStart(4, '0')} 放弃（${t.topic}）`);
+  await logReject(id, t.topic, reasons);
   return null;
 }
 
@@ -472,6 +640,8 @@ async function main() {
   }
   console.log(`本次从 AI-${String(start).padStart(4, '0')} 开始，共 ${COUNT} 道，模型 ${MODEL}`);
   const ids = Array.from({ length: COUNT }, (_, i) => start + i);
+  const levels = pickLevels(manifest.items, COUNT);
+  console.log('本批难度目标：' + levels.map((x) => x + '\u2605').join(' / '));
   const results = [];
 
   // 简单并发池
@@ -481,9 +651,10 @@ async function main() {
       const idx = cursor++;
       const id = ids[idx];
       const t = TOPICS[(id - 1) % TOPICS.length];
+      const lvl = levels[idx] || 2;
       let q = null;
       try {
-        q = await oneTask(t, id, stats);
+        q = await oneTask(t, id, stats, lvl);
       } catch (e) {
         stats.errors.push(`${id} 单题异常：${redact(String(e.message || e)).slice(0, 80)}`);
       }
