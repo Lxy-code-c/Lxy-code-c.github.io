@@ -114,7 +114,7 @@ function promptFor(t, idx, lvl) {
   "variants": "①②③ 三个变式，每个一句话",
   "stress": {
     "brute": "一份显然正确但很慢的 C++17 程序，小数据上跑得动，用来当对拍标尺",
-    "gen": "一份 C++17 数据生成器：从 argv[1] 读随机种子、argv[2] 读规模档位（small 或 large），把一组符合输入格式的数据打到标准输出"
+    "gen": "一份 C++17 数据生成器：从 argv[1] 读随机种子、argv[2] 读规模档位（small / mid / large），把一组符合输入格式的数据打到标准输出"
   }
 }
 
@@ -127,8 +127,9 @@ function promptFor(t, idx, lvl) {
 6. 中文表述，术语准确。
 7. 答案必须唯一：同一组输入只能有一个正确答案。不要出多解/顺序任意的题（拓扑序、任意一组可行方案、坐标原点可平移这类都要避免），输出要么是一个数，要么是按题目规定顺序排好的序列。
 8. 样例的 out 必须等于你的正解代码对该 in 的真实输出，一个字符都不能差。
-9. stress 必填：brute 要比三份解法都朴素但肯定正确（O(n^2) 甚至枚举都行）；gen 必须严格输出题目要求的输入格式，small 档 n ≤ 8 且数值取小，large 档取数据范围上限（上限超过 1e5 就按 1e5 造），不许输出空数据或提示文字。
-10. 入库前我会用 gen 造 24 组随机小数据，拿 brute 和三份解法逐组比对，再用 large 档数据卡 5 秒超时。任何一份解法在小数据上与 brute 不一致、或在满规模数据上超时，整道题作废。`;
+9. stress 必填：brute 要比三份解法都朴素但肯定正确（O(n^2) 甚至枚举都行）；gen 必须严格输出题目要求的输入格式，三档规模分别为 small（n ≤ 8、数值取小）、mid（n 在 200~1000、数值中等）、large（取数据范围上限，上限超过 1e5 就按 1e5 造），不许输出空数据或提示文字。
+10. 入库前我会用 gen 造 24 组随机小数据，拿 brute 和三份解法逐组比对；再按 small / mid / large 三档各抽几组做成「评测点」随题入库，large 档会卡 5 秒超时。任何一份解法在小数据上与 brute 不一致、或在满规模数据上超时，整道题作废。
+11. 额外给两个值当标注：timeMs（这道题合理的运行时限，毫秒整数，通常 1000；数据量特别大才写 2000）与 memoryMb（通常 256）。`;
 }
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -338,10 +339,10 @@ async function logReject(id, topic, why, lvl) {
 }
 
 async function stressTest(q) {
-  const out = { skipped: true, hidden: [], problems: [] };
+  const out = { skipped: true, hidden: [], tests: [], problems: [] };
   const sp = q.stress || {};
   if (typeof sp.brute !== 'string' || typeof sp.gen !== 'string' || !sp.brute.trim() || !sp.gen.trim()) {
-    console.log('   （没给 brute/gen，对拍跳过）');
+    console.log('   （没给 brute/gen，对拍与评测点生成跳过）');
     return out;
   }
   if (sp.brute.length > 200000 || sp.gen.length > 200000) {
@@ -374,37 +375,62 @@ async function stressTest(q) {
       appr.push(await compile('ap' + i, (q.approaches[i] || {}).code));
     }
     const mismatch = [];
-    const smallOk = [];
+    const pickSmall = [];
     let badGen = 0;
     for (let seed = 1; seed <= STRESS_ROUNDS; seed++) {
       const g = await exec(gen, [String(seed), 'small'], '', 3000);
       if (g.err || !g.stdout.trim()) { badGen++; continue; }
       const inp = g.stdout;
-      if (inp.length > (2 << 20)) { badGen++; continue; }
+      if (inp.length > (1 << 20)) { badGen++; continue; }
       const b = await exec(brute, [], inp, 3000);
       // 生成器造的数据连暴力解都跑不动：多半是格式不合题目，算生成器的问题，不算解法的
       if (b.err) { badGen++; continue; }
       const want = norm(b.stdout);
-      let diff = null;
+      let bad = null;
       for (let i = 0; i < appr.length; i++) {
         if (!appr[i]) continue;
         const r = await exec(appr[i], [], inp, 3000);
-        if (r.err) { diff = `解法${i + 1} 在随机数据上崩了或 3 秒超时（seed=${seed}）`; break; }
+        if (r.err) { bad = `解法${i + 1} 在随机数据上崩了或 3 秒超时（seed=${seed}）`; break; }
         const got = norm(r.stdout);
-        if (got !== want) { diff = `解法${i + 1} 与暴力解不一致（seed=${seed}，暴力得 ${JSON.stringify(want.slice(0, 20))}，它给 ${JSON.stringify(got.slice(0, 20))}）`; break; }
+        if (got !== want) { bad = `解法${i + 1} 与暴力解不一致（seed=${seed}，暴力得 ${JSON.stringify(want.slice(0, 20))}，它给 ${JSON.stringify(got.slice(0, 20))}）`; break; }
       }
-      if (diff) { mismatch.push(diff); if (mismatch.length >= 2) break; }
-      else if (smallOk.length < 1 && inp.length < 40000 && want.length < 20000) smallOk.push({ in: inp, out: want, note: '随机对拍隐藏测试' });
+      if (bad) { mismatch.push(bad); if (mismatch.length >= 2) break; continue; }
+      if (pickSmall.length < 3 && inp.length < (40 << 10) && want.length < 20000) pickSmall.push({ in: inp, out: want });
     }
     if (badGen > STRESS_ROUNDS / 2) {
       console.log(`   （生成器 ${badGen}/${STRESS_ROUNDS} 组数据连暴力解都跑不动，对拍跳过）`);
       return out;
     }
     if (mismatch.length) { out.problems.push(...mismatch); return out; }
-    // 满规模：只查「能不能跑完、三份解法说法是否一致」
+    pickSmall.forEach((t, i) => out.tests.push({ group: '基础', label: '小数据 ' + (i + 1), in: t.in, out: t.out }));
+
+    // 进阶档：n 在 200~1000，暴力解还跑得动，能当标尺
+    let midN = 0;
+    for (const seed of [11, 12, 13]) {
+      if (midN >= 2) break;
+      const g = await exec(gen, [String(seed), 'mid'], '', 5000);
+      if (g.err || !g.stdout.trim()) continue;
+      const inp = g.stdout;
+      if (inp.length > (90 << 10)) continue;
+      const b = await exec(brute, [], inp, 4000);
+      if (b.err) continue; // 连暴力解都跑不动，这组点不要
+      const want = norm(b.stdout);
+      let bad = null;
+      for (let i = 0; i < appr.length; i++) {
+        if (!appr[i]) continue;
+        const r = await exec(appr[i], [], inp, 4000);
+        if (r.err) { bad = `解法${i + 1} 在中等数据（${(inp.length / 1024).toFixed(0)}KB）上超时或崩溃`; break; }
+        if (norm(r.stdout) !== want) { bad = `解法${i + 1} 在中等数据上与暴力解不一致（seed=${seed}）`; break; }
+      }
+      if (bad) { out.problems.push(bad); return out; }
+      midN++;
+      out.tests.push({ group: '进阶', label: '中等数据 ' + midN, in: inp, out: want });
+    }
+
+    // 极限档：满规模能不能跑完、三份解法说法是否一致
     const big = await exec(gen, ['1', 'large'], '', 15000);
     if (big.err || !big.stdout.trim()) {
-      console.log('   （生成器没造出满规模数据，极限测试跳过）');
+      console.log('   （生成器没造出满规模数据，极限点跳过）');
     } else {
       const inp = big.stdout;
       const kb = (inp.length / 1024).toFixed(0);
@@ -419,17 +445,19 @@ async function stressTest(q) {
       if (!out.problems.length && vals.length >= 2 && new Set(vals).size > 1) {
         out.problems.push('满规模数据上各解法输出不一致（大数据才暴露的多解或溢出问题）');
       }
-      if (!out.problems.length && vals.length && inp.length <= (200 << 10) && vals[0].length < 60000) {
-        out.hidden.push({ in: inp, out: vals[0], note: '满规模隐藏测试' });
+      if (!out.problems.length && vals.length && inp.length <= (600 << 10) && vals[0].length < 120000) {
+        out.tests.push({ group: '极限', label: '满规模数据（' + kb + 'KB）', in: inp, out: vals[0] });
       }
-    }
-    if (!out.problems.length) {
-      for (const t of smallOk) if (out.hidden.length < 2) out.hidden.push(t);
-      out.skipped = false;
-      console.log(`   \ud83d\udd2c 对拍通过：${STRESS_ROUNDS} 组随机数据三解一致${out.hidden.length ? '，收下 ' + out.hidden.length + ' 组隐藏测试' : ''}`);
     }
   } finally {
     await fs.rm(tmp, { recursive: true, force: true });
+  }
+  if (!out.problems.length) {
+    out.skipped = false;
+    // 老字段 hidden 继续写一份（只放最大的那个点），旧页面/旧脚本还能用
+    const last = out.tests[out.tests.length - 1];
+    if (last) out.hidden = [{ in: last.in, out: last.out, note: last.group + '隐藏测试' }];
+    console.log(`   \ud83d\udd2c 对拍通过：${STRESS_ROUNDS} 组随机数据三解一致，生成 ${out.tests.length} 个评测点（基础 ${out.tests.filter((t) => t.group === '基础').length} / 进阶 ${out.tests.filter((t) => t.group === '进阶').length} / 极限 ${out.tests.filter((t) => t.group === '极限').length}）`);
   }
   return out;
 }
@@ -574,8 +602,13 @@ async function oneTask(t, id, stats, lvl) {
       })),
       pitfalls: (Array.isArray(q.pitfalls) ? q.pitfalls : []).slice(0, 4).map((x) => String(x)),
       variants: String(q.variants || ''),
-      // 对拍时顺手收下的大数据：页面判分用它，不再只靠可见样例
-      ...((v.stress && v.stress.hidden && v.stress.hidden.length) ? { hidden: v.stress.hidden.slice(0, 2) } : {}),
+      // 评测点（洛谷式）：样例之外的小/中/满规模数据，随题入库，页面逐点判分用
+      ...((v.stress && v.stress.tests && v.stress.tests.length) ? { tests: v.stress.tests.slice(0, 8) } : {}),
+      ...((v.stress && v.stress.hidden && v.stress.hidden.length) ? { hidden: v.stress.hidden.slice(0, 1) } : {}),
+      limitsMeta: {
+        timeMs: Math.min(5000, Math.max(200, Number(q.timeMs) || 1000)),
+        memoryMb: Math.min(1024, Math.max(32, Number(q.memoryMb) || 256)),
+      },
       metaGen: {
         kind: 'ai', model: r.model || MODEL, generatedAt: new Date().toISOString().slice(0, 10),
         review: reviewMeta,
