@@ -145,6 +145,8 @@ const MODELS = [MODEL, ...FALLBACKS.filter((m) => m !== MODEL)];
 async function chat(messages, opts = {}) {
   const order = opts.first ? [opts.first, ...MODELS.filter((m) => m !== opts.first)] : MODELS;
   const temp = typeof opts.temperature === 'number' ? opts.temperature : 0.9;
+  // 审题这类"短问短答"的调用不该等满 150 秒：给个更短的独立上限，超了立刻换模型
+  const budget = Number(opts.timeout) > 0 ? Number(opts.timeout) : TIMEOUT_MS;
   let lastErr = null;
   for (let mi = 0; mi < order.length; mi++) {
     const model = order[mi];
@@ -156,7 +158,7 @@ async function chat(messages, opts = {}) {
           headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + KEY },
           body: JSON.stringify(Object.assign({ model, messages, temperature: temp, max_tokens: 8000 },
             JSON_MODE ? { response_format: { type: 'json_object' } } : {})),
-          signal: AbortSignal.timeout(TIMEOUT_MS),
+          signal: AbortSignal.timeout(budget),
         });
         const txt = await r.text();
         if (!r.ok) {
@@ -176,7 +178,7 @@ async function chat(messages, opts = {}) {
         lastErr = e;
         // 超时/连接被掐：这个模型先别等了，立刻换下一个，节省整批时间
         if (/aborted|timeout|timed out|ETIMEDOUT|socket hang up|ECONNRESET|fetch failed/i.test(msg)) {
-          console.log(`  ${model} 第 ${attempt} 次未响应（${Math.round(TIMEOUT_MS / 1000)}s 上限，${redact(msg).slice(0, 60)}）`);
+          console.log(`  ${model} 第 ${attempt} 次未响应（${Math.round(budget / 1000)}s 上限，${redact(msg).slice(0, 60)}）`);
           break;
         }
         if (attempt === 2) break;
@@ -208,7 +210,7 @@ async function reviewDraft(q, r) {
 只输出 JSON。\n\n题目：\n${JSON.stringify(q)}`,
     },
   ];
-  const rv = await chat(msgs, { first: reviewer, temperature: 0.2 });
+  const rv = await chat(msgs, { first: reviewer, temperature: 0.2, timeout: 90000 });
   const j = parseJson(rv.content);
   return Object.assign(j, { _cost: rv.cost || 0, _tokens: rv.tokens || 0, _model: rv.model });
 }
