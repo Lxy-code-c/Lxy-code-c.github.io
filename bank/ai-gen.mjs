@@ -328,9 +328,9 @@ async function validate(q) {
 const STRESS_ROUNDS = 24;
 const REJECT_LOG = path.join(OUT_DIR, '_rejected.jsonl');
 
-async function logReject(id, topic, why) {
+async function logReject(id, topic, why, lvl) {
   const line = JSON.stringify({
-    id: `AI-${String(id).padStart(4, '0')}`, topic,
+    id: `AI-${String(id).padStart(4, '0')}`, topic, lv: Number(lvl) || null,
     at: new Date().toISOString(),
     why: (why || []).slice(0, 4).map((x) => String(x).slice(0, 200)),
   }) + '\n';
@@ -460,7 +460,25 @@ function persist(q) {
 
 // 难度补缺：现在库里 1★ 偏多，靠 idx%3 猜难度越出越偏。改成读现有分布，
 // 按目标配比（1★ 3 : 2★ 4.5 : 3★ 2.5）选「最不够」的那一档，一批里 3★ 最多 1 道。
-function pickLevels(items, n) {
+async function recentFailsByLevel(hours = 48) {
+  const out = { 1: 0, 2: 0, 3: 0 };
+  let raw = '';
+  try { raw = await fs.readFile(REJECT_LOG, 'utf8'); } catch { return out; }
+  const since = Date.now() - hours * 3600 * 1000;
+  for (const line of raw.split('\n')) {
+    if (!line.trim()) continue;
+    try {
+      const j = JSON.parse(line);
+      const t = Date.parse(j.at);
+      if (Number.isFinite(t) && t < since) continue;
+      const lv = Number(j.lv);
+      if (lv >= 1 && lv <= 3) out[lv]++;
+    } catch {}
+  }
+  return out;
+}
+
+function pickLevels(items, n, recentFail) {
   const c = { 1: 0, 2: 0, 3: 0 };
   for (const it of items || []) {
     const d = Math.min(3, Math.max(1, Number(it.difficulty) || 2));
@@ -469,8 +487,10 @@ function pickLevels(items, n) {
   const W = { 1: 0.3, 2: 0.45, 3: 0.25 };
   const out = [];
   let used3 = 0;
+  const rfail = recentFail || { 1: 0, 2: 0, 3: 0 };
   for (let k = 0; k < n; k++) {
-    const cand = [1, 2, 3].filter((L) => !(L === 3 && used3 >= 1));
+    let cand = [1, 2, 3].filter((L) => !(L === 3 && used3 >= 1) && (rfail[L] || 0) < 2);
+    if (!cand.length) cand = [1, 2, 3].filter((L) => !(L === 3 && used3 >= 1));
     let best = cand[0], score = Infinity;
     for (const L of cand) {
       const sc = c[L] / W[L];
@@ -572,7 +592,7 @@ async function oneTask(t, id, stats, lvl) {
     return clean;
   }
   console.log(`❌ AI-${String(id).padStart(4, '0')} 放弃（${t.topic}）`);
-  await logReject(id, t.topic, reasons);
+  await logReject(id, t.topic, reasons, lvl);
   return null;
 }
 
@@ -642,7 +662,9 @@ async function main() {
   }
   console.log(`本次从 AI-${String(start).padStart(4, '0')} 开始，共 ${COUNT} 道，模型 ${MODEL}`);
   const ids = Array.from({ length: COUNT }, (_, i) => start + i);
-  const levels = pickLevels(manifest.items, COUNT);
+  const rfail = await recentFailsByLevel(48);
+  if (rfail[1] || rfail[2] || rfail[3]) console.log(`近 48 小时失败次数：1★${rfail[1]} / 2★${rfail[2]} / 3★${rfail[3]}`);
+  const levels = pickLevels(manifest.items, COUNT, rfail);
   console.log('本批难度目标：' + levels.map((x) => x + '\u2605').join(' / '));
   const results = [];
 
