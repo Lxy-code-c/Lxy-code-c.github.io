@@ -53,9 +53,14 @@ async function main() {
   const memMb = Math.min(1024, Math.max(16, Number(lim.memoryMb) || 256));
   const memoryMb = memMb; // 结果 JSON 里用全名，页面上好读
 
-  const points = Array.isArray(prob.tests) && prob.tests.length
-    ? prob.tests.slice(0, MAX_TESTS).map((t) => ({ group: t.group || '评测点', label: t.label || '点', in: String(t.in), out: String(t.out) }))
-    : (prob.samples || []).slice(0, MAX_TESTS).map((t, i) => ({ group: '样例', label: '样例 ' + (i + 1), in: String(t.in), out: String(t.out) }));
+  let points = Array.isArray(prob.tests) && prob.tests.length
+    ? prob.tests.map((t) => ({ group: t.group || '评测点', label: t.label || '点', in: String(t.in), out: String(t.out) }))
+    : (prob.samples || []).map((t, i) => ({ group: '样例', label: '样例 ' + (i + 1), in: String(t.in), out: String(t.out) }));
+  // 老题没有 tests 时把 hidden[] 也补上，跟页面列出的评测点保持一致
+  if (!Array.isArray(prob.tests) || !prob.tests.length) {
+    points = points.concat((prob.hidden || []).map((t, i) => ({ group: '隐藏', label: '隐藏 ' + (i + 1), in: String(t.in), out: String(t.out) })));
+  }
+  points = points.slice(0, MAX_TESTS);
   if (!points.length) return write({ ok: false, error: '这道题没有可用的评测点' });
 
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'judge-'));

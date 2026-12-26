@@ -629,7 +629,77 @@ async function oneTask(t, id, stats, lvl) {
   return null;
 }
 
+// ===== 补评测点（--backfill）=====
+// 老题只有 2~3 个样例点，判「时间超限/内存超限」没意义。这里让模型只补两样东西：
+// 一个暴力标尺 brute、一个数据生成器 gen，然后复用出题端的 stressTest 逐组比对，
+// 三解与暴力在小数据一致、中等数据不崩、满规模不超时，才把新点写进 tests[]。
+async function backfill() {
+  const limit = Number((args.find((a) => a.startsWith('--limit=')) || '').split('=')[1] || 8);
+  const from = (args.find((a) => a.startsWith('--from=')) || '').split('=')[1] || '';
+  const files = (await fs.readdir(OUT_DIR)).filter((f) => /^AI-\d+\.json$/.test(f)).sort();
+  const todo = [];
+  for (const f of files) {
+    let p;
+    try { p = JSON.parse(await fs.readFile(path.join(OUT_DIR, f), 'utf8')); } catch { continue; }
+    if ((p.tests || []).length >= 4) continue;
+    if ((p.approaches || []).filter((a) => a && a.code).length < 2) continue;
+    if (from && p.id < from) continue;
+    todo.push(p);
+  }
+  console.log('缺评测点的题：' + todo.length + ' 道，本轮最多补 ' + limit + ' 道');
+  let done = 0; const fail = [];
+  for (const p of todo.slice(0, limit)) {
+    const t0 = Date.now();
+    const ask = {
+      title: p.title, statement: p.statement, input: p.input, output: p.output, limits: p.limits || '',
+      samples: (p.samples || []).map((x) => ({ in: x.in, out: x.out })),
+      need: {
+        brute: '一份显然正确但很慢的 C++17 程序（O(n^2) 或全枚举都行），读同样的输入、输出同样的答案，小数据跑得动',
+        gen: '一份 C++17 数据生成器：argv[1]=随机种子(整数)，argv[2]=small|mid|large；small 取 n≤8 且数值小，mid 取 n 在 200~1000，large 取数据范围上限（上限超过 1e5 就按 1e5）；严格按题目输入格式输出，禁止输出任何提示文字或空数据',
+      },
+    };
+    let r, sp;
+    try {
+      r = await chat([
+        { role: 'system', content: '你在为一道已经存在的编程奥赛题补对拍工具。只输出一个 JSON 对象，字段就两个：brute 和 gen，值都是完整可编译的 C++17 源码字符串。' },
+        { role: 'user', content: JSON.stringify(ask) },
+      ], { temperature: 0.2 });
+    } catch (e) { fail.push(p.id + ' 请求失败：' + redact(String(e.message || e)).slice(0, 70)); continue; }
+    try { sp = parseJson(r.content); } catch { fail.push(p.id + ' 返回不是合法 JSON'); continue; }
+    if (!sp || typeof sp.brute !== 'string' || typeof sp.gen !== 'string' || !sp.brute.trim() || !sp.gen.trim()) {
+      fail.push(p.id + ' 没给出 brute/gen'); continue;
+    }
+    let res;
+    try { res = await stressTest({ samples: p.samples, approaches: p.approaches, stress: sp }); }
+    catch (e) { fail.push(p.id + ' 对拍异常：' + redact(String(e.message || e)).slice(0, 70)); continue; }
+    if (res.skipped) { fail.push(p.id + ' 对拍被跳过'); continue; }
+    if (res.problems.length) {
+      fail.push(p.id + ' 未通过：' + res.problems[0].slice(0, 90));
+      await logReject(Number(String(p.id).replace(/\D/g, '')), p.topic, res.problems, p.difficulty);
+      continue;
+    }
+    if (res.tests.length < 3) { fail.push(p.id + ' 只做出 ' + res.tests.length + ' 个点，太少'); continue; }
+    p.tests = res.tests.slice(0, 8);
+    if (res.hidden && res.hidden.length) p.hidden = res.hidden.slice(0, 1);
+    p.limitsMeta = p.limitsMeta || { timeMs: 1000, memoryMb: 256 };
+    p.metaGen = Object.assign({}, p.metaGen, {
+      backfill: {
+        at: new Date().toISOString().slice(0, 10), model: r.model || MODEL,
+        points: p.tests.length,
+        how: '模型补 brute/gen，三解与暴力逐组比对一致才入库',
+      },
+    });
+    await fs.writeFile(path.join(OUT_DIR, p.id + '.json'), JSON.stringify(p));
+    done++;
+    const cnt = (g) => p.tests.filter((x) => x.group === g).length;
+    console.log('✅ ' + p.id + ' ' + p.title + ' → ' + p.tests.length + ' 点（基础' + cnt('基础') + '/进阶' + cnt('进阶') + '/极限' + cnt('极限') + '，' + ((Date.now() - t0) / 1000).toFixed(0) + 's）');
+  }
+  console.log('\n补完 ' + done + ' 道；未成功 ' + fail.length + ' 道');
+  for (const x of fail) console.log(' - ' + x);
+}
+
 async function main() {
+  if (args.includes('--backfill')) { await backfill(); return; }
   if (args.includes('--selftest')) {
     // 这里只报告“有没有、多长”，一个字符都不回显：仓库公开，日志谁都能看
     console.log('ADM_BASE =', BASE);

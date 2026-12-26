@@ -1,0 +1,70 @@
+name: Backfill judge points
+
+# 给缺评测点的老题补数据：让模型只写「暴力标尺 brute + 生成器 gen」，
+# 然后复用出题端的对拍流程逐组比对，三解与暴力一致才把新点写进 tests[]。
+# 补完这些题在页面上用严格模式提交才有意义（能判时间超限 / 内存超限）。
+#
+# 用法：Actions → Backfill judge points → Run workflow
+#   limit：本轮最多补几道（默认 6；每道约 3~6 分钟，含上游限流等待）
+#   from：只补题号 ≥ 这个值的题（例如 AI-0015，用于断点续跑）
+
+on:
+  workflow_dispatch:
+    inputs:
+      limit:
+        description: '本轮最多补几道题（建议 4~8）'
+        required: false
+        default: '6'
+      from:
+        description: '从哪个题号开始（留空从头开始）'
+        required: false
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: backfill
+  cancel-in-progress: false
+
+jobs:
+  backfill:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+
+      - name: 补评测点
+        working-directory: bank
+        env:
+          ADM_KEY: ${{ secrets.ADM_KEY || secrets.AMD_API_KEY }}
+          ADM_BASE: ${{ secrets.ADM_BASE }}
+          ADM_MODEL: DeepSeek-V4.1-Flash
+        run: |
+          ARGS="--backfill --limit ${{ inputs.limit || '6' }} --gap 16000"
+          if [ -n "${{ inputs.from }}" ]; then ARGS="$ARGS --from=${{ inputs.from }}"; fi
+          node ai-gen.mjs $ARGS
+
+      - name: 提交
+        run: |
+          if git diff --quiet -- bank/data/ai; then
+            echo '本轮没有题补上点，不提交'
+            exit 0
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add bank/data/ai
+          git commit -m "feat(bank): 老题补洛谷式评测点 $(date -u +%Y-%m-%dT%H:%MZ)"
+          for i in 1 2 3 4 5; do
+            if git pull --rebase --autostash -q origin main && git push -q origin main; then
+              echo "pushed on attempt $i"
+              exit 0
+            fi
+            git rebase --abort 2>/dev/null || true
+            sleep $((i * 8))
+          done
+          echo '五次推送都失败，本次放弃'
+          exit 1

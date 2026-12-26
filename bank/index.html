@@ -925,13 +925,13 @@ window.BANK_DATA = {"generatedAt":"2026-12-20T01:32:30.027Z","stages":[{"code":"
       });
     }
     var arr = [];
-    (p.samples || []).slice(0, 4).forEach(function (s, i) {
+    (p.samples || []).forEach(function (s, i) {
       arr.push({ group: "样例", label: "样例 " + (i + 1), stdin: String(s.in), want: String(s.out) });
     });
-    (p.hidden || []).slice(0, 2).forEach(function (s, i) {
+    (p.hidden || []).forEach(function (s, i) {
       arr.push({ group: "隐藏", label: "隐藏 " + (i + 1), stdin: String(s.in), want: String(s.out) });
     });
-    return arr;
+    return arr.slice(0, 10);
   }
 
   function judgeSection(p) {
