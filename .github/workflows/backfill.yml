@@ -43,9 +43,30 @@ jobs:
           ADM_KEY: ${{ secrets.ADM_KEY || secrets.AMD_API_KEY }}
           ADM_BASE: ${{ secrets.ADM_BASE }}
           ADM_MODEL: DeepSeek-V4.1-Flash
+          # 工作流输入是"用户可控字符串"，只能当数据传给脚本，绝不能拼进 run: 的脚本正文，
+          # 否则 inputs.from 里塞一个 ; curl … 就会被 shell 当命令执行（同 original-gen.yml 的坑）。
+          IN_LIMIT: ${{ inputs.limit || '6' }}
+          IN_FROM: ${{ inputs.from }}
         run: |
-          ARGS="--backfill --limit ${{ inputs.limit || '6' }} --gap 16000"
-          if [ -n "${{ inputs.from }}" ]; then ARGS="$ARGS --from=${{ inputs.from }}"; fi
+          set -eu
+          case "$IN_LIMIT" in
+            ''|*[!0-9]*) LIMIT=6 ;;
+            *) LIMIT=$IN_LIMIT ;;
+          esac
+          if [ "$LIMIT" -lt 1 ] || [ "$LIMIT" -gt 20 ]; then
+            echo "limit 只接受 1~20，收到：$IN_LIMIT" >&2
+            exit 1
+          fi
+          FROM=""
+          if [ -n "${IN_FROM:-}" ]; then
+            case "$IN_FROM" in
+              AI-[0-9][0-9][0-9][0-9]) FROM=$IN_FROM ;;
+              *) echo "from 只接受 AI-0000 形式，收到：$IN_FROM" >&2; exit 1 ;;
+            esac
+          fi
+          ARGS="--backfill --limit=$LIMIT --gap 16000"
+          if [ -n "$FROM" ]; then ARGS="$ARGS --from=$FROM"; fi
+          echo "参数：$ARGS"
           node ai-gen.mjs $ARGS
 
       - name: 提交

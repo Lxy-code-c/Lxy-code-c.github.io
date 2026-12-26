@@ -67,7 +67,8 @@ async function main() {
   const src = path.join(dir, 'sub.cpp');
   const bin = path.join(dir, 'sub');
   await fs.writeFile(src, code);
-  const cc = await run('g++', ['-O2', '-std=c++17', '-o', bin, src], { timeout: 60000 });
+  // 编译同样只给最小环境：别把 job 里的 GITHUB_TOKEN / 上游 API Key 递给编译器
+  const cc = await run('g++', ['-O2', '-std=c++17', '-o', bin, src], { timeout: 60000, env: SAFE_LIM });
   if (cc.err) {
     await fs.rm(dir, { recursive: true, force: true });
     return write({
@@ -92,7 +93,9 @@ async function main() {
       const sq = (x) => "'" + String(x).replace(/'/g, "'\\''") + "'";
       const shell = ['cd ' + sq(dir), 'ulimit -v ' + ((memMb + 512) * 1024),
         '/usr/bin/time -f "%e|%M" timeout ' + limitSec + ' ' + sq(bin) + ' < ' + sq(inFile) + ' > ' + sq(outFile) + ' 2> ' + sq(outFile + '.tm')].join(' && ');
-      const r = await run('bash', ['-c', shell], { timeout: (limitSec + 15) * 1000 });
+      // 这里必须和下面的 fallback 分支用同一套最小环境：Actions 里这条分支才是常态，
+      // 漏传 env 就等于把 GITHUB_TOKEN（contents: write）直接交给玩家代码。
+      const r = await run('bash', ['-c', shell], { timeout: (limitSec + 15) * 1000, env: SAFE_LIM });
       try {
         const tail = (await fs.readFile(outFile + '.tm', 'utf8')).trim().split('\n').filter(Boolean).pop() || '';
         const m = tail.match(/([\d.]+)\|(\d+)/);
