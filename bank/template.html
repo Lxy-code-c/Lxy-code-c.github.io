@@ -897,24 +897,31 @@ window.BANK_DATA = __BANK_DATA__;
     return '<section class="sec"><h4>' + title + "</h4>" + html + "</section>";
   }
 
-  // ===== 在线评测（洛谷式评测点）：借公开的 Wandbox 编译运行，不需要登录 =====
+  // ===== 在线评测（学洛谷：多评测点 + 逐点判分 + 真实用时/内存）=====
+  // 两种模式：
+  //   快速模式：借公开的 Wandbox 编译运行，只判答案对不对（它不回报耗时和内存）
+  //   严格模式：用你自己的 GitHub 令牌触发 Actions 判题，量出真实毫秒与 MB，
+  //             能判「时间超限 / 内存超限」。令牌只存在本机浏览器，不进仓库。
   var JUDGE_API = "https://wandbox.org/api/compile.json";
-  var JUDGE_KEY = "bank.judge.";
+  var JUDGE_CODE_KEY = "bank.judge.";
   var JUDGE_LOG = "bank.subm.";
+  var JUDGE_TOKEN = "bank.judge.token";
+  var JUDGE_MODE = "bank.judge.mode";
+  var GH_REPO = "Lxy-code-c/Lxy-code-c.github.io";
+  var GH_RESULT_REF = "judge-results";
+  var VERDICT_CN = { AC: "通过", WA: "答案错误", TLE: "时间超限", MLE: "内存超限", RE: "运行错误", CE: "编译错误" };
   var judgeNorm = function (s) {
     return String(s == null ? "" : s).replace(/\r/g, "").split("\n")
       .map(function (x) { return x.replace(/[ \t]+$/g, ""); }).join("\n").replace(/\s+$/, "");
   };
+  var lsGet = function (k) { try { return localStorage.getItem(k) || ""; } catch (e) { return ""; } };
+  var lsSet = function (k, v) { try { if (v) localStorage.setItem(k, v); else localStorage.removeItem(k); } catch (e) {} };
+  var b64utf8 = function (s) { return btoa(unescape(encodeURIComponent(s))); };
 
   function judgePoints(p) {
     if (p.tests && p.tests.length) {
       return p.tests.map(function (t, i) {
-        return {
-          group: t.group || "评测点",
-          label: t.label || ("第 " + (i + 1) + " 点"),
-          stdin: String(t.in),
-          want: String(t.out),
-        };
+        return { group: t.group || "评测点", label: t.label || ("第 " + (i + 1) + " 点"), stdin: String(t.in), want: String(t.out) };
       });
     }
     var arr = [];
@@ -935,13 +942,20 @@ window.BANK_DATA = __BANK_DATA__;
     pts.forEach(function (x) { groups[x.group] = (groups[x.group] || 0) + 1; });
     var gtxt = Object.keys(groups).map(function (k) { return k + " " + groups[k] + " 个"; }).join(" · ");
     var per = pts.length ? (Math.round((100 / pts.length) * 10) / 10) : 0;
+    var hasToken = lsGet(JUDGE_TOKEN).length >= 20;
+    var mode = lsGet(JUDGE_MODE) || (hasToken ? "strict" : "quick");
     return '<div class="judge">' +
       '<div class="prose"><p>共 <b>' + pts.length + "</b> 个评测点（" + gtxt + "），每点 " + per + " 分，满分 100。" +
-      (tm ? "标注时限 " + (tm / 1000).toFixed(1).replace(/\.0$/, "") + " 秒 / " + mm + " MB，<b>在线评测不卡时限</b>，时限只作参考。" : "") +
-      "编译运行由公开的 Wandbox 完成，逐点出结果，慢一点属正常。</p></div>" +
+      (tm ? "时限 <b>" + (tm / 1000).toFixed(1).replace(/\.0$/, "") + " 秒</b> / 内存 <b>" + mm + " MB</b>。" : "") +
+      "快速模式只判答案；要看真实耗时、内存并判超时超限，用严格模式。</p></div>" +
       '<textarea id="judgeCode" spellcheck="false" placeholder="// 在这里贴你的 C++ 代码"></textarea>' +
+      '<div class="link-row">' +
+        '<label class="chk"><input type="radio" name="jmode" value="quick"' + (mode === "quick" ? " checked" : "") + ">快速（第三方在线编译，约 10 秒/点）</label>" +
+        '<label class="chk"><input type="radio" name="jmode" value="strict"' + (mode === "strict" ? " checked" : "") + (hasToken ? "" : " disabled") + ">严格（Actions 判题，测真实 ms / MB）</label>" +
+        '<button class="btn" type="button" id="judgeToken" style="height:28px;padding:0 10px">' + (hasToken ? "已存令牌（点击更换/清除）" : "填入 GitHub 令牌") + "</button>" +
+      "</div>" +
       '<div class="link-row"><button class="btn primary" id="judgeRun" type="button">提交评测</button>' +
-      '<span class="judge-status" id="judgeStatus">还没提交</span></div>' +
+      '<span class="judge-status" id="judgeStatus">' + (hasToken ? "" : "严格模式需要一个只含 Actions:write + Contents:write 的细粒度令牌") + "</span></div>" +
       '<div class="judge-results" id="judgeResults"></div>' +
       '<div id="judgeSubm"></div>' +
       "</div>";
@@ -968,8 +982,34 @@ window.BANK_DATA = __BANK_DATA__;
     }).catch(function (e) { clearTimeout(timer); throw e; });
   }
 
+  // 严格模式：把代码交给自己的 GitHub Actions 判题，再去公开分支轮询结果
+  function strictDispatch(token, payloadB64) {
+    return fetch("https://api.github.com/repos/" + GH_REPO + "/actions/workflows/judge.yml/dispatches", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: "Bearer " + token,
+        Accept: "application/vnd.github+json",
+        "X-Requested-With": "XMLHttpRequest",
+      },
+      body: JSON.stringify({ ref: "main", inputs: { payload: payloadB64 } }),
+    }).then(function (r) {
+      if (r.status === 401) throw new Error("令牌已失效，请重新填入");
+      if (r.status === 403) throw new Error("令牌权限不够（需要 Actions:write + Contents:write）");
+      if (r.status === 404) throw new Error("找不到 judge.yml，可能还没部署到 main");
+      if (!r.ok) throw new Error("GitHub 返回 " + r.status);
+      return r;
+    });
+  }
+
+  function strictFetch(nonce) {
+    return fetch("https://raw.githubusercontent.com/" + GH_REPO + "/" + GH_RESULT_REF + "/judge/" + nonce + ".json?cb=" + Date.now(), { cache: "no-store" })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .catch(function () { return null; });
+  }
+
   function readSubm(id) {
-    try { return JSON.parse(localStorage.getItem(JUDGE_LOG + id) || "[]") || []; } catch (e) { return []; }
+    try { return JSON.parse(lsGet(JUDGE_LOG + id) || "[]") || []; } catch (e) { return []; }
   }
 
   function renderSubm(id) {
@@ -977,24 +1017,87 @@ window.BANK_DATA = __BANK_DATA__;
     if (!box) return;
     var rows = readSubm(id);
     if (!rows.length) { box.innerHTML = ""; return; }
-    box.innerHTML = '<div class="subm-title">提交记录（本机保存，只留最近 5 次）</div><div class="subm-list">' +
+    box.innerHTML = '<div class="subm-title">提交记录（本机保存，最近 5 次）</div><div class="subm-list">' +
       rows.map(function (r) {
         var cls = r.score >= 100 ? "ok" : (r.score > 0 ? "mid" : "bad");
-        return '<div class="subm-row ' + cls + '"><span>' + esc(r.time) + "</span><span>" + r.pass + " / " + r.total +
-          " 点</span><b>" + r.score + " 分</b></div>";
+        return '<div class="subm-row ' + cls + '"><span>' + esc(r.time) + "</span><span>" +
+          (r.mode === "strict" ? "严格" : "快速") + " · " + r.pass + "/" + r.total + " 点</span><b>" + r.score + " 分</b></div>";
       }).join("") + "</div>";
+  }
+
+  function noteSubmit(p, res) {
+    var hist = readSubm(p.id);
+    hist.unshift({
+      time: new Date().toLocaleString("zh-CN"), score: res.score,
+      pass: res.passed, total: res.total, mode: res.mode,
+    });
+    lsSet(JUDGE_LOG + p.id, JSON.stringify(hist.slice(0, 5)));
+    renderSubm(p.id);
+  }
+
+  function strictRow(t, r) {
+    var ok = r.verdict === "AC";
+    var cls = ok ? "ok" : (r.verdict === "CE" ? "" : "bad");
+    var html = '<div class="cap2"><span>' + esc(t.group) + " · " + esc(t.label) + "</span><span>" +
+      (VERDICT_CN[r.verdict] || r.verdict) + "</span></div>";
+    html += '<div class="cap2" style="font-weight:400;color:var(--muted);margin-top:2px"><span>用时 ' +
+      (r.ms == null ? "?" : r.ms + " ms") + "</span><span>内存 " + (r.memMb == null ? "?" : r.memMb + " MB") +
+      "</span><span>数据 " + (r.inputKb == null ? "?" : r.inputKb + " KB") + "</span></div>";
+    if (!ok && (r.want || r.got)) {
+      html += "<pre>期望：\n" + esc(String(r.want || "").slice(0, 240)) + "\n\n你的：" + esc(String(r.got || "").slice(0, 240)) + "</pre>";
+    }
+    if (r.compileErrorText) html += "<pre>" + esc(r.compileErrorText) + "</pre>";
+    return '<div class="judge-row ' + cls + '">' + html + "</div>";
   }
 
   function bindJudge(p) {
     var ta = $("judgeCode"), runBtn = $("judgeRun"), st = $("judgeStatus"), box = $("judgeResults");
     if (!ta || !runBtn) return;
-    var key = JUDGE_KEY + p.id;
-    try { ta.value = localStorage.getItem(key) || ""; } catch (e) {}
+    var key = JUDGE_CODE_KEY + p.id;
+    ta.value = lsGet(key);
     renderSubm(p.id);
     var saveTimer = null;
     ta.addEventListener("input", function () {
       clearTimeout(saveTimer);
-      saveTimer = setTimeout(function () { try { localStorage.setItem(key, ta.value); } catch (e) {} }, 400);
+      saveTimer = setTimeout(function () { lsSet(key, ta.value); }, 400);
+    });
+    var tk = $("judgeToken");
+    if (tk) {
+      tk.addEventListener("click", function () {
+        var cur = lsGet(JUDGE_TOKEN);
+        if (cur) {
+          var clear = window.confirm("已经存了一个令牌（结尾 " + cur.slice(-4) + "）。\n点「确定」清除它，点「取消」留着自己用。");
+          if (clear) {
+            lsSet(JUDGE_TOKEN, "");
+            toast("令牌已清除");
+            $("mBody").innerHTML = "";
+            openDetail(p.id);
+          }
+          return;
+        }
+        var v = window.prompt(
+          "填入一个只授权这一个仓库、只勾 Actions:write 与 Contents:write 的 fine-grained 令牌（格式 github_pat_...）。\n\n" +
+          "它只会存在你这台电脑的浏览器里，提交评测时直接发给 api.github.com，不会写进仓库或发给别的网站。\n" +
+          "风险：拿到这个令牌的人能触发你的工作流、往 judge-results 分支推文件（动不了你的题库内容）。",
+          ""
+        );
+        v = String(v || "").trim();
+        if (!v) return;
+        if (v.length < 20) { toast("看起来不像令牌"); return; }
+        lsSet(JUDGE_TOKEN, v);
+        lsSet(JUDGE_MODE, "strict");
+        toast("令牌已存到本机");
+        $("mBody").innerHTML = "";
+        openDetail(p.id);
+      });
+    }
+
+    function pickedMode() {
+      var el = document.querySelector('input[name="jmode"]:checked');
+      return el ? el.value : "quick";
+    }
+    [].forEach.call(document.querySelectorAll('input[name="jmode"]'), function (rb) {
+      rb.addEventListener("change", function () { lsSet(JUDGE_MODE, rb.value); });
     });
 
     runBtn.addEventListener("click", function () {
@@ -1002,10 +1105,17 @@ window.BANK_DATA = __BANK_DATA__;
       if (!code) { toast("先把代码贴进来"); return; }
       var pts = judgePoints(p);
       if (!pts.length) return;
+      if (pickedMode() === "strict") return goStrict(code, pts);
+      return goQuick(code, pts);
+    });
+
+    // ---- 快速模式：第三方在线编译，只判答案 ----
+    function goQuick(code, pts) {
+      var token = "";
       runBtn.disabled = true;
       box.innerHTML = "";
       st.textContent = "编译并运行中…";
-      var rows = pts.map(function (t, i) {
+      var rows = pts.map(function (t) {
         var d = document.createElement("div");
         d.className = "judge-row";
         d.innerHTML = '<div class="cap2"><span>' + esc(t.group) + " · " + esc(t.label) + "</span><span>等待</span></div>";
@@ -1013,22 +1123,12 @@ window.BANK_DATA = __BANK_DATA__;
         return d;
       });
       var pass = 0, done = 0, stop = false, idx = 0;
-      function finish() {
-        var score = Math.round((pass / pts.length) * 100);
-        runBtn.disabled = false;
-        st.textContent = pass + " / " + pts.length + " 点通过 · " + score + " 分";
-        var hist = readSubm(p.id);
-        hist.unshift({ time: new Date().toLocaleString("zh-CN"), score: score, pass: pass, total: pts.length });
-        try { localStorage.setItem(JUDGE_LOG + p.id, JSON.stringify(hist.slice(0, 5))); } catch (e) {}
-        renderSubm(p.id);
-      }
       function worker() {
-        if (stop) return Promise.resolve();
-        if (idx >= pts.length) return Promise.resolve();
+        if (stop || idx >= pts.length) return Promise.resolve();
         var i = idx++;
-        var t = pts[i];
-        var row = rows[i];
+        var t = pts[i], row = rows[i], t0 = Date.now();
         return runOnWandbox(code, t.stdin).then(function (r) {
+          var ms = Date.now() - t0;
           if (r.compileError) {
             row.className = "judge-row bad";
             row.innerHTML = '<div class="cap2"><span>' + esc(t.group) + " · " + esc(t.label) + '</span><span>编译错误</span></div><pre>' + esc(r.compileError.slice(0, 1200)) + "</pre>";
@@ -1040,11 +1140,9 @@ window.BANK_DATA = __BANK_DATA__;
           if (ok) pass++;
           row.className = "judge-row " + (ok ? "ok" : "bad");
           var html = '<div class="cap2"><span>' + esc(t.group) + " · " + esc(t.label) + "</span><span>" +
-            (ok ? "通过" : (r.runError ? "运行错误" : "答案错误")) + "</span></div>";
-          if (!ok) {
-            html += "<pre>期望：\n" + esc(want.slice(0, 240)) + "\n\n实际：\n" +
-              esc((got + (r.runError ? "\n" + r.runError : "")).slice(0, 240)) + "</pre>";
-          }
+            (ok ? "通过" : (r.runError ? "运行错误" : "答案错误")) + "</span></div>" +
+            '<div class="cap2" style="font-weight:400;color:var(--muted);margin-top:2px"><span>本次往返 ' + ms + " ms（含网络与编译，不等于程序运行时间）</span></div>";
+          if (!ok) html += "<pre>期望：\n" + esc(want.slice(0, 240)) + "\n\n你的：\n" + esc((got + (r.runError ? "\n" + r.runError : "")).slice(0, 240)) + "</pre>";
           row.innerHTML = html;
         }).then(function () {
           done++;
@@ -1054,14 +1152,64 @@ window.BANK_DATA = __BANK_DATA__;
           stop = true;
           row.className = "judge-row bad";
           row.innerHTML = '<div class="cap2"><span>' + esc(t.group) + " · " + esc(t.label) + '</span><span>评测失败</span></div><pre>' +
-            esc("评测服务连不上：" + String((e && e.message) || e).slice(0, 80)) + "</pre>";
+            esc("评测服务连不上：" + String((e && e.message) || e).slice(0, 90)) + "</pre>";
         });
       }
-      Promise.all([worker(), worker()]).then(function () {
-        if (stop && done === 0) { runBtn.disabled = false; st.textContent = "评测没跑起来，稍后再试"; return; }
-        finish();
+      function finish() {
+        runBtn.disabled = false;
+        if (stop && pass === 0 && done === 0) { st.textContent = "评测没跑起来，稍后再试"; return; }
+        var score = Math.round((pass / pts.length) * 100);
+        st.textContent = pass + " / " + pts.length + " 点通过 · " + score + " 分（快速模式不判时限和内存）";
+        noteSubmit(p, { score: score, passed: pass, total: pts.length, mode: "quick" });
+      }
+      Promise.all([worker(), worker()]).then(finish);
+    }
+
+    // ---- 严格模式：交给自己的 Actions，量真实毫秒和 MB ----
+    function goStrict(code, pts) {
+      var token = lsGet(JUDGE_TOKEN);
+      if (token.length < 20) { toast("先点「填入 GitHub 令牌」"); return; }
+      if (code.length > 40000) { toast("代码超过 40KB，严格模式发不出去"); return; }
+      var nonce = "s" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+      runBtn.disabled = true;
+      box.innerHTML = '<div class="judge-row"><div class="cap2"><span>严格模式</span><span>排队中</span></div>' +
+        '<div class="cap2" style="font-weight:400;color:var(--muted)"><span>Actions 判题要开机器、装编译器，通常 1~2 分钟</span></div></div>';
+      st.textContent = "提交到 Actions…";
+      var payload = b64utf8(JSON.stringify({ v: 1, id: p.id, nonce: nonce, code: code }));
+      strictDispatch(token, payload).then(function () {
+        var tries = 0;
+        return new Promise(function (resolve, reject) {
+          function poll() {
+            tries++;
+            if (tries > 90) return reject(new Error("等太久没出结果，可能工作流被跳过了"));
+            strictFetch(nonce).then(function (res) {
+              if (res && res.ok) return resolve(res);
+              if (res && res.error) return reject(new Error(res.error));
+              st.textContent = "判题中…已等 " + (tries * 4) + " 秒";
+              setTimeout(poll, 4000);
+            }).catch(reject);
+          }
+          setTimeout(poll, 6000);
+        });
+      }).then(function (res) {
+        runBtn.disabled = false;
+        var lim = (p.limitsMeta || {});
+        st.textContent = res.passed + " / " + res.total + " 点通过 · " + res.score + " 分 · 判定 " + (VERDICT_CN[res.verdict] || res.verdict) +
+          "（时限 " + (res.timeMs || lim.timeMs || 1000) + " ms / " + (res.memoryMb || lim.memoryMb || 256) + " MB）";
+        var byLabel = {};
+        (res.results || []).forEach(function (r) { byLabel[r.group + "|" + r.label] = r; });
+        box.innerHTML = pts.map(function (t) {
+          var r = byLabel[t.group + "|" + t.label];
+          if (!r) return '<div class="judge-row"><div class="cap2"><span>' + esc(t.group) + " · " + esc(t.label) + '</span><span>没跑到</span></div></div>';
+          if (res.verdict === "CE" && res.compileError) r = Object.assign({}, r, { verdict: "CE", compileErrorText: res.compileError.slice(0, 1200) });
+          return strictRow(t, r);
+        }).join("");
+        noteSubmit(p, { score: res.score, passed: res.passed, total: res.total, mode: "strict" });
+      }).catch(function (e) {
+        runBtn.disabled = false;
+        st.textContent = "严格模式失败：" + String((e && e.message) || e).slice(0, 80);
       });
-    });
+    }
   }
 
   function openDetail(id) {

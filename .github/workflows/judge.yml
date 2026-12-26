@@ -1,0 +1,99 @@
+name: Judge submission (strict mode)
+
+# 严格模式判题：玩家的代码在 GitHub 官方 runner 里真编译真运行，
+# 用 /usr/bin/time 量出每组数据的真实耗时（毫秒）与峰值内存（MB），
+# 再和题目自带的 timeMs / memoryMb 比，给出 AC / WA / TLE / MLE / RE。
+# 浏览器里做不到这件事（第三方在线执行服务不回报耗时和内存），
+# 所以「时间超限 / 内存超限」这两条只能由这里判。
+#
+# 触发：由题库网页用你自己的 fine-grained token 调 workflow_dispatch，
+# 令牌只存在你自己的浏览器 localStorage，不进仓库、不进代码。
+# 结果：写到公开分支 judge-results 的 judge/<nonce>.json，网页轮询取回。
+# 这个工作流不读任何 secret（GITHUB_TOKEN 只用于推结果分支）。
+
+on:
+  workflow_dispatch:
+    inputs:
+      payload:
+        description: 'base64(JSON：{id, nonce, code})'
+        required: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: judge-${{ github.run_id }}
+  cancel-in-progress: false
+
+jobs:
+  judge:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: 解码请求
+        env:
+          PAYLOAD: ${{ inputs.payload }}
+        run: |
+          set -e
+          node -e '
+            const fs = require("fs");
+            const b64 = (process.env.PAYLOAD || "").trim();
+            if (!b64) { console.error("payload 为空"); process.exit(1); }
+            if (b64.length > 120000) { console.error("payload 过大（>120KB）"); process.exit(1); }
+            let j;
+            try { j = JSON.parse(Buffer.from(b64, "base64").toString("utf8")); }
+            catch (e) { console.error("payload 不是合法 base64 JSON"); process.exit(1); }
+            if (!/^AI-\d{4}$/.test(String(j.id || ""))) { console.error("题号不合法"); process.exit(1); }
+            if (!/^[A-Za-z0-9_.-]{4,40}$/.test(String(j.nonce || ""))) { console.error("nonce 不合法"); process.exit(1); }
+            if (typeof j.code !== "string" || !j.code.trim() || j.code.length > 80000) {
+              console.error("代码为空或超过 80KB"); process.exit(1);
+            }
+            fs.writeFileSync("/tmp/req.json", JSON.stringify(j));
+            console.log("收到提交：题目 " + j.id + "，代码 " + j.code.length + " 字节");
+          '
+
+      - name: 编译运行并判题
+        run: |
+          set -e
+          /usr/bin/time -f "time 工具自检：%e s / %M KB" bash -c 'echo ok' || true
+          node bank/judge-run.mjs --req /tmp/req.json --out /tmp/res.json
+          node -e '
+            const d = JSON.parse(require("fs").readFileSync("/tmp/res.json", "utf8"));
+            if (!d.ok) { console.error("判题失败：" + (d.error || "")); process.exit(1); }
+            console.log("判定 " + d.verdict + " · " + d.score + " 分 · " + d.passed + "/" + d.total +
+              " 点 · 时限 " + d.timeMs + "ms/" + d.memoryMb + "MB");
+            (d.results || []).forEach(r => console.log("  " + r.group + " " + r.label + " → " + r.verdict +
+              " (" + r.ms + "ms, " + r.memMb + "MB)"));
+          '
+
+      - name: 结果推到公开分支
+        run: |
+          set -e
+          NONCE=$(node -e 'process.stdout.write(String(JSON.parse(require("fs").readFileSync("/tmp/req.json","utf8")).nonce))')
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          if git ls-remote --exit-code --heads origin judge-results >/dev/null 2>&1; then
+            git fetch -q origin judge-results
+            git checkout -q -B judge-results FETCH_HEAD
+          else
+            git checkout -q --orphan judge-results
+            git rm -rqf --cached . >/dev/null 2>&1 || true
+            find . -mindepth 1 -maxdepth 1 ! -name '.git' -exec rm -rf {} +
+          fi
+          mkdir -p judge
+          cp /tmp/res.json "judge/$NONCE.json"
+          # 只留最近 200 份结果，分支不会越长越大
+          ls -1t judge/*.json 2>/dev/null | tail -n +201 | xargs -r rm -f
+          git add -A judge
+          git commit -q -m "judge result $NONCE [skip ci]" || echo '没有变化可提交'
+          for i in 1 2 3 4 5; do
+            if git push -q origin HEAD:judge-results; then echo "pushed (attempt $i)"; exit 0; fi
+            echo "push 第 $i 次失败，重试"
+            git fetch -q origin judge-results 2>/dev/null || true
+            git rebase -q FETCH_HEAD 2>/dev/null || git rebase --abort 2>/dev/null || true
+            sleep $((i * 5))
+          done
+          echo '五次推送都失败'
+          exit 1

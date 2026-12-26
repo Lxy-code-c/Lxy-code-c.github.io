@@ -445,7 +445,7 @@ async function stressTest(q) {
       if (!out.problems.length && vals.length >= 2 && new Set(vals).size > 1) {
         out.problems.push('满规模数据上各解法输出不一致（大数据才暴露的多解或溢出问题）');
       }
-      if (!out.problems.length && vals.length && inp.length <= (600 << 10) && vals[0].length < 120000) {
+      if (!out.problems.length && vals.length && inp.length <= (160 << 10) && vals[0].length < 120000) {
         out.tests.push({ group: '极限', label: '满规模数据（' + kb + 'KB）', in: inp, out: vals[0] });
       }
     }
