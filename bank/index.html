@@ -463,7 +463,17 @@ window.BANK_DATA = {"generatedAt":"2026-12-20T01:32:30.027Z","stages":[{"code":"
   }
   var STAGES = window.BANK_DATA.stages || [];
   var LGU = null;
-  try { LGU = JSON.parse(localStorage.getItem("cspj-bank-luogu") || "null"); } catch (e) { LGU = null; }
+  try { LGU = normalizeLgu(JSON.parse(localStorage.getItem("cspj-bank-luogu") || "null")); } catch (e) { LGU = null; }
+  // localStorage 谁都能改（任何一处脚本都能写），读回来先按结构收一遍：
+  // uid 必须是正整数，name 只当字符串截断，passed 只留字符串 id —— 免得被当 HTML 塞进页面。
+  function normalizeLgu(v) {
+    if (!v || typeof v !== "object") return null;
+    var uid = Number(v.uid);
+    if (!isFinite(uid) || uid <= 0 || Math.floor(uid) !== uid) return null;
+    var passed = Array.isArray(v.passed) ? v.passed.filter(function (x) { return typeof x === "string"; }) : [];
+    return { uid: uid, name: String(v.name == null ? "" : v.name).slice(0, 60), passed: passed,
+      syncedAt: typeof v.syncedAt === "string" ? v.syncedAt : new Date().toISOString() };
+  }
   function lguSet() {
     var s = {};
     if (LGU && LGU.passed) LGU.passed.forEach(function (p) { s[p] = true; });
@@ -784,12 +794,12 @@ window.BANK_DATA = {"generatedAt":"2026-12-20T01:32:30.027Z","stages":[{"code":"
   function renderBind() {
     var el = $("bindBody");
     if (LGU) {
-      el.innerHTML = '<div class="prose"><p>已绑定 <b>' + esc(LGU.name) + "</b>（UID " + LGU.uid + "），读到 <b>" +
+      el.innerHTML = '<div class="prose"><p>已绑定 <b>' + esc(LGU.name) + "</b>（UID " + esc(LGU.uid) + "），读到 <b>" +
         (LGU.passed || []).length + "</b> 道已 AC，最近同步 " + new Date(LGU.syncedAt).toLocaleString("zh-CN") + "。</p>" +
         '<p style="font-size:12.5px;color:var(--muted)">本站只读取你设为公开的做题记录，不接触密码和 Cookie；解除绑定会删掉本机保存的这份列表。</p></div>' +
         '<div class="link-row"><button class="btn primary" id="bindRefresh" type="button">刷新 AC</button>' +
         '<button class="btn" id="bindClear" type="button">解除绑定</button>' +
-        '<a class="btn" href="https://www.luogu.com.cn/user/' + LGU.uid + '" target="_blank" rel="noopener">打开洛谷主页</a></div>';
+        '<a class="btn" href="https://www.luogu.com.cn/user/' + encodeURIComponent(LGU.uid) + '" target="_blank" rel="noopener">打开洛谷主页</a></div>';
       $("bindRefresh").addEventListener("click", function () { syncLuogu(LGU.uid); });
       $("bindClear").addEventListener("click", function () {
         LGU = null; saveLgu(); renderBind(); refreshAll(); toast("已解除绑定");
