@@ -12,9 +12,9 @@ on:
   workflow_dispatch:
     inputs:
       limit:
-        description: '本轮最多补几道题（建议 4~8）'
+        description: '本轮最多补几道题（一轮跑到底就好，连发多轮会互相取消）'
         required: false
-        default: '6'
+        default: '16'
       from:
         description: '从哪个题号开始（留空从头开始）'
         required: false
@@ -23,6 +23,7 @@ on:
 permissions:
   contents: write
 
+# 提醒：不要连发多个 run，同一并发组里后发的会把先发的取消掉（2026-12-26 实测两轮被取消）
 concurrency:
   group: backfill
   cancel-in-progress: false

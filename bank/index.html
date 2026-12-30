@@ -965,7 +965,7 @@ window.BANK_DATA = {"generatedAt":"2026-12-20T01:32:30.027Z","stages":[{"code":"
         '<button class="btn" type="button" id="judgeToken" style="height:28px;padding:0 10px">' + (hasToken ? "已存令牌（点击更换/清除）" : "填入 GitHub 令牌") + "</button>" +
       "</div>" +
       '<div class="link-row"><button class="btn primary" id="judgeRun" type="button">提交评测</button>' +
-      '<span class="judge-status" id="judgeStatus">' + (hasToken ? "" : "严格模式需要一个只含 Actions:write + Contents:write 的细粒度令牌") + "</span></div>" +
+      '<span class="judge-status" id="judgeStatus">' + (hasToken ? "" : "严格模式需要一个只勾 Actions:write 的细粒度令牌") + "</span></div>" +
       '<div class="judge-results" id="judgeResults"></div>' +
       '<div id="judgeSubm"></div>' +
       "</div>";
@@ -1005,7 +1005,7 @@ window.BANK_DATA = {"generatedAt":"2026-12-20T01:32:30.027Z","stages":[{"code":"
       body: JSON.stringify({ ref: "main", inputs: { payload: payloadB64 } }),
     }).then(function (r) {
       if (r.status === 401) throw new Error("令牌已失效，请重新填入");
-      if (r.status === 403) throw new Error("令牌权限不够（需要 Actions:write + Contents:write）");
+      if (r.status === 403) throw new Error("令牌权限不够：这一个仓库要勾 Actions:write");
       if (r.status === 404) throw new Error("找不到 judge.yml，可能还没部署到 main");
       if (!r.ok) throw new Error("GitHub 返回 " + r.status);
       return r;
@@ -1086,9 +1086,9 @@ window.BANK_DATA = {"generatedAt":"2026-12-20T01:32:30.027Z","stages":[{"code":"
           return;
         }
         var v = window.prompt(
-          "填入一个只授权这一个仓库、只勾 Actions:write 与 Contents:write 的 fine-grained 令牌（格式 github_pat_...）。\n\n" +
+          "填入一个只授权这一个仓库、权限只勾 Actions:write 的 fine-grained 令牌（格式 github_pat_...）。\n\n" +
           "它只会存在你这台电脑的浏览器里，提交评测时直接发给 api.github.com，不会写进仓库或发给别的网站。\n" +
-          "风险：拿到这个令牌的人能触发你的工作流、往 judge-results 分支推文件（动不了你的题库内容）。",
+          "推结果用的是工作流自带的临时凭据，所以不必给 Contents 权限；万一提示推送失败，再补一个 Contents:write。\n风险只在于：拿到令牌的人能触发你的工作流，烧掉一点 Actions 时间。",
           ""
         );
         v = String(v || "").trim();

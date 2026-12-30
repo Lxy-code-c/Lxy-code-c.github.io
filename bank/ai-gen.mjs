@@ -635,6 +635,9 @@ async function oneTask(t, id, stats, lvl) {
 // 三解与暴力在小数据一致、中等数据不崩、满规模不超时，才把新点写进 tests[]。
 async function backfill() {
   const limit = Number((args.find((a) => a.startsWith('--limit=')) || '').split('=')[1] || 8);
+  // 截止时间（分钟）：到点就收尾提交，别等 workflow 的 40 分钟硬超时把已补好的全丢掉
+  const deadlineMin = Number((args.find((a) => a.startsWith('--deadline=')) || '').split('=')[1] || 32);
+  const hardStop = Date.now() + deadlineMin * 60000;
   const from = (args.find((a) => a.startsWith('--from=')) || '').split('=')[1] || '';
   const files = (await fs.readdir(OUT_DIR)).filter((f) => /^AI-\d+\.json$/.test(f)).sort();
   const todo = [];
@@ -648,7 +651,9 @@ async function backfill() {
   }
   console.log('缺评测点的题：' + todo.length + ' 道，本轮最多补 ' + limit + ' 道');
   let done = 0; const fail = [];
+  let hitDeadline = false;
   for (const p of todo.slice(0, limit)) {
+    if (Date.now() > hardStop) { hitDeadline = true; console.log('到截止时间，剩余 ' + (todo.length - done - fail.length) + ' 道下轮再补'); break; }
     const t0 = Date.now();
     const ask = {
       title: p.title, statement: p.statement, input: p.input, output: p.output, limits: p.limits || '',
@@ -694,7 +699,8 @@ async function backfill() {
     const cnt = (g) => p.tests.filter((x) => x.group === g).length;
     console.log('✅ ' + p.id + ' ' + p.title + ' → ' + p.tests.length + ' 点（基础' + cnt('基础') + '/进阶' + cnt('进阶') + '/极限' + cnt('极限') + '，' + ((Date.now() - t0) / 1000).toFixed(0) + 's）');
   }
-  console.log('\n补完 ' + done + ' 道；未成功 ' + fail.length + ' 道');
+  console.log('\n补完 ' + done + ' 道；未成功 ' + fail.length + ' 道' + (hitDeadline ? '（被截止时间截断）' : '') +
+    (todo.length > done + fail.length + (hitDeadline ? 0 : 0) ? '；待补总数 ' + todo.length : ''));
   for (const x of fail) console.log(' - ' + x);
 }
 
