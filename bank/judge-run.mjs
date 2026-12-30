@@ -39,11 +39,13 @@ async function main() {
   let req;
   try { req = JSON.parse(await fs.readFile(REQ, 'utf8')); } catch { return write({ ok: false, error: 'req.json 读不到或不是合法 JSON' }); }
   const id = String(req.id || '');
-  if (!/^AI-\d{4}$/.test(id)) return write({ ok: false, error: '题号不合法' });
+  if (!/^(AI|GEN)-\d{4}$/.test(id)) return write({ ok: false, error: '题号不合法' });
   const code = String(req.code || '');
   if (!code.trim() || code.length > 80000) return write({ ok: false, error: '代码为空或超过 80 KB' });
 
-  const probPath = path.join(process.cwd(), 'bank/data/ai', id + '.json');
+  // AI- 在 data/ai，GEN- 在 data/generated（题族原创题，量最大的一块）
+  const sub = id.indexOf('GEN-') === 0 ? 'generated' : 'ai';
+  const probPath = path.join(process.cwd(), 'bank/data', sub, id + '.json');
   let prob;
   try { prob = JSON.parse(await fs.readFile(probPath, 'utf8')); } catch { return write({ ok: false, error: '题库里找不到 ' + id }); }
   if (!/^[\w.-]+$/.test(String(req.nonce || ''))) return write({ ok: false, error: 'nonce 不合法' });
