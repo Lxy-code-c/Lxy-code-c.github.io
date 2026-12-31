@@ -13,7 +13,9 @@
  *   - 详情单独落盘，manifest 只存元数据，题库首屏不会被撑大。
  */
 import { mkdir, writeFile, readFile, rm } from 'node:fs/promises';
-import { existsSync } from 'node:fs';
+import { existsSync, mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { makeCompiler, attachTests, limitsFor } from './gen/attach-tests.mjs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { FAMILIES_A } from './gen/families-a.mjs';
@@ -70,6 +72,9 @@ for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 
 
 const batchAt = new Date().toISOString();
 const made = [];
+const tmpBin = mkdtempSync(join(tmpdir(), 'genbin-'));
+const need = makeCompiler(tmpBin);
+const noTests = [];
 let seq = manifest.next;
 
 for (let k = 0; k < count; k++) {
@@ -102,6 +107,20 @@ for (let k = 0; k < count; k++) {
     solution: fam.intro,
     code: approaches[0].code,
   };
+  // 天生带评测点：新题一落地就是 4 个点（1~2 个内联样例 + 2 进阶 + 1 极限），
+  // 否则每天新增 40 道会把已补好的 660 道稀释回去。挂点前先做 JS/C++ 交叉验证。
+  if (fam && fam.samples) {
+    const res = attachTests(item, fam, need, { runTimeout: 8000 });
+    if (res.ok) {
+      item.tests = res.tests;
+      item.limitsMeta = limitsFor(res.maxRefMs);
+      item.metaTests = { at: batchAt.slice(0, 10), how: '题族 samples() 现算 + 本族 C++ 标程交叉验证', points: res.tests.length };
+    } else {
+      noTests.push(item.id + ' ' + res.reason);
+      // 挂不上就退回只有样例，判题仍可用，只是没有极限点
+      item.metaTests = { at: batchAt.slice(0, 10), failed: res.reason };
+    }
+  }
   made.push(item);
 }
 
@@ -151,5 +170,7 @@ manifest.next = seq;
 manifest.updatedAt = batchAt;
 await writeFile(manifestPath, JSON.stringify(manifest, null, 1) + '\n', 'utf8');
 
+rmSync(tmpBin, { recursive: true, force: true });
+if (noTests.length) console.log('⚠ 本批有 ' + noTests.length + ' 题没挂上极限点：\n  ' + noTests.slice(0, 6).join('\n  '));
 console.log(`本批 ${made.length} 题已生成（seed=${seed}），累计 ${manifest.items.length} 题${dropped ? `（淘汰最老 ${dropped} 题）` : ''}`);
 for (const it of made) console.log(`  ${it.id}  ${it.title}  [${it.family}]`);
