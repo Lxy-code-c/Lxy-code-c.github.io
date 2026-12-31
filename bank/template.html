@@ -753,6 +753,8 @@ window.BANK_DATA = __BANK_DATA__;
       '<p style="font-size:12px;color:var(--muted);margin-top:8px">题面版权归出题人与洛谷，本站不复制题面；<b>解析全部由本项目原创撰写</b>，不搬运也不引用社区题解。进度由你自己在本机标记。</p>');
     $("mBody").innerHTML = body;
     bindMark(pid, function () { openCatalog(pid); renderCatalog(); });
+    // 把题号写进地址栏：#p=GEN-0009 这种链接可以直接发给同学，点开就是这道题
+    try { if (location.hash !== "#p=" + id) history.replaceState(null, "", "#p=" + id); } catch (e) {}
     $("overlay").classList.add("show");
     document.body.style.overflow = "hidden";
   }
@@ -1464,6 +1466,20 @@ window.BANK_DATA = __BANK_DATA__;
   }
 
   boot();
+
+  // 深链接：地址带 #p=题号 就直接打开那道题（题目列表是异步加载的，所以要等一会儿再找）
+  function hashOpen() {
+    var m = /[#&]p=([A-Za-z0-9_.-]{2,20})/.exec(location.hash || "");
+    if (!m) return;
+    var tries = 0;
+    (function go() {
+      tries++;
+      if (allProblems().some(function (x) { return x.id === m[1]; })) openDetail(m[1]);
+      else if (tries < 80) setTimeout(go, 250);
+    })();
+  }
+  window.addEventListener("hashchange", hashOpen);
+  hashOpen();
 })();
 </script>
 </body>
