@@ -94,7 +94,16 @@ async function main() {
         refMs: Number(t.refMs) || null, kb: t.kb != null ? Number(t.kb) : Math.round(m.in.length / 1024),
         byGen: !!(t.gen && t.gen.family),
       });
-    } catch (e) { genErr.push(String((e && e.message) || e).slice(0, 90)); }
+    } catch (e) {
+      // 描述坏掉（族名不存在、samples 抛异常）以前是「悄悄少一个点」，那会让分母自己变小——
+      // 现在明确挂一个 IE 点：照常出现在结果里，但不计入得分分母，同时把原因回传，方便修数据。
+      const msg = String((e && e.message) || e).slice(0, 120);
+      genErr.push(msg);
+      points.push({
+        group: t.group || '评测点', label: t.label || '点', in: null, out: null, broken: msg,
+        refMs: null, kb: 0, byGen: !!(t.gen && t.gen.family),
+      });
+    }
   }
   if (!points.length) return write({ ok: false, error: '这道题没有可用的评测点' + (genErr.length ? '（重现数据失败：' + genErr[0] + '）' : '') });
 
@@ -117,10 +126,17 @@ async function main() {
   let passed = 0;
   for (let i = 0; i < points.length; i++) {
     const p = points[i];
+    if (p.broken) {
+      results.push({
+        group: p.group, label: p.label, verdict: 'IE', ms: null, memMb: null, inputKb: 0,
+        limitMs: null, refMs: null, byGen: !!p.byGen, want: '', got: '', error: p.broken,
+      });
+      continue;
+    }
     const inFile = path.join(dir, 'in' + i + '.txt');
     const outFile = path.join(dir, 'out' + i + '.txt');
     await fs.writeFile(inFile, p.in);
-    // 每点自己的时限：正解在这点用了多少毫秒，就给它 30 倍余量（下限 400ms，上限取题面全局值）。
+    // 每点自己的时限：正解在这点用了多少毫秒，就给它 8 倍余量（下限 300ms，上限取题面全局值）。
     // 全局一刀切 1 秒太松——实测 O(n·q) 暴力在 1MB 数据上只要 460ms，照样判满分。
     const ptMs = p.refMs ? Math.min(timeMs, Math.max(300, p.refMs * 8)) : timeMs;
     const limitSec = Math.ceil((ptMs + START_GRACE_MS) / 1000);
@@ -199,12 +215,17 @@ async function main() {
     });
   }
   await fs.rm(dir, { recursive: true, force: true });
-  const anyTle = results.some((x) => x.verdict === 'TLE');
-  const anyMle = results.some((x) => x.verdict === 'MLE');
-  const verdict = passed === results.length ? 'AC' : (anyMle ? 'MLE' : (anyTle ? 'TLE' : (results.some((x) => x.verdict === 'RE') ? 'RE' : 'WA')));
+  // IE（判题点自身有问题）不参与计分：既不少给分母里的机会，也不冤枉玩家
+  const judged = results.filter((x) => x.verdict !== 'IE');
+  const anyTle = judged.some((x) => x.verdict === 'TLE');
+  const anyMle = judged.some((x) => x.verdict === 'MLE');
+  const verdict = !judged.length ? 'IE' : (passed === judged.length ? 'AC'
+    : (anyMle ? 'MLE' : (anyTle ? 'TLE' : (judged.some((x) => x.verdict === 'RE') ? 'RE' : 'WA'))));
   await write({
     ok: true, id, nonce: req.nonce, verdict,
-    score: Math.round((passed / results.length) * 100), passed, total: results.length,
+    score: judged.length ? Math.round((passed / judged.length) * 100) : 0,
+    passed, total: judged.length,
+    brokenPoints: genErr.length, genErr: genErr.slice(0, 4),
     timeMs, memoryMb, results, elapsedMs: Date.now() - t0, at: new Date().toISOString(),
   });
 }

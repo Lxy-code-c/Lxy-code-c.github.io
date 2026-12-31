@@ -120,6 +120,9 @@ export const SCALES = {
 export function scaleParams(family, rand, level) {
   const f = SCALES[family];
   if (!f) throw new Error('这个题族还没有放大方案：' + family);
+  // 档位必须写死：题族里全是 level === 'mid' ? 小 : 大，随便传个错字符串会静默按「大」跑，
+  // 那 JSON 里记的 refMs / kb 就对不上真实数据，时限会算歪，可能把正解判成超时。
+  if (level !== 'mid' && level !== 'large') throw new Error('未知的规模档：' + level + '（只有 mid / large）');
   return f(rand, level);
 }
 

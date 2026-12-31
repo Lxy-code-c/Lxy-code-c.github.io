@@ -925,7 +925,7 @@ window.BANK_DATA = {"generatedAt":"2026-12-20T01:32:30.027Z","stages":[{"code":"
   var JUDGE_MODE = "bank.judge.mode";
   var GH_REPO = "Lxy-code-c/Lxy-code-c.github.io";
   var GH_RESULT_REF = "judge-results";
-  var VERDICT_CN = { AC: "通过", WA: "答案错误", TLE: "时间超限", MLE: "内存超限", RE: "运行错误", CE: "编译错误" };
+  var VERDICT_CN = { AC: "通过", WA: "答案错误", TLE: "时间超限", MLE: "内存超限", RE: "运行错误", CE: "编译错误", IE: "该点数据有问题" };
   var judgeNorm = function (s) {
     return String(s == null ? "" : s).replace(/\r/g, "").split("\n")
       .map(function (x) { return x.replace(/[ \t]+$/g, ""); }).join("\n").replace(/\s+$/, "");
@@ -936,7 +936,7 @@ window.BANK_DATA = {"generatedAt":"2026-12-20T01:32:30.027Z","stages":[{"code":"
 
   // 题族题只存 {族名, 种子, 档位}，数据现算。判题机在服务器算，浏览器这边靠同一份生成逻辑算，
   // 两边必须一模一样，所以这个脚本由 node bank/gen/bundle-page.mjs 从后端模块自动生成。
-  var MAX_QUICK_KB = 2600;      // 手机上别现算太夸张的数据
+  var MAX_QUICK_KB = 450;       // 实测：第三方编译器在 300KB 收、1774KB 直接 HTTP 413，留足余量
   var bankGenP = null;
   function ensureBankGen() {
     if (window.BankGen) return Promise.resolve(window.BankGen);
@@ -1022,6 +1022,7 @@ window.BANK_DATA = {"generatedAt":"2026-12-20T01:32:30.027Z","stages":[{"code":"
       signal: ctrl.signal,
       body: JSON.stringify({ compiler: "gcc-head", code: code, stdin: stdin, "compiler-option-raw": "-O2\n-std=c++17\n" }),
     }).then(function (r) {
+      if (r.status === 413) throw new Error("数据太大被第三方编译器拒收（HTTP 413），这一点请用严格模式");
       if (!r.ok) throw new Error("HTTP " + r.status);
       return r.json();
     }).then(function (j) {
@@ -1177,13 +1178,12 @@ window.BANK_DATA = {"generatedAt":"2026-12-20T01:32:30.027Z","stages":[{"code":"
         }
         if (skipped) toast("快速模式判 " + qi.length + "/" + pts.length + " 个点（有 " + skipped + " 个太大，本机不现算）");
         st.textContent = "正在本机重现评测数据…";
-        return goQuick(code, qi);
+        return goQuick(code, qi, skipped);
       });
     });
 
     // ---- 快速模式：第三方在线编译，只判答案 ----
-    function goQuick(code, pts) {
-      var token = "";
+    function goQuick(code, pts, skipped) {
       runBtn.disabled = true;
       box.innerHTML = "";
       st.textContent = "编译并运行中…";
@@ -1231,8 +1231,17 @@ window.BANK_DATA = {"generatedAt":"2026-12-20T01:32:30.027Z","stages":[{"code":"
         runBtn.disabled = false;
         if (stop && pass === 0 && done === 0) { st.textContent = "评测没跑起来，稍后再试"; return; }
         var score = Math.round((pass / pts.length) * 100);
-        st.textContent = pass + " / " + pts.length + " 点通过 · " + score + " 分（快速模式不判时限和内存）";
-        noteSubmit(p, { score: score, passed: pass, total: pts.length, mode: "quick" });
+        st.textContent = pass + " / " + pts.length + " 点通过 · " + score + " 分（快速模式不判时限和内存" +
+          (skipped ? "；另有 " + skipped + " 个大数据点没判" : "") + "）";
+        if (skipped) {
+          var d = document.createElement("div");
+          d.className = "judge-row";
+          d.innerHTML = '<div class="cap2"><span>未判</span><span>' + skipped + ' 个点</span></div>' +
+            '<div class="cap2" style="font-weight:400;color:var(--muted)"><span>这些点是满规模数据（几百 KB 到几 MB），' +
+            '本机现算太慢、第三方编译器也会拒收，需要严格模式在服务器上判</span></div>';
+          box.appendChild(d);
+        }
+        noteSubmit(p, { score: score, passed: pass, total: pts.length, mode: "quick", skipped: skipped || 0 });
       }
       Promise.all([worker(), worker()]).then(finish);
     }
