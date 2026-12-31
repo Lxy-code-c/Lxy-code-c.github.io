@@ -934,6 +934,23 @@ window.BANK_DATA = {"generatedAt":"2026-12-20T01:32:30.027Z","stages":[{"code":"
   var lsSet = function (k, v) { try { if (v) localStorage.setItem(k, v); else localStorage.removeItem(k); } catch (e) {} };
   var b64utf8 = function (s) { return btoa(unescape(encodeURIComponent(s))); };
 
+  // 题族题只存 {族名, 种子, 档位}，数据现算。判题机在服务器算，浏览器这边靠同一份生成逻辑算，
+  // 两边必须一模一样，所以这个脚本由 node bank/gen/bundle-page.mjs 从后端模块自动生成。
+  var MAX_QUICK_KB = 2600;      // 手机上别现算太夸张的数据
+  var bankGenP = null;
+  function ensureBankGen() {
+    if (window.BankGen) return Promise.resolve(window.BankGen);
+    if (bankGenP) return bankGenP;
+    bankGenP = new Promise(function (res) {
+      var sc = document.createElement("script");
+      sc.src = "data/judge-gen.js";
+      sc.onload = function () { res(window.BankGen || null); };
+      sc.onerror = function () { res(null); };
+      document.head.appendChild(sc);
+    });
+    return bankGenP;
+  }
+
   function judgePoints(p) {
     if (p.tests && p.tests.length) {
       return p.tests.map(function (t, i) {
@@ -943,7 +960,7 @@ window.BANK_DATA = {"generatedAt":"2026-12-20T01:32:30.027Z","stages":[{"code":"
         return {
           group: t.group || "评测点", label: t.label || ("第 " + (i + 1) + " 点"),
           stdin: isGen ? null : String(t.in), want: isGen ? null : String(t.out),
-          gen: isGen, kb: Number(t.kb) || 0, refMs: Number(t.refMs) || 0,
+          gen: isGen, desc: isGen ? t.gen : null, kb: Number(t.kb) || 0, refMs: Number(t.refMs) || 0,
         };
       });
     }
@@ -974,9 +991,9 @@ window.BANK_DATA = {"generatedAt":"2026-12-20T01:32:30.027Z","stages":[{"code":"
       '<div class="prose"><p>共 <b>' + pts.length + "</b> 个评测点（" + gtxt + "），每点 " + per + " 分，满分 100。" +
       (tm ? "时限 <b>" + (tm / 1000).toFixed(1).replace(/\.0$/, "") + " 秒</b> / 内存 <b>" + mm + " MB</b>。" : "") +
       (genPts.length
-        ? "其中 <b>" + inlinePts + "</b> 个点的数据随题面一起给你（快速模式能判），另外 <b>" + genPts.length +
-          "</b> 个点是进阶/极限规模（合计约 " + bigKb + " KB），数据由判题机按种子现场生成，" +
-          "<b>只有严格模式能判</b>——也只有在严格模式里才量得到真实耗时和内存。"
+        ? "其中 <b>" + inlinePts + "</b> 个点的数据随题面一起给你；另外 <b>" + genPts.length +
+          "</b> 个点是进阶/极限规模（约 " + bigKb + " KB），仓库里不存数据，评测时按同一颗种子<b>现场重现</b>。" +
+          "快速模式在你这台设备上现算数据、只判对错；严格模式在服务器上判，量得到真实耗时与内存。"
         : "快速模式只判答案；要看真实耗时、内存并判超时超限，用严格模式。") + "</p></div>" +
       '<textarea id="judgeCode" spellcheck="false" placeholder="// 在这里贴你的 C++ 代码"></textarea>' +
       '<div class="link-row">' +
@@ -1143,10 +1160,25 @@ window.BANK_DATA = {"generatedAt":"2026-12-20T01:32:30.027Z","stages":[{"code":"
       var pts = judgePoints(p);
       if (!pts.length) return;
       if (pickedMode() === "strict") return goStrict(code, pts);
-      var qi = pts.filter(function (x) { return !x.gen; });
-      if (!qi.length) { toast("这道题的大数据点需要严格模式（先填令牌）"); return; }
-      if (qi.length < pts.length) toast("快速模式只能判 " + qi.length + "/" + pts.length + " 个点，其余要严格模式");
-      return goQuick(code, qi);
+      return ensureBankGen().then(function (BG) {
+        var qi = [], skipped = 0;
+        pts.forEach(function (x) {
+          if (!x.gen) { qi.push(x); return; }
+          if (!BG) { skipped++; return; }
+          if (x.kb > MAX_QUICK_KB) { skipped++; return; }
+          try {
+            var m = BG.materialize(x.desc);
+            qi.push({ group: x.group, label: x.label, stdin: m.in, want: m.out, gen: true, kb: x.kb, refMs: x.refMs });
+          } catch (e) { skipped++; }
+        });
+        if (!qi.length) {
+          toast(BG ? "这道题的点太大，本机现算不了，请用严格模式" : "数据重现脚本没加载上，请刷新页面再试");
+          return;
+        }
+        if (skipped) toast("快速模式判 " + qi.length + "/" + pts.length + " 个点（有 " + skipped + " 个太大，本机不现算）");
+        st.textContent = "正在本机重现评测数据…";
+        return goQuick(code, qi);
+      });
     });
 
     // ---- 快速模式：第三方在线编译，只判答案 ----
