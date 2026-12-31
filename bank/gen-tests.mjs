@@ -29,6 +29,7 @@ const DIR = join(import.meta.dirname, 'data/generated');
 const BAD = join(DIR, '_gen-tests-bad.txt');
 const args = process.argv.slice(2);
 const checkOnly = args.includes('--check');
+const force = args.includes('--force');
 const limit = Number((args.find((a) => a.startsWith('--limit=')) || '').split('=')[1] || 0);
 const fams = {};
 for (const f of [...FAMILIES_A, ...FAMILIES_B]) fams[f.family] = f;
@@ -66,7 +67,7 @@ for (const f of files) {
   if (limit && done >= limit) break;
   const path = join(DIR, f);
   const it = JSON.parse(readFileSync(path, 'utf8'));
-  if ((it.tests || []).length >= 4) { skipped++; continue; }
+  if (!force && (it.tests || []).length >= 4) { skipped++; continue; }
   const fam = fams[it.family];
   if (!fam) { bad.push(it.id + ' 找不到题族 ' + it.family); continue; }
   const bin = needBin(it.family, it.code || (it.approaches && it.approaches[0] && it.approaches[0].code) || '');

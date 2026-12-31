@@ -22,7 +22,7 @@ const VOWEL_WORDS = ['apple', 'banana', 'orange', 'lemon', 'grape', 'mango', 'pe
 export const SCALES = {
   rangeSum(rand, level) {
     const n = level === 'mid' ? rnd.int(rand, 1500, 2500) : 100000;
-    const q = level === 'mid' ? rnd.int(rand, 600, 1000) : rnd.int(rand, 40000, 50000);
+    const q = level === 'mid' ? rnd.int(rand, 600, 1000) : 100000;   // 题面 q <= 1e5，顶满才拦得住暴力
     // |a_i| <= 1e4 且 n <= 1e5 → 区间和最大 1e9，int 装得下
     const a = Array.from({ length: n }, () => rnd.int(rand, -10000, 10000));
     const queries = Array.from({ length: q }, () => {

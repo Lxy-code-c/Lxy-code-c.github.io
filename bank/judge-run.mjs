@@ -120,7 +120,10 @@ async function main() {
     const inFile = path.join(dir, 'in' + i + '.txt');
     const outFile = path.join(dir, 'out' + i + '.txt');
     await fs.writeFile(inFile, p.in);
-    const limitSec = Math.ceil((timeMs + START_GRACE_MS) / 1000);
+    // 每点自己的时限：正解在这点用了多少毫秒，就给它 30 倍余量（下限 400ms，上限取题面全局值）。
+    // 全局一刀切 1 秒太松——实测 O(n·q) 暴力在 1MB 数据上只要 460ms，照样判满分。
+    const ptMs = p.refMs ? Math.min(timeMs, Math.max(300, p.refMs * 8)) : timeMs;
+    const limitSec = Math.ceil((ptMs + START_GRACE_MS) / 1000);
     let ms = null, rssKb = null, exitCode = 0, timedOut = false, stderrTxt = '', oom = false;
 
     if (HAS_GNU_TIME) {
@@ -181,7 +184,7 @@ async function main() {
     const want = norm(p.out);
     const looksOom = /bad_alloc|Cannot allocate memory|out of memory/i.test(stderrTxt);
     let verdict = 'AC';
-    if (timedOut || (ms != null && ms > timeMs)) verdict = 'TLE';
+    if (timedOut || (ms != null && ms > ptMs)) verdict = 'TLE';
     else if (oom || looksOom || (rssKb != null && rssKb / 1024 > memMb)) verdict = 'MLE';
     else if (exitCode !== 0) verdict = 'RE';
     else if (got !== want) verdict = 'WA';
@@ -190,7 +193,7 @@ async function main() {
       group: p.group, label: p.label, verdict,
       ms, memMb: rssKb == null ? null : Math.round(rssKb / 1024 * 10) / 10,
       inputKb: Math.round(p.in.length / 1024),
-      refMs: p.refMs, byGen: !!p.byGen,
+      limitMs: ptMs, refMs: p.refMs, byGen: !!p.byGen,
       want: verdict === 'AC' ? '' : want.slice(0, 200),
       got: verdict === 'AC' ? '' : got.slice(0, 200),
     });
