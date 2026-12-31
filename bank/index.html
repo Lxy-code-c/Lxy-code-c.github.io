@@ -198,6 +198,12 @@
   .judge textarea:focus { outline: none; border-color: var(--accent); }
   .judge-status { font-size: 12.5px; color: var(--muted); align-self: center; }
   .judge-results { display: flex; flex-direction: column; gap: 8px; }
+  .pts-list { margin-top: 10px; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+  .pt-row { display: flex; gap: 10px; align-items: baseline; padding: 6px 9px; font-size: 12.5px; border-bottom: 1px solid var(--line); }
+  .pt-row:last-child { border-bottom: 0; }
+  .pt-row span:first-child { flex: 1; }
+  .pt-row span:nth-child(2) { color: var(--muted); }
+  .pt-row b { color: var(--ok, #3fb37f); font-weight: 600; }
   .judge-row { border: 1px solid var(--border); border-radius: 10px; padding: 8px 10px; background: var(--bg-soft); font-size: 12.5px; }
   .judge-row.ok { border-color: rgba(53, 196, 138, .45); background: var(--green-soft); }
   .judge-row.bad { border-color: rgba(224, 163, 74, .5); }
@@ -931,7 +937,14 @@ window.BANK_DATA = {"generatedAt":"2026-12-20T01:32:30.027Z","stages":[{"code":"
   function judgePoints(p) {
     if (p.tests && p.tests.length) {
       return p.tests.map(function (t, i) {
-        return { group: t.group || "评测点", label: t.label || ("第 " + (i + 1) + " 点"), stdin: String(t.in), want: String(t.out) };
+        // 题族题的大数据点只存生成描述（族名+种子+规模档），仓库里不塞数据，
+        // 由判题机现场重现；所以浏览器里的快速模式拿不到这些数据，只能判内联点。
+        var isGen = !!(t.gen && t.gen.family);
+        return {
+          group: t.group || "评测点", label: t.label || ("第 " + (i + 1) + " 点"),
+          stdin: isGen ? null : String(t.in), want: isGen ? null : String(t.out),
+          gen: isGen, kb: Number(t.kb) || 0, refMs: Number(t.refMs) || 0,
+        };
       });
     }
     var arr = [];
@@ -952,12 +965,19 @@ window.BANK_DATA = {"generatedAt":"2026-12-20T01:32:30.027Z","stages":[{"code":"
     pts.forEach(function (x) { groups[x.group] = (groups[x.group] || 0) + 1; });
     var gtxt = Object.keys(groups).map(function (k) { return k + " " + groups[k] + " 个"; }).join(" · ");
     var per = pts.length ? (Math.round((100 / pts.length) * 10) / 10) : 0;
+    var genPts = pts.filter(function (x) { return x.gen; });
+    var inlinePts = pts.length - genPts.length;
+    var bigKb = genPts.reduce(function (a, x) { return a + (x.kb || 0); }, 0);
     var hasToken = lsGet(JUDGE_TOKEN).length >= 20;
     var mode = lsGet(JUDGE_MODE) || (hasToken ? "strict" : "quick");
     return '<div class="judge">' +
       '<div class="prose"><p>共 <b>' + pts.length + "</b> 个评测点（" + gtxt + "），每点 " + per + " 分，满分 100。" +
       (tm ? "时限 <b>" + (tm / 1000).toFixed(1).replace(/\.0$/, "") + " 秒</b> / 内存 <b>" + mm + " MB</b>。" : "") +
-      "快速模式只判答案；要看真实耗时、内存并判超时超限，用严格模式。</p></div>" +
+      (genPts.length
+        ? "其中 <b>" + inlinePts + "</b> 个点的数据随题面一起给你（快速模式能判），另外 <b>" + genPts.length +
+          "</b> 个点是进阶/极限规模（合计约 " + bigKb + " KB），数据由判题机按种子现场生成，" +
+          "<b>只有严格模式能判</b>——也只有在严格模式里才量得到真实耗时和内存。"
+        : "快速模式只判答案；要看真实耗时、内存并判超时超限，用严格模式。") + "</p></div>" +
       '<textarea id="judgeCode" spellcheck="false" placeholder="// 在这里贴你的 C++ 代码"></textarea>' +
       '<div class="link-row">' +
         '<label class="chk"><input type="radio" name="jmode" value="quick"' + (mode === "quick" ? " checked" : "") + ">快速（第三方在线编译，约 10 秒/点）</label>" +
@@ -966,6 +986,11 @@ window.BANK_DATA = {"generatedAt":"2026-12-20T01:32:30.027Z","stages":[{"code":"
       "</div>" +
       '<div class="link-row"><button class="btn primary" id="judgeRun" type="button">提交评测</button>' +
       '<span class="judge-status" id="judgeStatus">' + (hasToken ? "" : "严格模式需要一个只勾 Actions:write 的细粒度令牌") + "</span></div>" +
+      '<div class="pts-list">' + pts.map(function (t) {
+        return '<div class="pt-row"><span>' + esc(t.group) + ' · ' + esc(t.label) + '</span>' +
+          '<span>' + (t.gen ? '生成数据 ' + (t.kb || '?') + ' KB' : '内联 ' + Math.max(1, Math.round((t.stdin || '').length / 1024)) + ' KB') + '</span>' +
+          '<b>' + (t.refMs ? '正解 ' + t.refMs + ' ms' : '—') + '</b></div>';
+      }).join('') + '</div>' +
       '<div class="judge-results" id="judgeResults"></div>' +
       '<div id="judgeSubm"></div>' +
       "</div>";
@@ -1051,8 +1076,10 @@ window.BANK_DATA = {"generatedAt":"2026-12-20T01:32:30.027Z","stages":[{"code":"
     var html = '<div class="cap2"><span>' + esc(t.group) + " · " + esc(t.label) + "</span><span>" +
       (VERDICT_CN[r.verdict] || r.verdict) + "</span></div>";
     html += '<div class="cap2" style="font-weight:400;color:var(--muted);margin-top:2px"><span>用时 ' +
-      (r.ms == null ? "?" : r.ms + " ms") + "</span><span>内存 " + (r.memMb == null ? "?" : r.memMb + " MB") +
-      "</span><span>数据 " + (r.inputKb == null ? "?" : r.inputKb + " KB") + "</span></div>";
+      (r.ms == null ? "?" : r.ms + " ms") + (t.refMs ? "（正解 " + t.refMs + " ms）" : "") +
+      "</span><span>内存 " + (r.memMb == null ? "?" : r.memMb + " MB") +
+      "</span><span>数据 " + (r.inputKb == null ? "?" : r.inputKb + " KB") +
+      (t.gen ? "·现场生成" : "") + "</span></div>";
     if (!ok && (r.want || r.got)) {
       html += "<pre>期望：\n" + esc(String(r.want || "").slice(0, 240)) + "\n\n你的：" + esc(String(r.got || "").slice(0, 240)) + "</pre>";
     }
@@ -1116,7 +1143,10 @@ window.BANK_DATA = {"generatedAt":"2026-12-20T01:32:30.027Z","stages":[{"code":"
       var pts = judgePoints(p);
       if (!pts.length) return;
       if (pickedMode() === "strict") return goStrict(code, pts);
-      return goQuick(code, pts);
+      var qi = pts.filter(function (x) { return !x.gen; });
+      if (!qi.length) { toast("这道题的大数据点需要严格模式（先填令牌）"); return; }
+      if (qi.length < pts.length) toast("快速模式只能判 " + qi.length + "/" + pts.length + " 个点，其余要严格模式");
+      return goQuick(code, qi);
     });
 
     // ---- 快速模式：第三方在线编译，只判答案 ----

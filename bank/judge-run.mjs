@@ -11,6 +11,30 @@ import { execFile, spawn } from 'node:child_process';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
+import { FAMILIES_A } from './gen/families-a.mjs';
+import { FAMILIES_B } from './gen/families-b.mjs';
+import { scaleParams, mulberry32 } from './gen/scales.mjs';
+
+const FAMS = {};
+for (const f of [...FAMILIES_A, ...FAMILIES_B]) FAMS[f.family] = f;
+
+/**
+ * 把一条评测点变成能喂给程序的 {in, out}。
+ * 两种存法：数据直接内联（AI 题），或只存生成描述 {family, seed, level}（题族题）。
+ * 后者在这里现场重现——同一颗种子必然得到同一份数据和同一个答案，
+ * 所以 620 道题不必往仓库里塞几十 MB 数据。
+ */
+function materialize(t) {
+  if (t && t.gen && t.gen.family) {
+    const fam = FAMS[t.gen.family];
+    if (!fam) throw new Error('生成描述里的题族不存在：' + t.gen.family);
+    const p = scaleParams(t.gen.family, mulberry32(Number(t.gen.seed) >>> 0), String(t.gen.level || 'mid'));
+    const s = fam.samples(p)[0];
+    if (!s || !String(s.in).trim()) throw new Error('现场造数据失败：' + t.gen.family);
+    return { in: String(s.in), out: String(s.out) };
+  }
+  return { in: String(t.in), out: String(t.out) };
+}
 
 const args = process.argv.slice(2);
 const arg = (n, d) => { const k = String(n).indexOf('--') === 0 ? n : '--' + n; const i = args.indexOf(k); return i > -1 ? args[i + 1] : d; };
@@ -55,15 +79,24 @@ async function main() {
   const memMb = Math.min(1024, Math.max(16, Number(lim.memoryMb) || 256));
   const memoryMb = memMb; // 结果 JSON 里用全名，页面上好读
 
-  let points = Array.isArray(prob.tests) && prob.tests.length
-    ? prob.tests.map((t) => ({ group: t.group || '评测点', label: t.label || '点', in: String(t.in), out: String(t.out) }))
-    : (prob.samples || []).map((t, i) => ({ group: '样例', label: '样例 ' + (i + 1), in: String(t.in), out: String(t.out) }));
-  // 老题没有 tests 时把 hidden[] 也补上，跟页面列出的评测点保持一致
-  if (!Array.isArray(prob.tests) || !prob.tests.length) {
-    points = points.concat((prob.hidden || []).map((t, i) => ({ group: '隐藏', label: '隐藏 ' + (i + 1), in: String(t.in), out: String(t.out) })));
+  const raw = Array.isArray(prob.tests) && prob.tests.length
+    ? prob.tests
+    : (prob.samples || []).map((t, i) => ({ group: '样例', label: '样例 ' + (i + 1), in: String(t.in), out: String(t.out) }))
+        .concat((prob.hidden || []).map((t, i) => ({ group: '隐藏', label: '隐藏 ' + (i + 1), in: String(t.in), out: String(t.out) })));
+  let points = [];
+  const genErr = [];
+  for (const t of raw.slice(0, MAX_TESTS)) {
+    try {
+      const m = materialize(t);
+      points.push({
+        group: t.group || '评测点', label: t.label || '点',
+        in: m.in, out: m.out,
+        refMs: Number(t.refMs) || null, kb: t.kb != null ? Number(t.kb) : Math.round(m.in.length / 1024),
+        byGen: !!(t.gen && t.gen.family),
+      });
+    } catch (e) { genErr.push(String((e && e.message) || e).slice(0, 90)); }
   }
-  points = points.slice(0, MAX_TESTS);
-  if (!points.length) return write({ ok: false, error: '这道题没有可用的评测点' });
+  if (!points.length) return write({ ok: false, error: '这道题没有可用的评测点' + (genErr.length ? '（重现数据失败：' + genErr[0] + '）' : '') });
 
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'judge-'));
   const src = path.join(dir, 'sub.cpp');
@@ -157,6 +190,7 @@ async function main() {
       group: p.group, label: p.label, verdict,
       ms, memMb: rssKb == null ? null : Math.round(rssKb / 1024 * 10) / 10,
       inputKb: Math.round(p.in.length / 1024),
+      refMs: p.refMs, byGen: !!p.byGen,
       want: verdict === 'AC' ? '' : want.slice(0, 200),
       got: verdict === 'AC' ? '' : got.slice(0, 200),
     });
