@@ -218,6 +218,27 @@
   .subm-row b { color: var(--text); }
   .subm-row.ok { border-color: rgba(53, 196, 138, .45); background: var(--green-soft); }
   .subm-row.mid { border-color: rgba(224, 163, 74, .45); }
+  /* 我的战绩：一眼看出自己常在哪类判定上翻车 */
+  .mine {
+    border: 1px solid var(--border); border-radius: var(--radius); background: var(--panel);
+    padding: 14px 16px; margin: 4px 0 22px;
+  }
+  .mine-head { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+  .mine-head h3 { margin: 0; font-size: 14px; font-weight: 600; }
+  .mine-head .sp { flex: 1; }
+  .mine-nums { display: flex; gap: 18px; flex-wrap: wrap; margin-bottom: 12px; }
+  .mine-nums div { line-height: 1.25; }
+  .mine-nums b { display: block; font-size: 20px; font-weight: 700; }
+  .mine-nums span { font-size: 12px; color: var(--muted); }
+  .mine-rows { display: flex; flex-direction: column; gap: 7px; }
+  .mine-vrow { display: grid; grid-template-columns: 74px 1fr 74px; align-items: center; gap: 10px; font-size: 12px; }
+  .mine-vrow .nm { color: var(--text); }
+  .mine-vrow .cnt { text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .mine-bar { height: 8px; border-radius: 4px; background: var(--bg-soft); overflow: hidden; }
+  .mine-bar i { display: block; height: 100%; border-radius: 4px; }
+  .mine-tip { margin-top: 12px; padding: 9px 12px; border-radius: 10px; background: var(--accent-soft);
+    font-size: 13px; line-height: 1.6; }
+  .mine-empty { font-size: 13px; color: var(--muted); line-height: 1.7; }
   .judge-row pre {
     margin: 6px 0 0; padding: 8px; border-radius: 8px; background: rgba(0, 0, 0, .25);
     font-size: 12px; overflow: auto; max-height: 200px; white-space: pre-wrap; word-break: break-all;
@@ -309,6 +330,8 @@
     <div class="stat"><b id="stEd">—</b><span>原创题解</span></div>
     <div class="stat"><b id="stAc">—</b><span id="stAcLabel">我标记做过</span></div>
   </section>
+
+  <section class="mine" id="myPanel"></section>
 
   <div class="views">
     <button type="button" data-view="curated" class="on">精选题库</button>
@@ -589,7 +612,8 @@ window.BANK_DATA = {"generatedAt":"2026-12-20T01:32:30.027Z","stages":[{"code":"
     return ALL.map(function (p) {
       var copy = Object.assign({}, p);
       copy.done = isDone(copy.id);
-      copy.ac = !!aset[copy.id];
+      copy.ac = !!aset[copy.id] || !!mineAcSet()[copy.id];   // 洛谷 AC ∪ 本站判题满分
+      copy.boosted = Number(mineBest()[copy.id]) || 0;
       return copy;
     });
   }
@@ -607,7 +631,7 @@ window.BANK_DATA = {"generatedAt":"2026-12-20T01:32:30.027Z","stages":[{"code":"
       else if (state.src !== "all" && p.source !== state.src) return false;
       if (state.stage !== "all" && p.stage !== state.stage) return false;
       if (state.diff && Number(p.difficulty) !== Number(state.diff)) return false;
-      if (state.acOnly && !(LGU ? p.ac : p.done)) return false;
+      if (state.acOnly && !(p.ac || p.done)) return false;
       if (!q) return true;
       var hay = [p.id, p.title, p.goal, (p.tags || []).join(" "), p.summary || ""].join(" ").toLowerCase();
       return hay.indexOf(q) >= 0;
@@ -625,15 +649,10 @@ window.BANK_DATA = {"generatedAt":"2026-12-20T01:32:30.027Z","stages":[{"code":"
     $("stOri").textContent = list.filter(function (p) { return p.source === "original"; }).length;
     $("stGen").textContent = list.filter(function (p) { return p.source === "gen" && !p.ai; }).length;
     $("stLg").textContent = list.filter(function (p) { return p.source === "luogu"; }).length;
-    if (LGU) {
-      $("stAc").textContent = Object.keys(lguSet()).length;
-      $("stAcLabel").textContent = "洛谷已 AC";
-      $("acOnlyLabel").textContent = "只看已 AC";
-    } else {
-      $("acOnlyLabel").textContent = "只看我标记的";
-      $("stAc").textContent = list.filter(function (p) { return p.done; }).length;
-      $("stAcLabel").textContent = "我标记做过";
-    }
+    var mineAc = mineAcSet();
+    $("stAc").textContent = list.filter(function (p) { return p.ac || p.done || mineAc[p.id]; }).length;
+    $("stAcLabel").textContent = LGU ? "已 AC（洛谷∪本站）" : "已 AC（含本站判题）";
+    $("acOnlyLabel").textContent = LGU ? "只看已 AC" : "只看已 AC / 做过的";
   }
 
   function renderStageOptions() {
@@ -653,6 +672,7 @@ window.BANK_DATA = {"generatedAt":"2026-12-20T01:32:30.027Z","stages":[{"code":"
         ? (p.ai ? '<span class="badge ori">AI 原创</span>' : '<span class="badge ori">自动生成</span>')
         : '<span class="badge lg">洛谷</span>';
     badges += p.ac ? '<span class="badge ac">已 AC</span>' : "";
+    badges += p.boosted ? '<span class="badge">最好 ' + esc(p.boosted) + ' 分</span>' : "";
     badges += p.done ? '<span class="badge">我做过</span>' : "";
     badges += '<span class="badge">' + esc(p.stage) + "</span>";
     var desc = p.summary || p.goal || "";
@@ -928,6 +948,9 @@ window.BANK_DATA = {"generatedAt":"2026-12-20T01:32:30.027Z","stages":[{"code":"
   var GH_REPO = "Lxy-code-c/Lxy-code-c.github.io";
   var GH_RESULT_REF = "judge-results";
   var VERDICT_CN = { AC: "通过", WA: "答案错误", TLE: "时间超限", MLE: "内存超限", RE: "运行错误", CE: "编译错误", IE: "该点数据有问题" };
+  // 我的战绩：全部存在这台设备的 localStorage 里，不需要账号、不上传
+  var MINE_AC = "bank.mine.ac";
+  var MINE_STAT = "bank.mine.stat";
   var judgeNorm = function (s) {
     return String(s == null ? "" : s).replace(/\r/g, "").split("\n")
       .map(function (x) { return x.replace(/[ \t]+$/g, ""); }).join("\n").replace(/\s+$/, "");
@@ -1015,7 +1038,16 @@ window.BANK_DATA = {"generatedAt":"2026-12-20T01:32:30.027Z","stages":[{"code":"
       "</div>";
   }
 
+  // 第三方编译器有速率限制：同 IP 短时间连发就回 429。所有请求串行排队，间隔至少 1.2 秒。
+  var wbLast = 0;
   function runOnWandbox(code, stdin) {
+    var wait = Math.max(0, 1200 - (Date.now() - wbLast));
+    wbLast = Date.now() + wait;
+    if (wait > 0) return new Promise(function (res) { setTimeout(res, wait); }).then(function () { return runOnWandboxNow(code, stdin); });
+    return runOnWandboxNow(code, stdin);
+  }
+
+  function runOnWandboxNow(code, stdin) {
     var ctrl = new AbortController();
     var timer = setTimeout(function () { ctrl.abort(); }, 45000);
     return fetch(JUDGE_API, {
@@ -1025,6 +1057,11 @@ window.BANK_DATA = {"generatedAt":"2026-12-20T01:32:30.027Z","stages":[{"code":"
       body: JSON.stringify({ compiler: "gcc-head", code: code, stdin: stdin, "compiler-option-raw": "-O2\n-std=c++17\n" }),
     }).then(function (r) {
       if (r.status === 413) throw new Error("数据太大被第三方编译器拒收（HTTP 413），这一点请用严格模式");
+      if (r.status === 429) {
+        var e429 = new Error("评测服务限流（HTTP 429）");
+        e429.throttled = true;
+        throw e429;
+      }
       if (!r.ok) throw new Error("HTTP " + r.status);
       return r.json();
     }).then(function (j) {
@@ -1063,6 +1100,107 @@ window.BANK_DATA = {"generatedAt":"2026-12-20T01:32:30.027Z","stages":[{"code":"
       .catch(function () { return null; });
   }
 
+  var mineAcCache = null;
+  function mineAcSet() {
+    if (mineAcCache) return mineAcCache;
+    var o = {};
+    try { (JSON.parse(lsGet(MINE_AC) || "[]") || []).forEach(function (id) { o[id] = true; }); } catch (e) {}
+    mineAcCache = o;
+    return o;
+  }
+
+  var mineBestCache = null;
+  function mineBest() {
+    if (!mineBestCache) mineBestCache = mineStat().boosted || {};
+    return mineBestCache;
+  }
+
+  function mineStat() {
+    var s = null;
+    try { s = JSON.parse(lsGet(MINE_STAT) || "null"); } catch (e) { s = null; }
+    if (!s || typeof s !== "object") s = {};
+    s.submits = Number(s.submits) || 0;
+    s.acSubmits = Number(s.acSubmits) || 0;
+    if (!s.verdicts || typeof s.verdicts !== "object") s.verdicts = {};
+    // 只留最近 90 天，免得 localStorage 撑爆（撑爆时 setItem 会静默失败，统计就断了）
+    var days = s.days && typeof s.days === "object" ? s.days : {};
+    var keys = Object.keys(days).sort();
+    if (keys.length > 90) { var keep = {}; keys.slice(-90).forEach(function (k) { keep[k] = days[k]; }); days = keep; }
+    s.days = days;
+    s.boosted = s.boosted && typeof s.boosted === "object" ? s.boosted : {};
+    return s;
+  }
+
+  // 哪类判定最费你时间，就给一句具体的下一步建议（小学生能照着做的那种）
+  var VERDICT_TIP = {
+    WA: "最常是「答案错」。先别改代码——手推一个小例子（n=1、全一样、有负数），再对着输出逐行比。",
+    TLE: "最常是「时间超限」。想法大概率对了，但不够快：找找有没有两层循环叠在一起，想想能不能换排序、前缀和或二分。",
+    RE: "最常是「运行错误」。先查数组开够没有（题面上限多大就要开多大），再查有没有除以 0 或越界。",
+    MLE: "最常是「内存超限」。数组开太大了，或者根本不用把整份数据都存下来。",
+    CE: "最常是「编译错误」。只看第一条报错，通常就是漏了分号、变量名写错、或者没用 #include。",
+    IE: "有些评测点本身的数据有问题（会标「该点数据有问题」），这类点不计分，不用管它。",
+  };
+
+  function renderMine() {
+    var box = $("myPanel");
+    if (!box) return;
+    var st = mineStat();
+    var ac = Object.keys(mineAcSet()).length;
+    var dayKeys = Object.keys(st.days || {});
+    var cleared = lsGet(MINE_AC) || lsGet(MINE_STAT);
+
+    if (!st.submits) {
+      box.innerHTML = '<div class="mine-head"><h3>我的战绩</h3></div>' +
+        '<div class="mine-empty">还没有提交记录。点开任意一道题，把代码贴进「在线评测」点<b>提交评测</b>，' +
+        "这里就会开始记：做对了几道题、每次卡在哪一类判定上。数据只存在你这台设备上，不联网上传。" +
+        "</div>";
+      return;
+    }
+
+    // 错因按次数排，条形长度按最大值归一，这样小数字也看得见形状
+    var names = ["WA", "TLE", "RE", "MLE", "CE", "IE"];
+    var rows = names.map(function (k) { return { k: k, n: Number(st.verdicts[k]) || 0 }; })
+      .filter(function (x) { return x.n > 0; })
+      .sort(function (a, b) { return b.n - a.n; });
+    var acPts = Number(st.verdicts.AC) || 0;
+    var allPts = acPts + rows.reduce(function (a, x) { return a + x.n; }, 0);
+    var max = rows.length ? rows[0].n : 1;
+
+    var vrows = rows.map(function (x) {
+      var pct = allPts ? Math.round((x.n / allPts) * 100) : 0;
+      var w = Math.max(4, Math.round((x.n / max) * 100));
+      var color = x.k === "TLE" ? "var(--amber)" : (x.k === "IE" ? "var(--muted)" : "#e06a6a");
+      return '<div class="mine-vrow"><span class="nm">' + esc(VERDICT_CN[x.k] || x.k) + "</span>" +
+        '<span class="mine-bar"><i style="width:' + w + "%;background:" + color + '"></i></span>' +
+        '<span class="cnt">' + x.n + " 次 · " + pct + "%</span></div>";
+    }).join("");
+
+    var tip = rows.length ? (VERDICT_TIP[rows[0].k] || "") : "到现在还没出过错，换个更难的题试试。";
+    box.innerHTML =
+      '<div class="mine-head"><h3>我的战绩</h3><span class="sp"></span>' +
+        '<button class="btn" type="button" id="mineClear" style="height:26px;padding:0 10px;font-size:12px">清空</button></div>' +
+      '<div class="mine-nums">' +
+        "<div><b>" + st.submits + "</b><span>次提交</span></div>" +
+        "<div><b>" + ac + "</b><span>道题满分</span></div>" +
+        "<div><b>" + st.acSubmits + "</b><span>次满分提交</span></div>" +
+        "<div><b>" + (allPts ? Math.round((acPts / allPts) * 100) : 0) + "%</b><span>评测点通过率</span></div>" +
+        "<div><b>" + dayKeys.length + "</b><span>天在练</span></div>" +
+      "</div>" +
+      (vrows ? '<div class="mine-rows">' + vrows + "</div>" : "") +
+      '<div class="mine-tip">' + esc(tip) + "</div>";
+
+    var clr = $("mineClear");
+    if (clr) clr.addEventListener("click", function () {
+      if (clr.getAttribute("data-arm") === "1") {
+        lsSet(MINE_AC, ""); lsSet(MINE_STAT, ""); mineAcCache = null;
+        renderMine(); renderStats(); render(); toast("战绩已清空");
+      } else {
+        clr.setAttribute("data-arm", "1");
+        clr.textContent = "再点一次确认清空";
+      }
+    });
+  }
+
   function readSubm(id) {
     try { return JSON.parse(lsGet(JUDGE_LOG + id) || "[]") || []; } catch (e) { return []; }
   }
@@ -1084,10 +1222,40 @@ window.BANK_DATA = {"generatedAt":"2026-12-20T01:32:30.027Z","stages":[{"code":"
     var hist = readSubm(p.id);
     hist.unshift({
       time: new Date().toLocaleString("zh-CN"), score: res.score,
-      pass: res.passed, total: res.total, mode: res.mode,
+      pass: res.passed, total: res.total, mode: res.mode, skipped: res.skipped || 0,
     });
     lsSet(JUDGE_LOG + p.id, JSON.stringify(hist.slice(0, 5)));
+
+    // 累计战绩：次数、各类判定、每天提交量、每题最好成绩
+    var st = mineStat();
+    var full = Number(res.score) >= 100;
+    st.submits += 1;
+    if (full) st.acSubmits += 1;
+    var vs = res.verdicts || {};
+    Object.keys(vs).forEach(function (k) {
+      var n = Number(vs[k]) || 0;
+      if (n > 0) st.verdicts[k] = (Number(st.verdicts[k]) || 0) + n;
+    });
+    var day = new Date();
+    var dk = day.getFullYear() + "-" + ("0" + (day.getMonth() + 1)).slice(-2) + "-" + ("0" + day.getDate()).slice(-2);
+    var d = st.days[dk] || { submits: 0, ac: 0 };
+    d.submits = (Number(d.submits) || 0) + 1;
+    if (full) d.ac = (Number(d.ac) || 0) + 1;
+    st.days[dk] = d;
+    st.boosted[p.id] = Math.max(Number(st.boosted[p.id]) || 0, Number(res.score) || 0);
+    lsSet(MINE_STAT, JSON.stringify(st));
+    mineBestCache = null;
+
+    if (full) {
+      var arr = [];
+      try { arr = JSON.parse(lsGet(MINE_AC) || "[]") || []; } catch (e) { arr = []; }
+      if (arr.indexOf(p.id) < 0) arr.push(p.id);
+      lsSet(MINE_AC, JSON.stringify(arr.slice(-3000)));
+      mineAcCache = null;
+    }
     renderSubm(p.id);
+    renderMine();
+    renderStats();
   }
 
   function strictRow(t, r) {
@@ -1186,6 +1354,7 @@ window.BANK_DATA = {"generatedAt":"2026-12-20T01:32:30.027Z","stages":[{"code":"
 
     // ---- 快速模式：第三方在线编译，只判答案 ----
     function goQuick(code, pts, skipped) {
+      var tally = {};
       runBtn.disabled = true;
       box.innerHTML = "";
       st.textContent = "编译并运行中…";
@@ -1196,14 +1365,26 @@ window.BANK_DATA = {"generatedAt":"2026-12-20T01:32:30.027Z","stages":[{"code":"
         box.appendChild(d);
         return d;
       });
-      var pass = 0, done = 0, stop = false, idx = 0;
+      var pass = 0, done = 0, stop = false, idx = 0, svcFail = 0;
+      // 限流不是学生的错：自动等一会儿重试一次，再不行才报「没判成」
+      function runPoint(code, t) {
+        return runOnWandbox(code, t.stdin).catch(function (e) {
+          if (e && e.throttled) {
+            st.textContent = "评测服务限流，等 15 秒自动重试…";
+            return new Promise(function (res) { setTimeout(res, 15000); }).then(function () { return runOnWandbox(code, t.stdin); });
+          }
+          throw e;
+        });
+      }
+
       function worker() {
         if (stop || idx >= pts.length) return Promise.resolve();
         var i = idx++;
         var t = pts[i], row = rows[i], t0 = Date.now();
-        return runOnWandbox(code, t.stdin).then(function (r) {
+        return runPoint(code, t).then(function (r) {
           var ms = Date.now() - t0;
           if (r.compileError) {
+            tally.CE = (tally.CE || 0) + 1;
             row.className = "judge-row bad";
             row.innerHTML = '<div class="cap2"><span>' + esc(t.group) + " · " + esc(t.label) + '</span><span>编译错误</span></div><pre>' + esc(r.compileError.slice(0, 1200)) + "</pre>";
             stop = true;
@@ -1211,6 +1392,8 @@ window.BANK_DATA = {"generatedAt":"2026-12-20T01:32:30.027Z","stages":[{"code":"
           }
           var got = judgeNorm(r.out), want = judgeNorm(t.want);
           var ok = got === want && !r.runError;
+          var vv = ok ? "AC" : (r.runError ? "RE" : "WA");
+          tally[vv] = (tally[vv] || 0) + 1;
           if (ok) pass++;
           row.className = "judge-row " + (ok ? "ok" : "bad");
           var html = '<div class="cap2"><span>' + esc(t.group) + " · " + esc(t.label) + "</span><span>" +
@@ -1224,14 +1407,22 @@ window.BANK_DATA = {"generatedAt":"2026-12-20T01:32:30.027Z","stages":[{"code":"
           return worker();
         }).catch(function (e) {
           stop = true;
-          row.className = "judge-row bad";
-          row.innerHTML = '<div class="cap2"><span>' + esc(t.group) + " · " + esc(t.label) + '</span><span>评测失败</span></div><pre>' +
-            esc("评测服务连不上：" + String((e && e.message) || e).slice(0, 90)) + "</pre>";
+          svcFail++;
+          row.className = "judge-row";
+          row.innerHTML = '<div class="cap2"><span>' + esc(t.group) + " · " + esc(t.label) +
+            '</span><span>没判成</span></div><div class="cap2" style="font-weight:400;color:var(--muted)">' +
+            esc("评测服务出问题（" + String((e && e.message) || e).slice(0, 70) + "），这一点不算你错") + "</div>";
         });
       }
       function finish() {
         runBtn.disabled = false;
-        if (stop && pass === 0 && done === 0) { st.textContent = "评测没跑起来，稍后再试"; return; }
+        // 「评测服务挂了」和「你答错了」是两件事：服务失败时不给分、不记账，防止把限流记成你的错
+        if (svcFail > 0) {
+          var judgedN = pts.length - svcFail;
+          st.textContent = "有 " + svcFail + " 个点没判成（评测服务" + (svcFail >= pts.length ? "现在连不上" : "限流") +
+            "），已判的 " + judgedN + " 个点里通过 " + pass + " 个。这次成绩没计入战绩，过一会儿再点一次。";
+          return;
+        }
         var score = Math.round((pass / pts.length) * 100);
         st.textContent = pass + " / " + pts.length + " 点通过 · " + score + " 分（快速模式不判时限和内存" +
           (skipped ? "；另有 " + skipped + " 个大数据点没判" : "") + "）";
@@ -1243,7 +1434,7 @@ window.BANK_DATA = {"generatedAt":"2026-12-20T01:32:30.027Z","stages":[{"code":"
             '本机现算太慢、第三方编译器也会拒收，需要严格模式在服务器上判</span></div>';
           box.appendChild(d);
         }
-        noteSubmit(p, { score: score, passed: pass, total: pts.length, mode: "quick", skipped: skipped || 0 });
+        noteSubmit(p, { score: score, passed: pass, total: pts.length, mode: "quick", skipped: skipped || 0, verdicts: tally });
       }
       Promise.all([worker(), worker()]).then(finish);
     }
@@ -1287,7 +1478,10 @@ window.BANK_DATA = {"generatedAt":"2026-12-20T01:32:30.027Z","stages":[{"code":"
           if (res.verdict === "CE" && res.compileError) r = Object.assign({}, r, { verdict: "CE", compileErrorText: res.compileError.slice(0, 1200) });
           return strictRow(t, r);
         }).join("");
-        noteSubmit(p, { score: res.score, passed: res.passed, total: res.total, mode: "strict" });
+        var tels = {};
+        if (res.verdict === "CE" && !(res.results || []).length) tels.CE = 1;
+        (res.results || []).forEach(function (r) { tels[r.verdict] = (tels[r.verdict] || 0) + 1; });
+        noteSubmit(p, { score: res.score, passed: res.passed, total: res.total, mode: "strict", verdicts: tels });
       }).catch(function (e) {
         runBtn.disabled = false;
         st.textContent = "严格模式失败：" + String((e && e.message) || e).slice(0, 80);
@@ -1469,6 +1663,7 @@ window.BANK_DATA = {"generatedAt":"2026-12-20T01:32:30.027Z","stages":[{"code":"
       renderCatalog();
     });
     updateChip();
+    renderMine();
     renderStats();
     render();
     loadGenerated();
