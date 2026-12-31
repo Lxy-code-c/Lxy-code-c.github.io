@@ -319,10 +319,24 @@ async function main() {
     const row = { id: q.id, title: q.title, stage: q.stage, difficulty: q.difficulty, tags: q.tags, topic: TOPICS[(Number(q.id.slice(3)) - 1) % TOPICS.length].topic };
     if (exist) Object.assign(exist, row); else manifest.items.push(row);
   }
-  manifest.items.sort((a, b) => a.id.localeCompare(b.id));
+  // 按目录重建 manifest：多次运行（或本地/CI 同时跑）时，谁最后写谁覆盖，
+  // 增量合并会把别人刚入库的条目挤掉，所以这里一律以磁盘上的 json 为准。
+  const myItems = [];
+  for (const f of await fs.readdir(OUT_DIR)) {
+    if (!/^AI-\d+\.json$/.test(f)) continue;
+    try {
+      const q = JSON.parse(await fs.readFile(path.join(OUT_DIR, f), 'utf8'));
+      myItems.push({ id: q.id, title: q.title, stage: q.stage, difficulty: q.difficulty,
+                     tags: q.tags || [], topic: (q.tags && q.tags[0]) || 'AI 原创' });
+    } catch {}
+  }
+  myItems.sort((a, b) => a.id.localeCompare(b.id));
+  const lastNum = myItems.reduce((m, x) => Math.max(m, Number(String(x.id).slice(3)) || 0), 0);
+  manifest.items = myItems;
   manifest.updatedAt = new Date().toISOString();
-  manifest.next = Math.max(manifest.next || 1, start + COUNT);
+  manifest.next = Math.max(manifest.next || 1, start + COUNT, lastNum + 1);
   await fs.writeFile(MANIFEST, JSON.stringify(manifest));
+  console.log(`manifest 重建：${myItems.length} 道，next=${manifest.next}`);
 
   console.log(`\n完成 ${results.length}/${COUNT}，累计 ${manifest.items.length} 道；花费 $${stats.cost.toFixed(5)}，tokens ${stats.tokens}`);
   if (stats.errors.length) console.log('失败明细：\n' + stats.errors.join('\n'));
