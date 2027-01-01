@@ -307,7 +307,11 @@ async function main() {
       const id = ids[idx];
       const t = TOPICS[(id - 1) % TOPICS.length];
       const q = await oneTask(t, id, stats);
-      if (q) results.push(q);
+      if (q) {
+        results.push(q);
+        // 逐题落盘：长批次（几十道）中途被打断时，已通过的题不会跟着丢
+        await fs.writeFile(path.join(OUT_DIR, q.id + '.json'), JSON.stringify(q));
+      }
     }
   });
   await Promise.all(workers);
