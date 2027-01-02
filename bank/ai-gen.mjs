@@ -74,10 +74,58 @@ const TOPICS = [
   { stage: 'S13', topic: '区间合并', hint: '按左端点排序后合并重叠区间' },
   { stage: 'S14', topic: '拓扑排序', hint: '入度为零入队，判断有无环' },
   { stage: 'S14', topic: '最短路', hint: 'Dijkstra 堆优化，边权为正' },
+  { stage: 'S3', topic: '二维前缀和', hint: '子矩阵求和，容斥四个角' },
+  { stage: 'S3', topic: '二维差分', hint: '矩阵区域加，最后前缀和还原' },
+  { stage: 'S4', topic: '离散化', hint: '值域太大先排序去重再映射到下标' },
+  { stage: 'S4', topic: '归并求逆序对', hint: '归并过程中统计右段先出列的次数' },
+  { stage: 'S5', topic: '区间调度贪心', hint: '按右端点排序选不重叠区间' },
+  { stage: 'S5', topic: '交换论证贪心', hint: '交换相邻两项证明排序关键字' },
+  { stage: 'S5', topic: '三数之和', hint: '排序后枚举第一个数，双指针收缩' },
+  { stage: 'S5', topic: '最短和无限制子数组', hint: '前缀和 + 单调队列或双指针' },
+  { stage: 'S6', topic: '单调栈', hint: '下一个更大元素，弹栈时结算答案' },
+  { stage: 'S6', topic: '直方图最大矩形', hint: '单调栈求左右第一个更矮的位置' },
+  { stage: 'S6', topic: '表达式求值', hint: '双栈处理优先级，注意括号' },
+  { stage: 'S6', topic: '单调队列', hint: '滑动窗口最值，队首过期就弹出' },
+  { stage: 'S7', topic: '二分边界', hint: 'lower_bound / upper_bound 的等号与死循环' },
+  { stage: 'S7', topic: '旋转数组查找', hint: '二分时判断哪一半有序' },
+  { stage: 'S7', topic: '最大化最小值', hint: '二分答案 + 贪心判定可行性' },
+  { stage: 'S7', topic: '最小化最大值', hint: '二分答案 + 划分段数计数' },
+  { stage: 'S8', topic: '回溯剪枝', hint: '搜索顺序 + 可行性剪枝，注意重复状态' },
+  { stage: 'S8', topic: '多源 BFS', hint: '所有源点一起入队，求最近源距离' },
+  { stage: 'S8', topic: '连通块计数', hint: 'DFS/BFS 染色，注意边界' },
+  { stage: 'S9', topic: '线性 DP', hint: '定义状态 + 转移 + 边界，注意 long long' },
+  { stage: 'S9', topic: '背包 DP', hint: '01 背包倒序枚举容量，完全背包正序' },
+  { stage: 'S9', topic: '区间 DP', hint: '按区间长度递增枚举，枚举分割点' },
+  { stage: 'S10', topic: '并查集', hint: '路径压缩 + 按秩合并，判连通与环' },
+  { stage: 'S10', topic: '最小生成树', hint: 'Kruskal 排序边 + 并查集' },
+  { stage: 'S10', topic: '树的遍历与 LCA', hint: '倍增跳祖先，注意深度差' },
+  { stage: 'S11', topic: '快速幂', hint: '二进制拆分指数，随时取模' },
+  { stage: 'S11', topic: '质数筛', hint: '埃氏筛或线性筛，注意 1 不是质数' },
+  { stage: 'S11', topic: '组合数取模', hint: '阶乘预处理 + 逆元' },
+  { stage: 'S11', topic: '最大公约数与扩展欧几里得', hint: 'gcd 递归，注意负数' },
+  { stage: 'S12', topic: 'KMP', hint: 'next 数组失配跳转，注意下标从 1 开始' },
+  { stage: 'S12', topic: 'Trie 字典树', hint: '插入与查询共用节点数组，注意字符映射' },
+  { stage: 'S13', topic: '线段树', hint: '区间修改懒标记下推，注意 pushdown 时机' },
+  { stage: 'S13', topic: '树状数组求逆序对', hint: '离散化后按值域统计前缀个数' },
+  { stage: 'S13', topic: '优先队列合并', hint: '每次取最小的两个合并，注意 long long' },
+  { stage: 'S14', topic: '强连通分量', hint: 'Tarjan 时间戳与栈，注意 low 值更新' },
+  { stage: 'S14', topic: '差分约束', hint: '转成最短路，注意负环判断' },
 ];
 
-function promptFor(t, idx) {
-  const diff = idx % 3 === 0 ? '入门（刚学完循环和数组）' : idx % 3 === 1 ? '普及-（CSP-J 第一题水平）' : '普及/提高-（CSP-J 后两题）';
+function promptFor(t, id) {
+  // 难度按题号轮转，保证每一批里难题占比稳定；以前示例里写死 "difficulty": 1，
+  // 模型就一路照抄 1 星，导致题库全是入门题、大数据点也抓不住复杂度。
+  const tier = id % 7;
+  const diffNum = tier === 0 ? 7 : tier;
+  const diff = {
+    1: '入门（刚学完循环和数组），difficulty 必须写 1',
+    2: '入门（会排序与计数），difficulty 必须写 2',
+    3: '普及-（CSP-J 第一题水平），difficulty 必须写 3',
+    4: '普及-（CSP-J 第二题水平），difficulty 必须写 4',
+    5: '普及/提高-（CSP-J 后两题），difficulty 必须写 5',
+    6: '普及+/提高（需要组合多个算法），difficulty 必须写 6',
+    7: '提高（CSP-S 初段，思路要绕一步），difficulty 必须写 7',
+  }[diffNum];
   return `你是一位 CSP-J/S 信息学奥赛的出题人。请现场原创一道 C++ 编程题，不要套用任何已有题目。
 
 知识点：${t.topic}
@@ -89,7 +137,7 @@ function promptFor(t, idx) {
 {
   "title": "题目名，12 字以内，不要引号",
   "stage": "${t.stage}",
-  "difficulty": 1,
+  "difficulty": ${diffNum},
   "tags": ["${t.topic}"],
   "statement": "题目描述，2~4 段。公式用 $...$ 包裹；关键词用 **加粗**；要有具体场景，不要空泛",
   "input": "输入格式",
@@ -119,7 +167,7 @@ function promptFor(t, idx) {
 5. 数据范围必须与正解复杂度匹配：n 到 1e5 就不许给 O(n^2) 的正解。
 6. tests 的 3 组必须是你手工验算过、能被参考程序复现的；其中"边界数据"那组专门卡极端情况（n=1、全相同、最大最小值等）。
 7. stress 程序里：mode=1 让数据量在 20~40KB，mode=2 让数据量在 80~120KB，两档都必须落在题目 limits 允许的范围内，不要越界造数据。
-8. 数据规模要够狠：如果正解是 O(n log n) 或 O(n)，limits 里 n 的上限写 $10^5$；stress 的 mode=2 要造接近这个上限的数据（文本量 200~600KB），让 O(n^2) 的暴力写法必然超时，别再拿几千个元素敷衍。
+8. 数据规模要够狠：如果正解是 O(n log n) 或 O(n)，limits 里 n 的上限写 $10^5$；stress 的 mode=2 要造接近这个上限的数据（文本量 200~600KB），让 O(n^2) 的暴力写法必然超时，别再拿几千个元素敷衍。难度 5 以上的题，必须存在一个「思路对但复杂度不够」的暴力写法会在满规模点上超时。
 9. 中文表述，术语准确。`;
 }
 

@@ -8,7 +8,7 @@ name: AI generate problems
 #   名称 ADM_BASE 值 https://developer.amd.com.cn/radeon/api/v1   （可选，换别的兼容接口时才需要）
 # 触发方式：
 #   1) 每天 09:00（北京时间）自动跑，目标「25 道带测试点的新题」：一轮冲 45 个号，
-#      成功数不够 25 就自动再冲一轮（最多 3 轮），全在同一个 job 里接着跑
+#      成功数不够 25 就自动再冲一轮（最多 2 轮），全在同一个 job 里接着跑
 #   2) 需要立刻出题时，Actions 页点本工作流 → Run workflow
 # 两道工序都走同一套校验：g++ 编译 + 全部样例比对，不合格就丢弃。
 
@@ -18,9 +18,9 @@ on:
   workflow_dispatch:
     inputs:
       count:
-        description: '本轮冲多少个号（上游限流 4 次/分钟，45 个号约 12 分钟）'
+        description: '本轮冲多少个号（单个号约 1.5~2 分钟，30 个号约 50 分钟）'
         required: false
-        default: '45'
+        default: '30'
       model:
         description: '模型名（留空用 DeepSeek-V4.1-Flash，超时自动换备用）'
         required: false
@@ -41,7 +41,7 @@ concurrency:
 jobs:
   gen:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 180
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -64,13 +64,13 @@ jobs:
           GEN_MODEL: ${{ inputs.model }}
           # 审题人换一个模型，避免"自己审自己"的同源盲区；变量没设就退回用出题模型
           GEN_REVIEW_MODEL: ${{ vars.GEN_REVIEW_MODEL }}
-          GEN_COUNT: ${{ inputs.count || '45' }}
+          GEN_COUNT: ${{ inputs.count || '30' }}
           GEN_TARGET: '25'
         run: |
           if [ -n "$GEN_MODEL" ]; then export ADM_MODEL="$GEN_MODEL"; else export ADM_MODEL="DeepSeek-V4.1-Flash"; fi
           # 每天要的是「25 道真正入库的带点新题」，不是「冲 25 个号」。
           # 单号成功率实测 35%~70%，所以按目标数反推：一轮冲 GEN_COUNT 个，不够就再来一轮。
-          for round in 1 2 3; do
+          for round in 1 2; do
             before=$(ls data/ai/AI-*.json 2>/dev/null | wc -l)
             echo "== 第 $round 轮：目标新增 $GEN_TARGET 道，本轮冲 $GEN_COUNT 个号 =="
             node ai-gen.mjs --count "$GEN_COUNT" --concurrency 6 --gap 16000 || true
