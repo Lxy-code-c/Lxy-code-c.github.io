@@ -45,6 +45,8 @@ const getArg = (n, d) => {
 };
 const COUNT = Number(getArg('count', 10));
 const START = Number(getArg('start', process.env.GEN_START || 0));
+const LIMIT = Number(getArg('limit', 16));          // 补点：本轮最多补几道
+const FROM = String(getArg('from', '') || 'AI-0000'); // 补点：从哪个题号往后补（断点续跑）
 const CONC = Number(getArg('concurrency', 1));
 const GAP_MS = Number(getArg('gap', 16000)); // 上游实测限制：4 请求/分钟
 
@@ -422,6 +424,88 @@ async function oneTask(t, id, stats) {
   return null;
 }
 
+// ---- 老题补测试点（--backfill）----
+// 老题只有样例、没有评测点，严格模式提交等于只比样例，验不出复杂度。
+// 这里不重写题面和解法，只让模型针对既有题面设计 3 组测试点 + 一个数据生成器，
+// 然后复用出题那条流水线（多解法一致校验、stress 造中/满规模点、refMs、limitsMeta）。
+function backfillPrompt(q) {
+  const sm = (q.samples || []).slice(0, 3)
+    .map((s, i) => `样例${i + 1} 输入：\n${s.in}样例${i + 1} 输出：\n${s.out}`).join('\n');
+  return `这道题已经存在，题面和标程都不许改，你只需要为它设计评测数据。
+
+标题：${q.title}
+题面：${q.statement}
+输入格式：${q.input}
+输出格式：${q.output}
+数据范围：${q.limits || '（题面未单列，按题面推断）'}
+${sm}
+
+只输出一个 JSON 对象，不要任何解释，不要 markdown 代码块：
+{
+  "tests": [{"group":"基础","label":"小数据 1","in":"...","out":"..."}],
+  "stress": "一个完整的 C++ 源码字符串"
+}
+硬性要求：
+1. tests 正好 3 组，分别是「小数据」「边界数据」「另一个稍难的小数据」。每组的 in 必须完全符合输入格式与数据范围，out 必须是这组输入的正确答案（自己算准，程序会用标程复核，对不上就作废）。
+2. stress 是完整可编译的 C++ 程序：读入第一行整数 mode（1 或 2），向 stdout 输出一组符合本题输入格式的合法数据，不加任何提示文字。mode=1 造中等规模，mode=2 要接近题面数据上限（文本量 200~600KB），让复杂度不够的暴力写法必然超时。
+3. stress 必须 g++ -O2 -std=c++17 能编译通过，除了 iostream/vector/algorithm 等标准库不得依赖外部东西。
+4. 只输出 JSON。`;
+}
+
+async function backfillTask(q, stats) {
+  const msgs = [
+    { role: 'system', content: '你是严谨的信息学竞赛出题人，只输出 JSON。' },
+    { role: 'user', content: backfillPrompt(q) },
+  ];
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    const t0 = Date.now();
+    let r;
+    try { r = await chat(msgs); } catch (e) { stats.errors.push(`${q.id} 补点请求失败 ${String(e.message).slice(0, 60)}`); continue; }
+    let d;
+    try { d = parseJson(r.content); } catch { stats.errors.push(`${q.id} 补点 JSON 不合法`); continue; }
+    if (!Array.isArray(d.tests) || !d.tests.length) { stats.errors.push(`${q.id} 补点没给 tests`); continue; }
+    const v = await validate(Object.assign({}, q, { tests: d.tests, stress: d.stress }));
+    if (!v.ok) { stats.errors.push(`${q.id} 补点校验失败: ${v.problems.slice(0, 2).join('; ')}`); continue; }
+    stats.cost += r.cost; stats.tokens += r.tokens;
+    if (v.notes && v.notes.length) stats.notes.push(`${q.id} ${v.notes.join(' | ')}`);
+    const secs = ((Date.now() - t0) / 1000).toFixed(1);
+    console.log(`✅ ${q.id} ${q.title} 补上 ${v.tests.length} 点（最大 ${Math.round(Math.max(...v.tests.map((t) => Buffer.byteLength(t.in))) / 1024)}KB，${secs}s）`);
+    return Object.assign({}, q, { tests: v.tests, limitsMeta: v.limitsMeta });
+  }
+  console.log(`❌ ${q.id} 补点放弃`);
+  return null;
+}
+
+async function runBackfill(stats) {
+  const files = (await fs.readdir(OUT_DIR)).filter((f) => /^AI-\d{4}\.json$/.test(f));
+  const bare = [];
+  for (const f of files) {
+    try {
+      const q = JSON.parse(await fs.readFile(path.join(OUT_DIR, f), 'utf8'));
+      const has = (Array.isArray(q.testsMeta) && q.testsMeta.length) || (Array.isArray(q.tests) && q.tests.length);
+      if (!has) bare.push(q);
+    } catch {}
+  }
+  bare.sort((a, b) => a.id.localeCompare(b.id));
+  const rest = bare.filter((q) => q.id >= FROM);
+  const targets = rest.slice(0, LIMIT);
+  console.log(`全库没有测试点的老题 ${bare.length} 道；从 ${FROM} 起待补 ${rest.length} 道，本轮处理 ${targets.length} 道`);
+  if (!targets.length) return 0;
+  let cursor = 0, done = 0;
+  const workers = Array.from({ length: Math.min(CONC, targets.length) }, async () => {
+    while (cursor < targets.length) {
+      const q = targets[cursor++];
+      const r = await backfillTask(q, stats);
+      if (r) { await saveProblem(r); done++; }
+    }
+  });
+  await Promise.all(workers);
+  console.log(`\n补点完成 ${done}/${targets.length}；花费 $${stats.cost.toFixed(5)}，tokens ${stats.tokens}`);
+  if (stats.notes.length) console.log('\n测试点情况：\n' + stats.notes.join('\n'));
+  if (stats.errors.length) console.log('失败明细：\n' + stats.errors.slice(0, 40).join('\n'));
+  return done;
+}
+
 async function main() {
   if (args.includes('--selftest')) {
     const masked = KEY ? KEY.slice(0, 6) + '***' + KEY.slice(-4) : '(空)';
@@ -453,6 +537,11 @@ async function main() {
   await fs.mkdir(OUT_DIR, { recursive: true });
   const manifest = await loadManifest();
   const stats = { cost: 0, tokens: 0, errors: [], notes: [] };
+  if (args.includes('--backfill')) {
+    const n = await runBackfill(stats);
+    console.log(`补点收尾：本轮成功 ${n} 道`);
+    process.exit(0);
+  }
   let start = START;
   if (!start || start < 1) {
     const maxId = manifest.items.reduce((m, x) => Math.max(m, Number(String(x.id).slice(3)) || 0), 0);
