@@ -43,7 +43,7 @@ const getArg = (n, d) => {
   // 同时支持 `--limit 24` 和 `--limit=24`：工作流里习惯写等号形式，
   // 只认空格形式的话会静默退回默认值（补点第一轮就是这样只跑了 16 道）。
   const eq = args.find((a) => a.startsWith('--' + n + '='));
-  if (eq) return eq.slice(n + 3);
+  if (eq) return eq.slice(n.length + 3);   // n 是字符串，别写成 n + 3（那是拼接）
   const i = args.indexOf('--' + n);
   return i > -1 ? args[i + 1] : d;
 };
