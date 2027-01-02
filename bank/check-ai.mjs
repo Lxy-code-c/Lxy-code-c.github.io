@@ -79,6 +79,22 @@ for (const f of files) {
   const raw = JSON.stringify(q);
   if (raw.includes('</script') || raw.includes('<script')) at('字段里出现 <script / </script');
   if (raw.includes('\u0000')) at('字段里出现 NUL 字节');
+  // 测试点数据外置后，元信息与数据文件必须一一对得上，否则判题机会读不到点
+  if (Array.isArray(q.testsMeta) && q.testsMeta.length) {
+    let td = null;
+    try { td = JSON.parse(await readFile(join(DIR, 'tests', id + '.tests.json'), 'utf8')); }
+    catch (e) { at(`testsMeta 有 ${q.testsMeta.length} 点，但 tests/${id}.tests.json 读不到`); }
+    if (Array.isArray(td)) {
+      if (td.length !== q.testsMeta.length) at(`testsMeta ${q.testsMeta.length} 点 ≠ 数据文件 ${td.length} 点`);
+      td.forEach((t, i) => {
+        if (!t || typeof t.in !== 'string' || typeof t.out !== 'string') at(`tests[${i}] 的 in/out 必须是字符串`);
+        if (typeof t.in === 'string' && (t.in.includes('</script') || t.in.includes('\u0000'))) at(`tests[${i}] 数据里有 <script / NUL`);
+      });
+    }
+  } else if (Array.isArray(q.tests) && q.tests.length) {
+    // 题族题：只存生成描述，数据现场重现，保持内联
+    if (!q.tests.every((t) => t && t.gen && t.gen.family)) at('内联 tests 只允许题族生成点（gen.family）');
+  }
   byId.set(id, q);
   // manifest 与文件必须一一对应：只有文件没有 manifest 条目 → 页面上看不见；
   // 只有条目没有文件 → 点开 404。
@@ -108,4 +124,5 @@ if (bad.length) {
   console.error(`\n共 ${bad.length} 处问题（${files.length} 个文件，${manifest.items.length} 条 manifest）`);
   process.exit(1);
 }
-console.log(`✓ AI 原创题数据正常：${files.length} 个文件、${manifest.items.length} 条 manifest，字段与交叉引用一致，无 <script / NUL`);
+const withTests = [...byId.values()].filter((q) => Array.isArray(q.testsMeta) && q.testsMeta.length).length;
+console.log(`✓ AI 原创题数据正常：${files.length} 个文件、${manifest.items.length} 条 manifest，${withTests} 道外置了测试点且数据可读，字段与交叉引用一致，无 <script / NUL`);

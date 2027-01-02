@@ -976,6 +976,18 @@ window.BANK_DATA = {"generatedAt":"2026-12-20T01:32:30.027Z","stages":[{"code":"
     return bankGenP;
   }
 
+  var testsCacheP = {};
+  function loadTestsFor(p) {
+    if (!p || !p.testsMeta || !p.testsMeta.length) return Promise.resolve(p);
+    if (p.tests && p.tests.length) return Promise.resolve(p);
+    if (testsCacheP[p.id]) return testsCacheP[p.id];
+    testsCacheP[p.id] = fetch("data/ai/tests/" + p.id + ".tests.json", { cache: "force-cache" })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (arr) { if (Array.isArray(arr) && arr.length) p.tests = arr; return p; })
+      .catch(function () { return p; });
+    return testsCacheP[p.id];
+  }
+
   function judgePoints(p) {
     if (p.tests && p.tests.length) {
       return p.tests.map(function (t, i) {
@@ -986,6 +998,17 @@ window.BANK_DATA = {"generatedAt":"2026-12-20T01:32:30.027Z","stages":[{"code":"
           group: t.group || "评测点", label: t.label || ("第 " + (i + 1) + " 点"),
           stdin: isGen ? null : String(t.in), want: isGen ? null : String(t.out),
           gen: isGen, desc: isGen ? t.gen : null, kb: Number(t.kb) || 0, refMs: Number(t.refMs) || 0,
+        };
+      });
+    }
+    if (p.testsMeta && p.testsMeta.length) {
+      // 数据放在 tests/<题号>.tests.json，点开评测才下载；这里先只给组别/大小/基线耗时
+      return p.testsMeta.map(function (t, i) {
+        var isGen = !!(t.gen && t.gen.family);
+        return {
+          group: t.group || "评测点", label: t.label || ("第 " + (i + 1) + " 点"),
+          stdin: null, want: null, gen: isGen, desc: isGen ? t.gen : null,
+          kb: Number(t.kb) || 0, refMs: Number(t.refMs) || 0,
         };
       });
     }
@@ -1328,8 +1351,18 @@ window.BANK_DATA = {"generatedAt":"2026-12-20T01:32:30.027Z","stages":[{"code":"
     runBtn.addEventListener("click", function () {
       var code = ta.value.trim();
       if (!code) { toast("先把代码贴进来"); return; }
+      if (!judgePoints(p).length) return;
+      // 测试点数据是外置的：真要判了才去拉，题面和列表不用背着这几十 KB
+      if (p.testsMeta && p.testsMeta.length && !(p.tests && p.tests.length)) {
+        st.textContent = "正在下载评测数据…";
+        return loadTestsFor(p).then(function () { runJudge(code); });
+      }
+      runJudge(code);
+    });
+
+    function runJudge(code) {
       var pts = judgePoints(p);
-      if (!pts.length) return;
+      if (!pts.length) { toast("评测数据没下下来，刷新页面再试"); return; }
       if (pickedMode() === "strict") return goStrict(code, pts);
       return ensureBankGen().then(function (BG) {
         var qi = [], skipped = 0;
@@ -1350,7 +1383,7 @@ window.BANK_DATA = {"generatedAt":"2026-12-20T01:32:30.027Z","stages":[{"code":"
         st.textContent = "正在本机重现评测数据…";
         return goQuick(code, qi, skipped);
       });
-    });
+    }
 
     // ---- 快速模式：第三方在线编译，只判答案 ----
     function goQuick(code, pts, skipped) {

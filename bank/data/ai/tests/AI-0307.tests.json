@@ -1,0 +1,1 @@
+[{"group":"基础","label":"小数据 1","in":"abca","out":"6","refMs":3},{"group":"基础","label":"边界数据","in":"a","out":"0","refMs":2},{"group":"进阶","label":"小数据 2","in":"aabb","out":"2","refMs":3}]

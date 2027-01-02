@@ -74,6 +74,17 @@ async function main() {
   try { prob = JSON.parse(await fs.readFile(probPath, 'utf8')); } catch { return write({ ok: false, error: '题库里找不到 ' + id }); }
   if (!/^[\w.-]+$/.test(String(req.nonce || ''))) return write({ ok: false, error: 'nonce 不合法' });
 
+  // 测试点数据放在 tests/<题号>.tests.json（题文件只留元信息），这里补读进来
+  if (!Array.isArray(prob.tests) || !prob.tests.length) {
+    if (Array.isArray(prob.testsMeta) && prob.testsMeta.length) {
+      try {
+        prob.tests = JSON.parse(await fs.readFile(path.join(path.dirname(probPath), 'tests', id + '.tests.json'), 'utf8'));
+      } catch (e) {
+        return write({ ok: false, error: '测试点数据读不到：' + id });
+      }
+    }
+  }
+
   const lim = prob.limitsMeta || {};
   const timeMs = Math.min(10000, Math.max(200, Number(lim.timeMs) || 1000));
   const memMb = Math.min(1024, Math.max(16, Number(lim.memoryMb) || 256));

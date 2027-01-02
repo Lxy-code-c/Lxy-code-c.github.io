@@ -12,6 +12,27 @@ import { execFile } from 'node:child_process';
 const ROOT = path.resolve(import.meta.dirname, '..');
 const OUT_DIR = path.join(ROOT, 'bank/data/ai');
 const MANIFEST = path.join(OUT_DIR, 'manifest.json');
+const TESTS_DIR = path.join(OUT_DIR, 'tests');
+
+// 题文件只留测试点的元信息（组别/名称/大小/基线耗时），数据单独放 tests/<题号>.tests.json。
+// 这样单题 JSON 只有几 KB，手机打开列表和题面都轻；点开评测时页面才去拉数据，判题机在仓库里直接读。
+async function saveProblem(q) {
+  const tests = Array.isArray(q.tests) ? q.tests : [];
+  const testsMeta = tests.map((t) => ({
+    group: t.group,
+    label: t.label,
+    kb: Math.round(Buffer.byteLength(String(t.in)) / 1024),
+    refMs: t.refMs || null,
+    gen: t.gen || undefined,
+  }));
+  const outline = Object.assign({}, q, { testsMeta });
+  delete outline.tests;
+  if (tests.length) {
+    await fs.mkdir(TESTS_DIR, { recursive: true });
+    await fs.writeFile(path.join(TESTS_DIR, q.id + '.tests.json'), JSON.stringify(tests));
+  }
+  await fs.writeFile(path.join(OUT_DIR, q.id + '.json'), JSON.stringify(outline));
+}
 
 const BASE = process.env.ADM_BASE || 'https://developer.amd.com.cn/radeon/api/v1';
 const KEY = process.env.ADM_KEY;
@@ -98,7 +119,8 @@ function promptFor(t, idx) {
 5. 数据范围必须与正解复杂度匹配：n 到 1e5 就不许给 O(n^2) 的正解。
 6. tests 的 3 组必须是你手工验算过、能被参考程序复现的；其中"边界数据"那组专门卡极端情况（n=1、全相同、最大最小值等）。
 7. stress 程序里：mode=1 让数据量在 20~40KB，mode=2 让数据量在 80~120KB，两档都必须落在题目 limits 允许的范围内，不要越界造数据。
-8. 中文表述，术语准确。`;
+8. 数据规模要够狠：如果正解是 O(n log n) 或 O(n)，limits 里 n 的上限写 $10^5$；stress 的 mode=2 要造接近这个上限的数据（文本量 200~600KB），让 O(n^2) 的暴力写法必然超时，别再拿几千个元素敷衍。
+9. 中文表述，术语准确。`;
 }
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -277,7 +299,7 @@ async function validate(q) {
       for (const p of [{ mode: 1, group: '进阶', label: '中等规模' }, { mode: 2, group: '极限', label: '满规模' }]) {
         const g = await runBin(genBin, p.mode + '\n', 12000);
         if (g.killed || !g.stdout.trim()) { notes.push(`${p.label}点：生成器没产出数据`); continue; }
-        if (g.stdout.length > 400 * 1024) { notes.push(`${p.label}点：数据 ${Math.round(g.stdout.length / 1024)}KB 超 400KB`); continue; }
+        if (g.stdout.length > 600 * 1024) { notes.push(`${p.label}点：数据 ${Math.round(g.stdout.length / 1024)}KB 超 600KB`); continue; }
         const c = await consensus(g.stdout, 25000);
         if (!c.answer) { notes.push(`${p.label}点作废：${c.reason}`); continue; }
         tests.push({ group: p.group, label: p.label, in: g.stdout, out: c.answer, refMs: c.refMs });
@@ -288,7 +310,7 @@ async function validate(q) {
     const rank = { 基础: 0, 边界: 0, 进阶: 1, 极限: 2 };
     tests.sort((a, b) => (rank[a.group] ?? 9) - (rank[b.group] ?? 9));
     const size = () => tests.reduce((n, t) => n + Buffer.byteLength(t.in) + Buffer.byteLength(t.out), 0);
-    while (tests.length > 2 && size() > 300 * 1024) {
+    while (tests.length > 2 && size() > 800 * 1024) {
       const big = tests.reduce((m, t, i) => (Buffer.byteLength(t.in) > Buffer.byteLength(tests[m].in) ? i : m), 0);
       notes.push(`删掉体积最大的点「${tests[big].label}」（${Math.round(Buffer.byteLength(tests[big].in) / 1024)}KB）`);
       tests.splice(big, 1);
@@ -403,7 +425,7 @@ async function main() {
       if (q) {
         results.push(q);
         // 逐题落盘：长批次（几十道）中途被打断时，已通过的题不会跟着丢
-        await fs.writeFile(path.join(OUT_DIR, q.id + '.json'), JSON.stringify(q));
+        await saveProblem(q);
       }
     }
   });
@@ -411,7 +433,7 @@ async function main() {
 
   results.sort((a, b) => a.id.localeCompare(b.id));
   for (const q of results) {
-    await fs.writeFile(path.join(OUT_DIR, q.id + '.json'), JSON.stringify(q));
+    await saveProblem(q);
     const exist = manifest.items.find((x) => x.id === q.id);
     const row = { id: q.id, title: q.title, stage: q.stage, difficulty: q.difficulty, tags: q.tags, topic: TOPICS[(Number(q.id.slice(3)) - 1) % TOPICS.length].topic };
     if (exist) Object.assign(exist, row); else manifest.items.push(row);
