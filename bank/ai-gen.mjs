@@ -75,6 +75,12 @@ function promptFor(t, idx) {
   "output": "输出格式",
   "limits": "数据范围，用 $...$ 写",
   "samples": [{"in": "标准输入原文", "out": "标准输出原文", "note": "一句话说明这组样例在考什么"}],
+  "tests": [
+    {"group": "基础", "label": "小数据 1", "in": "标准输入原文", "out": "标准输出原文"},
+    {"group": "基础", "label": "边界数据", "in": "专门卡边界的极小组（n=1、只有一个元素、全相同元素、最大/最小值等）", "out": "..."},
+    {"group": "进阶", "label": "小数据 2", "in": "规模稍大但仍是能手算的小数据", "out": "..."}
+  ],
+  "stress": "一段完整的 C++17 程序：从标准输入读一个整数 mode（1 表示中等规模，2 表示满规模），向标准输出打印一组合法输入数据。只打印数据，绝对不要打印答案；格式必须与题目输入格式完全一致。",
   "approaches": [
     {"name": "思路一：做法名称（暴力/正解/技巧）", "idea": "180~260 字，讲清楚为什么想到、怎么推、关键步骤与为什么正确", "complexity": "时间 O(...)，空间 O(...)", "code": "完整可编译的 C++17 程序", "author": "一个中文昵称", "voice": "第一人称 60~100 字，说我第一次写时踩的坑"},
     {"name": "思路二：...", "idea": "...", "complexity": "...", "code": "...", "author": "...", "voice": "..."},
@@ -90,7 +96,9 @@ function promptFor(t, idx) {
 3. 三个解法必须是真正不同的思路（例如 暴力枚举 / 正解 / 更优写法），不能只改变量名；每个 code 必须能独立通过全部样例。
 4. code 是 C++17，一个完整程序（含 main），只用标准输入输出，不要文件读写、不要交互、不要多组测试的奇怪格式（输入格式要在题面里说清）。
 5. 数据范围必须与正解复杂度匹配：n 到 1e5 就不许给 O(n^2) 的正解。
-6. 中文表述，术语准确。`;
+6. tests 的 3 组必须是你手工验算过、能被参考程序复现的；其中"边界数据"那组专门卡极端情况（n=1、全相同、最大最小值等）。
+7. stress 程序里：mode=1 让数据量在 20~40KB，mode=2 让数据量在 80~120KB，两档都必须落在题目 limits 允许的范围内，不要越界造数据。
+8. 中文表述，术语准确。`;
 }
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -179,39 +187,121 @@ const run = (cmd, argv, opts = {}) =>
 
 const norm = (s) => s.replace(/\r/g, '').split('\n').map((x) => x.replace(/[ \t]+$/g, '')).join('\n').trim();
 
+// 跑一个已编译好的可执行文件，喂输入、取输出。maxBuffer 必须放宽，否则大数据输出会被截断成「答案不符」
+const runBin = (bin, input, timeoutMs) =>
+  new Promise((resolve) => {
+    const p = execFile(bin, [], { timeout: timeoutMs, maxBuffer: 64 * 1024 * 1024 }, (err, stdout) =>
+      resolve({ killed: !!(err && err.killed), code: err ? (typeof err.code === 'number' ? err.code : 1) : 0, stdout: stdout || '' })
+    );
+    p.stdin.end(input);
+  });
+
 async function validate(q) {
-  const problems = [];
+  const fatal = [];   // 出现即整题丢弃：字段缺失、编译不过、样例不符
+  const notes = [];   // 只记录：某些测试点作废，题目本身还能用
   for (const k of ['title', 'statement', 'input', 'output', 'samples', 'approaches']) {
-    if (!q[k] || (Array.isArray(q[k]) && !q[k].length)) problems.push('缺字段 ' + k);
+    if (!q[k] || (Array.isArray(q[k]) && !q[k].length)) fatal.push('缺字段 ' + k);
   }
-  if (problems.length) return { ok: false, problems };
+  if (!Array.isArray(q.tests) || q.tests.length < 2) fatal.push('测试点少于 2 组');
+  if (!q.stress || String(q.stress).length < 80) fatal.push('缺数据生成器 stress');
+  if (fatal.length) return { ok: false, problems: fatal };
+
   const tmp = await fs.mkdtemp(path.join(os.tmpdir(), 'q-'));
   try {
+    // 1) 编译全部解法
+    const bins = [];
     for (let i = 0; i < q.approaches.length; i++) {
       const ap = q.approaches[i];
-      if (!ap.code) { problems.push(`解法${i + 1} 没代码`); continue; }
+      if (!ap.code) { fatal.push(`解法${i + 1} 没代码`); continue; }
       const cpp = path.join(tmp, `a${i}.cpp`);
       const bin = path.join(tmp, `a${i}`);
       await fs.writeFile(cpp, ap.code);
       const cc = await run('g++', ['-O2', '-std=c++17', '-o', bin, cpp]);
-      if (!cc.ok) { problems.push(`解法${i + 1} 编译失败: ${cc.stderr.split('\n')[0].slice(0, 90)}`); continue; }
+      if (!cc.ok) { fatal.push(`解法${i + 1} 编译失败: ${cc.stderr.split('\n')[0].slice(0, 90)}`); continue; }
+      bins.push({ i, bin });
+    }
+    if (fatal.length) return { ok: false, problems: fatal };
+
+    // 2) 样例逐组必须吻合（模型手写的 out 和程序真实输出对不上就整题作废）
+    for (const { i, bin } of bins) {
       for (let s = 0; s < Math.min(q.samples.length, 3); s++) {
         const sm = q.samples[s];
-        const r = await new Promise((resolve) => {
-          const p = execFile(bin, [], { timeout: 5000 }, (err, stdout) => resolve({ err, stdout: stdout || '' }));
-          p.stdin.end(String(sm.in) + '\n');
-        });
-        if (r.err && r.err.killed) { problems.push(`解法${i + 1} 样例${s + 1} 超时`); break; }
+        const r = await runBin(bin, String(sm.in) + '\n', 5000);
+        if (r.killed) { fatal.push(`解法${i + 1} 样例${s + 1} 超时`); break; }
         if (norm(r.stdout) !== norm(String(sm.out))) {
-          problems.push(`解法${i + 1} 样例${s + 1} 输出不符（期望 ${JSON.stringify(norm(String(sm.out)).slice(0, 30))} 得到 ${JSON.stringify(norm(r.stdout).slice(0, 30))}）`);
+          fatal.push(`解法${i + 1} 样例${s + 1} 输出不符（期望 ${JSON.stringify(norm(String(sm.out)).slice(0, 30))} 得到 ${JSON.stringify(norm(r.stdout).slice(0, 30))}）`);
           break;
         }
       }
     }
+    if (fatal.length) return { ok: false, problems: fatal };
+
+    // 3) 多解法求一致答案：只信「时限内跑完的解法互相一致」的结果。
+    //    暴力解法在大数据上超时是正常的（它本来就该超时），不作废该点。
+    const consensus = async (input, timeoutMs) => {
+      const outs = [];
+      for (const { i, bin } of bins) {
+        const t0 = Date.now();
+        const r = await runBin(bin, input, timeoutMs);
+        const ms = Date.now() - t0;
+        if (r.killed || r.code !== 0) continue;
+        outs.push({ i, out: norm(r.stdout), ms });
+      }
+      if (!outs.length) return { answer: null, reason: '三个解法都没在时限内跑出结果' };
+      if (new Set(outs.map((x) => x.out)).size > 1) return { answer: null, reason: `${outs.length} 个解法跑完但答案互相矛盾` };
+      return { answer: outs[0].out, done: outs.length, refMs: Math.min(...outs.map((x) => x.ms)) };
+    };
+
+    // 4) 模型给的 3 组小数据点：答案以程序一致输出为准（它手算错了也不影响点的正确性）
+    const tests = [];
+    for (const t of q.tests.slice(0, 4)) {
+      if (!t || !t.in) { notes.push('有空测试点被跳过'); continue; }
+      const c = await consensus(String(t.in), 8000);
+      if (!c.answer) { notes.push(`点「${t.label || '?'}」作废：${c.reason}`); continue; }
+      tests.push({
+        group: String(t.group || '基础').slice(0, 6),
+        label: String(t.label || '测试点').slice(0, 20),
+        in: String(t.in),
+        out: c.answer,
+        refMs: c.refMs,
+      });
+    }
+
+    // 5) 用模型给的数据生成器造中/大点，答案同样取多解法一致值
+    const genCpp = path.join(tmp, 'gen.cpp');
+    const genBin = path.join(tmp, 'gen');
+    await fs.writeFile(genCpp, String(q.stress));
+    const gc = await run('g++', ['-O2', '-std=c++17', '-o', genBin, genCpp]);
+    if (!gc.ok) notes.push('数据生成器编译失败: ' + gc.stderr.split('\n')[0].slice(0, 80));
+    else {
+      for (const p of [{ mode: 1, group: '进阶', label: '中等规模' }, { mode: 2, group: '极限', label: '满规模' }]) {
+        const g = await runBin(genBin, p.mode + '\n', 12000);
+        if (g.killed || !g.stdout.trim()) { notes.push(`${p.label}点：生成器没产出数据`); continue; }
+        if (g.stdout.length > 400 * 1024) { notes.push(`${p.label}点：数据 ${Math.round(g.stdout.length / 1024)}KB 超 400KB`); continue; }
+        const c = await consensus(g.stdout, 25000);
+        if (!c.answer) { notes.push(`${p.label}点作废：${c.reason}`); continue; }
+        tests.push({ group: p.group, label: p.label, in: g.stdout, out: c.answer, refMs: c.refMs });
+      }
+    }
+
+    // 6) 排序（基础→进阶→极限），再按总字节压到 300KB 内（题文件太大手机打开会卡）
+    const rank = { 基础: 0, 边界: 0, 进阶: 1, 极限: 2 };
+    tests.sort((a, b) => (rank[a.group] ?? 9) - (rank[b.group] ?? 9));
+    const size = () => tests.reduce((n, t) => n + Buffer.byteLength(t.in) + Buffer.byteLength(t.out), 0);
+    while (tests.length > 2 && size() > 300 * 1024) {
+      const big = tests.reduce((m, t, i) => (Buffer.byteLength(t.in) > Buffer.byteLength(tests[m].in) ? i : m), 0);
+      notes.push(`删掉体积最大的点「${tests[big].label}」（${Math.round(Buffer.byteLength(tests[big].in) / 1024)}KB）`);
+      tests.splice(big, 1);
+    }
+    if (tests.length < 2) fatal.push(`有效测试点只有 ${tests.length} 个`);
+
+    // 7) 全局时限按最慢点的 refMs×8 抬高（1000~5000ms），大点不必硬扛 1000ms
+    const slowest = tests.reduce((m, t) => Math.max(m, Number(t.refMs) || 0), 0);
+    const limitsMeta = { timeMs: Math.min(5000, Math.max(1000, slowest * 8)), memoryMb: 256 };
+    return { ok: fatal.length === 0, problems: fatal, tests, notes, limitsMeta };
   } finally {
     await fs.rm(tmp, { recursive: true, force: true });
   }
-  return { ok: problems.length === 0, problems };
 }
 
 async function loadManifest() {
@@ -233,6 +323,7 @@ async function oneTask(t, id, stats) {
     try { q = parseJson(r.content); } catch (e) { stats.errors.push(`${id} JSON 不合法`); continue; }
     const v = await validate(q);
     if (!v.ok) { stats.errors.push(`${id} 校验失败: ${v.problems.slice(0, 2).join('; ')}`); continue; }
+    if (v.notes && v.notes.length) stats.notes.push(`${id} ${v.notes.join(' | ')}`);
     const clean = {
       id: `AI-${String(id).padStart(4, '0')}`,
       title: String(q.title).slice(0, 30),
@@ -244,6 +335,8 @@ async function oneTask(t, id, stats) {
       output: q.output,
       limits: q.limits || '',
       samples: q.samples.slice(0, 3),
+      tests: v.tests,
+      limitsMeta: v.limitsMeta,
       approaches: q.approaches.slice(0, 3),
       pitfalls: (q.pitfalls || []).slice(0, 4),
       variants: q.variants || '',
@@ -252,7 +345,7 @@ async function oneTask(t, id, stats) {
     stats.cost += r.cost;
     stats.tokens += r.tokens;
     const secs = ((Date.now() - t0) / 1000).toFixed(1);
-    console.log(`✅ ${clean.id} ${clean.title}（${t.topic}/${clean.difficulty}★，${clean.approaches.length} 解法，${secs}s）`);
+    console.log(`✅ ${clean.id} ${clean.title}（${t.topic}/${clean.difficulty}★，${clean.approaches.length} 解法，${clean.tests.length} 测试点，${secs}s）`);
     return clean;
   }
   console.log(`❌ AI-${String(id).padStart(4, '0')} 放弃（${t.topic}）`);
@@ -289,7 +382,7 @@ async function main() {
   if (!KEY) { console.error('缺 ADM_KEY'); process.exit(1); }
   await fs.mkdir(OUT_DIR, { recursive: true });
   const manifest = await loadManifest();
-  const stats = { cost: 0, tokens: 0, errors: [] };
+  const stats = { cost: 0, tokens: 0, errors: [], notes: [] };
   let start = START;
   if (!start || start < 1) {
     const maxId = manifest.items.reduce((m, x) => Math.max(m, Number(String(x.id).slice(3)) || 0), 0);
@@ -343,6 +436,7 @@ async function main() {
   console.log(`manifest 重建：${myItems.length} 道，next=${manifest.next}`);
 
   console.log(`\n完成 ${results.length}/${COUNT}，累计 ${manifest.items.length} 道；花费 $${stats.cost.toFixed(5)}，tokens ${stats.tokens}`);
+  if (stats.notes.length) console.log('\n测试点情况：\n' + stats.notes.join('\n'));
   if (stats.errors.length) console.log('失败明细：\n' + stats.errors.join('\n'));
 }
 
