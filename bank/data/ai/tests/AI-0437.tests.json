@@ -1,0 +1,1 @@
+[{"group":"基础","label":"小数据 1","in":"1 30\n","out":"10","refMs":3},{"group":"基础","label":"边界数据","in":"1 1\n","out":"0","refMs":3},{"group":"进阶","label":"小数据 2","in":"100 200\n","out":"21","refMs":3},{"group":"进阶","label":"中等规模","in":"2436 8000\n","out":"647","refMs":3},{"group":"极限","label":"满规模","in":"1 95023\n","out":"9160","refMs":3}]
